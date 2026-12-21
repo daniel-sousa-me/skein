@@ -1,0 +1,19 @@
+# A small hat in half double crochet, worked from the crown down to an open brim.
+pattern "Beanie"
+yarn main: worsted #40798c
+hook 4mm
+gauge 20 sc x 22 rows = 10cm
+
+part hat (rounds joined):
+  R0: ch 4, join (4)
+  R1: tch 2, hdc 10 in ring, join (10)
+  R2: tch 2, [hdc 2 in next] x10, join (20)
+  R3: tch 2, [hdc, hdc 2 in next] x10, join (30)
+  R4: tch 2, [hdc 2, hdc 2 in next] x10, join (40)
+  R5: tch 2, [hdc 3, hdc 2 in next] x10, join (50)
+  R6: tch 2, [hdc 4, hdc 2 in next] x10, join (60)
+  R7-R18: tch 2, hdc 60, join (60)
+  fasten off
+
+shape:
+  stiff hat 1.5

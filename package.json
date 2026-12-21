@@ -1,0 +1,28 @@
+{
+  "name": "malha-workspace",
+  "private": true,
+  "type": "module",
+  "license": "AGPL-3.0-only",
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "embed": "node scripts/embed.mjs",
+    "build": "pnpm embed && pnpm -r build",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p packages/viewer/tsconfig.json",
+    "test": "vitest run",
+    "golden": "UPDATE_GOLDEN=1 vitest run tests/golden.test.ts",
+    "test:browsers": "node scripts/browser-determinism.mjs",
+    "malha": "node packages/cli/dist/main.js",
+    "dev": "pnpm --filter @malha/viewer dev"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "@types/ws": "^8.18.2",
+    "esbuild": "^0.28.2",
+    "playwright": "^1.66.1",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  }
+}

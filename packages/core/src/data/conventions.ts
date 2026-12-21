@@ -1,0 +1,84 @@
+/**
+ * Terms and phrases of the written export. Adding a language means adding an entry here
+ * and a column of abbreviations to the stitch table. `{x}` marks a value filled in by the exporter.
+ */
+export interface Convention {
+  id: string;
+  title: string;
+  /** Spelled-out names for the abbreviations key. Missing ones fall back to the canonical kind. */
+  names: Record<string, string>;
+  phrases: Record<PhraseKey, string>;
+}
+
+export type PhraseKey =
+  | "materials" | "abbreviations" | "finishing" | "yarn" | "hook" | "gauge" | "make"
+  | "round" | "rounds" | "row" | "rows" | "roundWord" | "rowWord"
+  | "stitch" | "inc" | "incName" | "dec" | "decName" | "tog" | "togMany" | "togName"
+  | "inMagicRing" | "inNext" | "inSpace" | "inRing" | "inStitch" | "inLabel"
+  | "backLoop" | "frontLoop" | "repeat" | "aroundRound" | "aroundRow"
+  | "skip" | "leave" | "join" | "color" | "turn" | "countsAs" | "close" | "fastenOff"
+  | "stuffLight" | "stuffMedium" | "stuffFirm" | "sew" | "sewFlat"
+  | "placeRow" | "placeStitch" | "placeRange" | "placeLabel"
+  | "stKey" | "stName" | "roundKey" | "roundName" | "spaceKey" | "spaceName" | "loopKeyBack" | "loopNameBack" | "loopKeyFront" | "loopNameFront";
+
+const english = {
+  materials: "Materials", abbreviations: "Abbreviations", finishing: "Finishing",
+  yarn: "Yarn: {name}, {weight}, colour {color}", hook: "Hook: {mm} mm", make: "{part} (make {n})",
+  round: "Rnd {n}", rounds: "Rnds {a}-{b}", row: "Row {n}", rows: "Rows {a}-{b}", roundWord: "round", rowWord: "row",
+  stitch: "{st} {n}", inc: "inc", dec: "dec", tog: "{st}{n}tog", togMany: "{tog} {n}",
+  inMagicRing: "{items} in magic ring", inNext: "{items} in next st", inSpace: "{items} in next ch-sp", inRing: "{items} in ring",
+  inStitch: "{items} in st {i} of {row}", inLabel: "{items} in marked st \"{label}\"",
+  backLoop: "{item} blo", frontLoop: "{item} flo", repeat: "{items} x{n}", aroundRound: "{items} around", aroundRow: "{items} across",
+  leave: "leave remaining sts unworked", color: "change to {yarn}", turn: "turn", countsAs: "{chains} (counts as {st})",
+  close: "Cut the yarn, thread it through the last round and pull tight to close.", fastenOff: "Fasten off.",
+  stuffLight: "{part}: stuff lightly.", stuffMedium: "{part}: stuff.", stuffFirm: "{part}: stuff firmly.",
+  sew: "Sew {part} to {place}.", sewFlat: "Sew {part}, flattened, to {place}.",
+  placeRow: "{word} {n} of the {part}", placeStitch: "{word} {n} of the {part} at stitch {i}",
+  placeRange: "{word} {n} of the {part} from stitch {i} to {j}", placeLabel: "the {part} at marked stitch \"{label}\"",
+  stKey: "st(s)", stName: "stitch(es)", roundKey: "Rnd", roundName: "round", spaceKey: "ch-sp", spaceName: "chain space",
+  loopKeyBack: "blo", loopNameBack: "back loop only", loopKeyFront: "flo", loopNameFront: "front loop only",
+} as const;
+
+export const CONVENTIONS: Record<string, Convention> = {
+  us: {
+    id: "us", title: "US",
+    names: { ch: "chain", slst: "slip stitch", sc: "single crochet", hdc: "half double crochet", dc: "double crochet", tr: "treble crochet" },
+    phrases: {
+      ...english, yarn: "Yarn: {name}, {weight}, color {color}", gauge: "Gauge: {st} {n} x {rows} rows = {cm} cm",
+      incName: "increase ({st} 2 in same st)", decName: "decrease ({st}2tog)", togName: "{st} {n} together",
+      skip: "skip {n}", join: "join with {st} in first st",
+    },
+  },
+  uk: {
+    id: "uk", title: "UK",
+    names: { ch: "chain", slst: "slip stitch", sc: "double crochet", hdc: "half treble crochet", dc: "treble crochet", tr: "double treble crochet" },
+    phrases: {
+      ...english, gauge: "Tension: {st} {n} x {rows} rows = {cm} cm",
+      incName: "increase ({st} 2 in same st)", decName: "decrease ({st}2tog)", togName: "{st} {n} together",
+      skip: "miss {n}", join: "join with {st} in first st",
+    },
+  },
+  // European Portuguese. Needs a native review before release.
+  pt: {
+    id: "pt", title: "Português",
+    names: { ch: "corrente", slst: "ponto baixíssimo", sc: "ponto baixo", hdc: "meio ponto alto", dc: "ponto alto", tr: "ponto alto duplo" },
+    phrases: {
+      materials: "Materiais", abbreviations: "Abreviaturas", finishing: "Acabamentos",
+      yarn: "Fio: {name}, {weight}, cor {color}", hook: "Agulha: {mm} mm", gauge: "Amostra: {n} {st} x {rows} carreiras = {cm} cm", make: "{part} (fazer {n})",
+      round: "Volta {n}", rounds: "Voltas {a}-{b}", row: "Carreira {n}", rows: "Carreiras {a}-{b}", roundWord: "volta", rowWord: "carreira",
+      stitch: "{n} {st}", inc: "aum", incName: "aumento (2 {st} no mesmo ponto)", dec: "dim", decName: "diminuição (2 {st} fechados juntos)",
+      tog: "{n} {st} juntos", togMany: "{n} vezes {tog}", togName: "{n} {st} fechados juntos",
+      inMagicRing: "{items} no anel mágico", inNext: "{items} no próximo pt", inSpace: "{items} no próximo esp de corr", inRing: "{items} no anel",
+      inStitch: "{items} no pt {i} da {row}", inLabel: "{items} no pt marcado \"{label}\"",
+      backLoop: "{item} na alça de trás", frontLoop: "{item} na alça da frente", repeat: "{items} x{n}", aroundRound: "{items} até ao fim da volta", aroundRow: "{items} até ao fim da carreira",
+      skip: "saltar {n}", leave: "deixar os restantes pts por trabalhar", join: "unir com {st} no primeiro pt", color: "mudar para {yarn}",
+      turn: "virar", countsAs: "{chains} (conta como {st})",
+      close: "Cortar o fio, passá-lo pela última volta e puxar para fechar.", fastenOff: "Rematar.",
+      stuffLight: "{part}: encher com pouco enchimento.", stuffMedium: "{part}: encher.", stuffFirm: "{part}: encher com firmeza.",
+      sew: "Coser {part} a: {place}.", sewFlat: "Coser {part}, em plano, a: {place}.",
+      placeRow: "{part}, {word} {n}", placeStitch: "{part}, {word} {n}, ponto {i}", placeRange: "{part}, {word} {n}, do ponto {i} ao {j}", placeLabel: "{part}, ponto marcado \"{label}\"",
+      stKey: "pt(s)", stName: "ponto(s)", roundKey: "Volta", roundName: "volta", spaceKey: "esp de corr", spaceName: "espaço de correntes",
+      loopKeyBack: "alça de trás", loopNameBack: "trabalhar só na alça de trás", loopKeyFront: "alça da frente", loopNameFront: "trabalhar só na alça da frente",
+    },
+  },
+};

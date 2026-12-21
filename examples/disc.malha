@@ -1,0 +1,14 @@
+# A flat circle: 6 more stitches in every round.
+pattern "Flat disc"
+yarn main: worsted #3d7ea6
+hook 3.5mm
+gauge 20 sc x 22 rows = 10cm
+
+part disc (rounds spiral):
+  R1: mr 6 (6)
+  R2: inc x6 (12)
+  R3: [sc, inc] x6 (18)
+  R4: [sc 2, inc] x6 (24)
+  R5: [sc 3, inc] x6 (30)
+  R6: [sc 4, inc] x6 (36)
+  fasten off

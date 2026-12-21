@@ -1,0 +1,6 @@
+{
+  "name": "@malha/cli", "version": "0.1.0", "type": "module", "license": "AGPL-3.0-only",
+  "bin": { "malha": "./dist/main.js" }, "files": ["dist"],
+  "scripts": { "build": "tsc -p tsconfig.json" },
+  "dependencies": { "@malha/core": "workspace:*", "@malha/mcp": "workspace:*", "@malha/viewer": "workspace:*", "ws": "^8.23.4" }
+}

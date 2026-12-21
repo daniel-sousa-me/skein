@@ -1,0 +1,12 @@
+# A solid granny square: corners are worked into chain spaces.
+pattern "Granny square"
+yarn main: worsted #e0a030
+hook 4mm
+gauge 20 sc x 22 rows = 10cm
+
+part square (rounds joined):
+  R0: ch 4, join (4)
+  R1: tch 3 as dc, dc 2 in ring, ch 2, [dc 3 in ring, ch 2] x3, join (20)
+  R2: tch 3 as dc, dc 2, (dc 2, ch 2, dc 2) in sp, [dc 3, (dc 2, ch 2, dc 2) in sp] x3, join (36)
+  R3: tch 3 as dc, dc 4, (dc 2, ch 2, dc 2) in sp, dc 2, [dc 5, (dc 2, ch 2, dc 2) in sp, dc 2] x3, join (52)
+  fasten off

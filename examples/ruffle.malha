@@ -1,0 +1,10 @@
+# Doubling every round makes far more fabric than a flat circle can hold, so it ruffles.
+pattern "Ruffle"
+yarn main: worsted #d1495b
+hook 3.5mm
+gauge 20 sc x 22 rows = 10cm
+
+part ruffle (rounds spiral):
+  R1: mr 6 (6)
+  R2-R5: inc around
+  fasten off

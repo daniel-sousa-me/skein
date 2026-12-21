@@ -1,0 +1,326 @@
+import { KNOWN_SITES } from "../data/stitches.js";
+import { cos, TAU } from "../math/trig.js";
+import type { Pattern } from "../types.js";
+import { TUNING } from "./tuning.js";
+
+export const YARN = 0, POST = 1, SHEAR = 2, HUB = 3, SEAM = 4;
+
+/** Distance constraints in solve order, and the faces that stuffing pushes on. */
+export interface Model {
+  a: Int32Array; b: Int32Array; rest: Float64Array; compliance: Float64Array; kind: Uint8Array;
+  /** Extra compliance when a constraint is shorter than its rest length. */
+  bunch: Float64Array;
+  bends: Bends;
+  /** Triangles, three stitch ids each, wound so that the normal faces the right side. */
+  faces: Int32Array;
+  /** Per stitch: width and height in mm. */
+  width: Float64Array; height: Float64Array;
+  /** Per stitch: shift along the row from its first anchor, for increases and decreases. */
+  shift: Float64Array;
+}
+
+/**
+ * Bending. Each entry takes a stitch `m` between two others, `a` and `b`, and measures how far it
+ * stands out of the fabric: `n · (m - w·a - (1 - w)·b)`, which should equal `rest`. The normal `n`
+ * is `(r - s) × (q - p)`, from the yarn direction `p -> q` and the column `s -> r`.
+ *
+ * This is linear in the height, so it resists even the smallest crease. A distance between stitches
+ * two apart does not, and lets flat pieces buckle. Shape within the fabric is left to the yarn,
+ * posts and shear.
+ */
+export interface Bends { m: Int32Array; a: Int32Array; b: Int32Array; w: Float64Array; frame: Int32Array; rest: Float64Array; compliance: Float64Array }
+
+/**
+ * Builds the physical model from stitches, anchors and strands alone. Rows are only consulted
+ * for the side a face shows, which flips when the work is turned.
+ */
+export function buildModel(pattern: Pattern): Model {
+  const { stitches, strands } = pattern;
+  const n = stitches.length;
+  const width = new Float64Array(n), height = new Float64Array(n), shift = new Float64Array(n);
+  const elevation = new Float64Array(n);        // height above the start, following the fabric
+  const hubRadius = new Float64Array(n);        // of virtual nodes
+  const position = new Int32Array(n).fill(-1);  // index within the strand
+  const strandOf = new Int32Array(n).fill(-1);
+  strands.forEach((s, k) => s.stitches.forEach((id, i) => { position[id] = i; strandOf[id] = k; }));
+
+  const cons: { a: number; b: number; rest: number; compliance: number; kind: number; bunch: number }[] = [];
+  const bends: { m: number; a: number; b: number; w: number; frame: number[]; rest: number; compliance: number }[] = [];
+  const faces: number[] = [];
+  const stiff = new Map<string, number>();
+  for (const c of pattern.cues) if (c.type === "stiff") for (const p of c.parts) stiff.set(p, c.value);
+  const modes = new Map(pattern.parts.map((p) => [p.id, p.mode]));
+  const add = (a: number, b: number, rest: number, compliance: number, kind: number, bunch: number = TUNING.bunch) => { if (a !== b) cons.push({ a, b, rest, compliance, kind, bunch }); };
+  const bendCompliance = (id: number) => TUNING.bend / Math.max(stiff.get(stitches[id].part) ?? 1, 0.01);
+  const isTurningChain = (id: number) => !stitches[id].counted && stitches[id].kind === "ch";
+  const isJoin = (id: number) => !stitches[id].counted && stitches[id].anchors.length > 0;
+
+  // Sizes, and how many stitches share each base.
+  const shared = new Map<number, number[]>();
+  for (const s of stitches) {
+    const ctx = pattern.contexts[s.context];
+    const def = pattern.stitchDefs[s.kind];
+    width[s.id] = ((def?.widthStitches ?? 1) * ctx.stitchMm) / ctx.tension;
+    height[s.id] = ((def?.heightRows ?? 0) * ctx.rowMm) / ctx.tension;
+    if (def && !isJoin(s.id)) for (const a of s.anchors) {
+      const list = shared.get(a.stitch);
+      if (list) list.push(s.id); else shared.set(a.stitch, [s.id]);
+    }
+  }
+  const isRing = (id: number) => stitches[id].kind === "ring";
+
+  /** Sideways distance between a stitch and one of its bases when the fabric lies flat. */
+  const offset = (id: number, j: number): number => {
+    const s = stitches[id];
+    const siblings = shared.get(s.anchors[j].stitch);
+    const k = siblings ? siblings.indexOf(id) : -1;
+    const spread = k >= 0 ? (k - (siblings!.length - 1) / 2) * width[id] : 0;
+    const gather = ((s.anchors.length - 1) / 2 - j) * width[id];
+    const limit = width[id] / 2;
+    return Math.max(-limit, Math.min(limit, spread + gather));
+  };
+
+  /** The round next to a ring or cinch lies flat across it. */
+  const acrossHub = (hub: number, round: number[]) => {
+    const half = Math.floor(round.length / 2), side = Math.max(1, Math.floor(round.length / 4));
+    for (let i = 0; i < half; i++)
+      bends.push({
+        m: hub, a: round[i], b: round[i + half], w: 0.5, rest: 0, compliance: bendCompliance(round[i]),
+        frame: [round[i], round[i + half], round[(i + side) % round.length], round[(i + side + half) % round.length]],
+      });
+  };
+
+  for (const s of stitches) {
+    const id = s.id;
+    if (s.kind === "ring") {
+      hubRadius[id] = s.anchors.length ? (s.anchors.length * width[id]) / TAU : width[id] * TUNING.magicRing;
+      for (const a of s.anchors) add(id, a.stitch, hubRadius[id], TUNING.hub, HUB);
+      continue;
+    }
+    if (s.kind === "cinch") {
+      // Pulled as tight as the last round can go before its stitches pile up.
+      const r = Math.min((s.anchors.length * width[id]) / TAU, width[id]);
+      const last = s.anchors.map((a) => a.stitch);
+      for (const a of last) add(id, a, r, TUNING.hub, HUB);
+      acrossHub(id, last);
+      // The fabric runs on over the last round and into the middle.
+      last.forEach((a, i) => {
+        const base = stitches[a].anchors[0]?.stitch;
+        if (base === undefined || isRing(base)) return;
+        bends.push({ m: a, a: id, b: base, w: height[a] / (r + height[a]), rest: 0, compliance: bendCompliance(a), frame: [last[(i + last.length - 1) % last.length], last[(i + 1) % last.length], id, base] });
+      });
+      continue;
+    }
+    if (s.anchors.length === 0) {
+      const p = position[id];
+      elevation[id] = p > 0 ? elevation[strands[strandOf[id]].stitches[p - 1]] : 0;
+      continue;
+    }
+    let top = 0;
+    for (const a of s.anchors) top = Math.max(top, elevation[a.stitch]);
+    elevation[id] = top + height[id];
+  }
+
+  /** The stitch before or after in the same row, or the stitch itself at an edge. */
+  const neighbour = (y: number[], p: number, way: 1 | -1): number => {
+    const q = y[p + way];
+    return q !== undefined && !isTurningChain(q) && Math.abs(elevation[q] - elevation[y[p]]) <= Math.max(height[q], height[y[p]]) ? q : y[p];
+  };
+
+  /** What a free chain stands above: the base of the nearest stitch beside it that has one. */
+  const footOf = (id: number): number | undefined => {
+    if (strandOf[id] < 0) return undefined;
+    const y = strands[strandOf[id]].stitches, p = position[id];
+    for (let d = 1; d < 16; d++)
+      for (const q of [y[p - d], y[p + d]])
+        if (q !== undefined && stitches[q].counted && stitches[q].anchors.length && stitches[q].row === stitches[id].row) return stitches[q].anchors[0].stitch;
+    return undefined;
+  };
+
+  for (const s of stitches) {
+    if (s.kind === "ring" || s.kind === "cinch" || s.anchors.length === 0) continue;
+    const id = s.id;
+    s.anchors.forEach((a, j) => {
+      const site = KNOWN_SITES.includes(a.site) ? a.site : "top";
+      if (site === "ring" || isRing(a.stitch)) { add(id, a.stitch, height[id] + hubRadius[a.stitch], TUNING.post, POST); return; }
+      const side = isJoin(id) ? 0 : offset(id, j);
+      if (j === 0) shift[id] = side;
+      add(id, a.stitch, Math.sqrt(height[id] * height[id] + side * side), TUNING.post, POST);
+    });
+    // Along the column: keeps a stitch in line with the one it stands on.
+    const base = s.anchors[0].stitch;
+    const below = stitches[base].anchors[0]?.stitch ?? footOf(base);
+    if (below !== undefined && !isJoin(id) && !isJoin(base) && !isRing(base)) {
+      const down = elevation[base] - elevation[below] + (isRing(below) ? hubRadius[below] : 0);
+      const y = strands[strandOf[base]].stitches, p = position[base];
+      bends.push({
+        m: base, a: id, b: below, w: down / (height[id] + down || 1), rest: 0, compliance: bendCompliance(id),
+        frame: [neighbour(y, p, -1), neighbour(y, p, 1), id, below],
+      });
+    }
+  }
+
+  // How many stitches lie side by side at each stitch's distance from the start: the size of its round.
+  const course = new Int32Array(n);
+  const sizes = new Map<number, number>();
+  const courseKey = (id: number) => strandOf[id] * n + course[id];
+  for (const strand of strands) strand.stitches.forEach((id, i) => {
+    const base = stitches[id].anchors[0]?.stitch;
+    course[id] = base !== undefined ? course[base] + 1 : i > 0 ? course[strand.stitches[i - 1]] : 0;
+    if (stitches[id].counted) sizes.set(courseKey(id), (sizes.get(courseKey(id)) ?? 0) + 1);
+  });
+  const size = (id: number) => sizes.get(courseKey(id)) ?? 0;
+
+  for (const strand of strands) {
+    const y = strand.stitches;
+    const rest = new Float64Array(y.length);          // to the next stitch
+    const sideways = new Uint8Array(y.length);        // the step goes along a row, not up a column
+    for (let i = 0; i + 1 < y.length; i++) {
+      const a = y[i], b = y[i + 1];
+      if (isTurningChain(b)) {
+        // A turning chain lies along the edge and climbs to the height of the stitch after it.
+        let end = i + 1;
+        while (end < y.length && isTurningChain(y[end])) end++;
+        const climb = end < y.length ? TUNING.chainSlack * Math.max(elevation[y[end]] - elevation[a], width[a] / 2) : (end - i) * width[a];
+        const each = climb / (end - i);
+        for (let k = i; k < Math.min(end, y.length - 1); k++) rest[k] = each;
+        i = end - 1;
+        continue;
+      }
+      // Chains skipped at the end of a foundation chain stand up and work as a turning chain.
+      const foot = stitches[b].anchors[0]?.stitch;
+      if (foot !== undefined && !isJoin(b) && !stitches[a].anchors.length && strandOf[foot] === strandOf[a] && position[foot] < i && y.slice(position[foot], i + 1).every((id) => !stitches[id].anchors.length)) {
+        const from = position[foot];
+        for (let k = from; k <= i; k++) { rest[k] = Math.max(height[b], width[b] / 2) / (i + 1 - from); sideways[k] = 0; }
+        continue;
+      }
+      const w = (width[a] + width[b]) / 2;
+      const rise = Math.min(Math.abs(elevation[b] - elevation[a]), Math.max(height[a], height[b]));
+      const anchors = stitches[b].anchors;
+      const upColumn = anchors.some((x) => x.stitch === a) || (isJoin(a) && anchors.some((x) => x.stitch === stitches[a].anchors[0].stitch));
+      sideways[i] = upColumn ? 0 : 1;
+      rest[i] = upColumn ? Math.max(rise, width[a] / 4) : Math.sqrt(w * w + rise * rise);
+    }
+    for (let i = 0; i + 1 < y.length; i++) {
+      const cord = [y[i], y[i + 1]].some((id) => stitches[id].counted && !stitches[id].anchors.length);
+      add(y[i], y[i + 1], rest[i], TUNING.yarn, YARN, cord ? TUNING.cord : TUNING.bunch);
+    }
+    const loops = modes.get(strand.part) !== "rows";
+    if (loops) {
+      // The last stitch of a round lies beside the first, although no yarn runs between them.
+      const first = new Map<number, number>(), last = new Map<number, number>();
+      for (const id of y) if (stitches[id].counted) { if (!first.has(course[id])) first.set(course[id], id); last.set(course[id], id); }
+      for (const [k, b] of first) {
+        const a = last.get(k)!;
+        if (size(a) >= 3) add(a, b, (width[a] + width[b]) / 2, TUNING.yarn, SEAM);
+      }
+    }
+    for (let i = 1; i + 1 < y.length; i++) {
+      const a = y[i - 1], b = y[i], c = y[i + 1];
+      if (!sideways[i - 1] || !sideways[i] || stitches[c].anchors.some((x) => x.stitch === a)) continue;
+      const base = stitches[b].anchors[0]?.stitch ?? footOf(b);
+      if (base === undefined) continue;                // a foundation chain is loose until it is worked into
+      let bulge = 0;
+      const n = loops ? size(b) : 0;
+      if (n >= 3) {
+        // A round is at ease as a circle. How much the circle grows from the round before says whether
+        // its curve lies within the fabric (a disc) or stands out of it (a tube).
+        const grow = isRing(base) ? 1 : Math.max(-1, Math.min(1, ((n - size(base)) * width[b]) / TAU / height[b]));
+        bulge = ((n * width[b]) / TAU) * (1 - cos(TAU / n)) * Math.sqrt(1 - grow * grow);
+      }
+      bends.push({ m: b, a, b: c, w: rest[i] / (rest[i - 1] + rest[i]), frame: [a, c, b, base], rest: bulge, compliance: bendCompliance(b) });
+    }
+
+    for (let i = 0; i + 1 < y.length; i++) {
+      const a = y[i], b = y[i + 1];
+      const sa = stitches[a], sb = stitches[b];
+      if (!sideways[i] || course[a] !== course[b] || !sa.anchors.length || !sb.anchors.length || isJoin(a) || isJoin(b)) continue;
+      const A = sa.anchors[sa.anchors.length - 1].stitch, B = sb.anchors[0].stitch;
+      if (A === B || isRing(A) || isRing(B) || strandOf[A] !== strandOf[B] || Math.abs(position[A] - position[B]) !== 1) continue;
+      const w = (width[a] + width[b]) / 2;
+      const right = w - offset(a, sa.anchors.length - 1), left = w + offset(b, 0);
+      add(a, B, Math.sqrt(height[a] * height[a] + right * right), TUNING.shear, SHEAR, 0);
+      add(b, A, Math.sqrt(height[b] * height[b] + left * left), TUNING.shear, SHEAR, 0);
+    }
+  }
+
+  for (const [ring, round] of shared) {
+    if (!isRing(ring)) continue;
+    acrossHub(ring, round);
+    // The chains of a chain ring lie between its centre and the stitches worked around them.
+    const chains = stitches[ring].anchors.map((c) => c.stitch);
+    chains.forEach((c, i) => {
+      const out = round[Math.floor((i * round.length) / chains.length)];
+      bends.push({
+        m: c, a: ring, b: out, w: height[out] / (hubRadius[ring] + height[out]), rest: 0, compliance: bendCompliance(out),
+        frame: [chains[(i + chains.length - 1) % chains.length], chains[(i + 1) % chains.length], out, ring],
+      });
+    });
+  }
+
+  buildFaces();
+  return {
+    a: Int32Array.from(cons, (c) => c.a), b: Int32Array.from(cons, (c) => c.b),
+    rest: Float64Array.from(cons, (c) => c.rest), compliance: Float64Array.from(cons, (c) => c.compliance),
+    bunch: Float64Array.from(cons, (c) => c.bunch),
+    kind: Uint8Array.from(cons, (c) => c.kind), faces: Int32Array.from(faces),
+    bends: {
+      m: Int32Array.from(bends, (b) => b.m), a: Int32Array.from(bends, (b) => b.a), b: Int32Array.from(bends, (b) => b.b),
+      w: Float64Array.from(bends, (b) => b.w), frame: Int32Array.from(bends.flatMap((b) => b.frame)),
+      rest: Float64Array.from(bends, (b) => b.rest), compliance: Float64Array.from(bends, (b) => b.compliance),
+    },
+    width, height, shift,
+  };
+
+  function buildFaces(): void {
+    const direction = new Map<number, 1 | -1>();
+    for (const p of pattern.parts) for (const r of p.rows) for (const id of r.stitches) direction.set(id, r.direction);
+    const fan = (polygon: number[], flip: boolean) => {
+      const p = polygon.filter((id, i) => polygon.indexOf(id) === i);
+      for (let i = 1; i + 1 < p.length; i++) flip ? faces.push(p[0], p[i + 1], p[i]) : faces.push(p[0], p[i], p[i + 1]);
+    };
+    /** Stitches from base A to base B along the yarn, including skipped ones. */
+    const between = (A: number, B: number): number[] | undefined => {
+      if (A === B) return [A];
+      if (strandOf[A] < 0 || strandOf[A] !== strandOf[B]) return undefined;
+      const y = strands[strandOf[A]].stitches, from = position[A], to = position[B];
+      if (Math.abs(from - to) > 64) return undefined;
+      const out: number[] = [];
+      for (let k = from; k !== to + (to > from ? 1 : -1); k += to > from ? 1 : -1) if (stitches[y[k]].counted) out.push(y[k]);
+      return out;
+    };
+
+    for (const strand of strands) {
+      const y = strand.stitches.filter((id) => !isTurningChain(id));
+      let last = -1;             // index of the previous stitch that has a base
+      for (let i = 0; i < y.length; i++) {
+        const b = y[i], sb = stitches[b];
+        if (!sb.anchors.length) continue;
+        if (last >= 0) {
+          const a = y[last], sa = stitches[a];
+          const A = sa.anchors[sa.anchors.length - 1].stitch, B = sb.anchors[0].stitch;
+          const flip = direction.get(b) === -1;
+          const top = y.slice(last, i + 1);
+          if (isJoin(b)) {
+            // The gap between the last and the first stitch of a joined round.
+            const b0 = stitches[B].anchors[0]?.stitch;
+            fan(b0 === undefined ? [...top, B] : [...top, B, b0, A], flip);
+          } else if (!isJoin(a) && B !== a) {
+            const bottom = between(A, B);
+            if (bottom) fan([...top, ...bottom.reverse()], flip);
+          }
+        }
+        last = i;
+      }
+    }
+    for (const s of stitches) {
+      if (s.kind !== "cinch") continue;
+      const ring = s.anchors.map((a) => a.stitch);
+      ring.forEach((id, i) => fan([s.id, ring[(i + 1) % ring.length], id], false));
+      // A spiral ends one step above where its last round began.
+      const lastId = ring[ring.length - 1];
+      const base = stitches[lastId].anchors[stitches[lastId].anchors.length - 1]?.stitch;
+      if (base !== undefined && pattern.parts.find((p) => p.id === s.part)!.mode === "rounds-spiral") fan([lastId, ring[0], base], false);
+    }
+  }
+}

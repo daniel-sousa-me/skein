@@ -1,0 +1,13 @@
+# A flat base that turns sharply into straight sides.
+pattern "Cup"
+yarn main: worsted #5b8c5a
+hook 3.5mm
+gauge 20 sc x 22 rows = 10cm
+
+part cup (rounds spiral):
+  R1: mr 6 (6)
+  R2: inc x6 (12)
+  R3: [sc, inc] x6 (18)
+  R4: [sc 2, inc] x6 (24)
+  R5-R12: sc 24 (24)
+  fasten off

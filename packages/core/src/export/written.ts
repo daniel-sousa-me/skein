@@ -1,0 +1,188 @@
+import type { CompileResult } from "../compile/compile.js";
+import { CONVENTIONS, type Convention, type PhraseKey } from "../data/conventions.js";
+import { STITCH_DEFS, SUGAR } from "../data/stitches.js";
+import type { Item, PartAst, PartRef, Ref, RowAst, StitchItem, Target } from "../parse/ast.js";
+import { resolveStitch } from "../parse/parser.js";
+import type { Pattern } from "../types.js";
+
+export type Terms = "us" | "uk" | "pt";
+
+/** One line of the written pattern. `source` is the line of the pattern file it comes from. */
+export interface WrittenLine { text: string; source?: number }
+
+export function exportWritten(result: CompileResult, opts: { terms: Terms }): string {
+  return writtenLines(result, opts).map((l) => l.text).join("\n") + "\n";
+}
+
+export function writtenLines(result: CompileResult, opts: { terms: Terms }): WrittenLine[] {
+  if (!result.ok || !result.pattern || !result.ast) throw new Error("Only a pattern without errors can be exported.");
+  const convention = CONVENTIONS[opts.terms];
+  if (!convention) throw new Error(`Unknown terms "${opts.terms}". Use one of ${Object.keys(CONVENTIONS).join(", ")}.`);
+  return new Writer(convention, result.pattern).write(result.ast);
+}
+
+class Writer {
+  /** Abbreviations met while writing, in order of the stitch table and then of appearance. */
+  private readonly key = new Map<string, string>();
+  constructor(private readonly c: Convention, private readonly pattern: Pattern) {}
+
+  write(ast: NonNullable<CompileResult["ast"]>): WrittenLine[] {
+    const parts: WrittenLine[] = [];
+    for (const p of ast.parts) parts.push(...this.part(p));
+    const finishing = this.finishing(ast);
+    const gauge = ast.gauge;
+    const sc = this.term("sc");
+
+    const out: WrittenLine[] = [{ text: `# ${ast.name}` }, { text: "" }];
+    const meta = Object.entries(ast.meta);
+    if (meta.length) out.push(...meta.map(([k, v]) => ({ text: `- ${capital(k)}: ${v}` })), { text: "" });
+    out.push({ text: `## ${this.say("materials")}` }, { text: "" });
+    for (const y of ast.yarns) out.push({ text: `- ${this.say("yarn", { name: display(y.id), weight: y.yarn.weight, color: y.yarn.color })}`, source: y.span.line });
+    out.push({ text: `- ${this.say("hook", { mm: ast.hookMm })}` });
+    out.push({ text: `- ${this.say("gauge", { n: gauge.stitches, st: sc, rows: gauge.rows, cm: gauge.cm })}` }, { text: "" });
+    out.push({ text: `## ${this.say("abbreviations")}` }, { text: "" });
+    const order = Object.keys(STITCH_DEFS).map((k) => this.termOf(k));
+    const rank = (t: string) => (order.includes(t) ? order.indexOf(t) : order.length);
+    const entries = [...this.key].map((e, i) => ({ e, i })).sort((a, b) => rank(a.e[0]) - rank(b.e[0]) || a.i - b.i);
+    out.push(...entries.map(({ e }) => ({ text: `- ${e[0]}: ${e[1]}` })), { text: "" });
+    out.push(...parts);
+    if (finishing.length) out.push({ text: `## ${this.say("finishing")}` }, { text: "" }, ...finishing, { text: "" });
+    out.pop();
+    return out;
+  }
+
+  private part(p: PartAst): WrittenLine[] {
+    const name = capital(display(p.id));
+    const out: WrittenLine[] = [
+      { text: `## ${p.copies > 1 ? this.say("make", { part: name, n: p.copies }) : name}`, source: p.span.line }, { text: "" },
+    ];
+    const rounds = p.mode !== "rows";
+    if (rounds) this.note("roundKey", "roundName");
+    const graph = this.pattern.parts.find((q) => q.id === p.id || q.id === `${p.id}[1]`)!;
+    p.rows.forEach((row, index) => out.push({ text: `- ${this.row(row, index, rounds, graph.rows)}`, source: row.span.line }));
+    out.push({ text: "" }, { text: this.say(p.ending === "close" ? "close" : "fastenOff"), source: p.endingSpan?.line }, { text: "" });
+    return out;
+  }
+
+  private row(row: RowAst, index: number, rounds: boolean, graph: Pattern["parts"][number]["rows"]): string {
+    const counts: number[] = [];
+    for (let n = row.from; n <= row.to; n++)
+      counts.push(graph.find((r) => r.number === n)!.stitches.filter((id) => this.pattern.stitches[id].counted).length);
+    const same = counts.every((c) => c === counts[0]);
+    const label = row.to > row.from ? this.say(rounds ? "rounds" : "rows", { a: row.from, b: row.to }) : this.say(rounds ? "round" : "row", { n: row.from });
+    const items: string[] = [];
+    // The turn at the end of a row is written at the start of the next one, after its chain.
+    // After a foundation chain it goes without saying.
+    let turn = !rounds && index > 0;
+    for (const it of row.items) {
+      if (turn && it.type !== "tch" && it.type !== "color") { if (index > 1) items.push(this.say("turn")); turn = false; }
+      items.push(this.item(it, rounds));
+      if (turn && it.type === "tch") { items.push(this.say("turn")); turn = false; }
+    }
+    return `${label}: ${items.join(", ")} (${same ? counts[0] : counts.join(", ")})`;
+  }
+
+  private item(it: Item, rounds: boolean): string {
+    switch (it.type) {
+      case "skip": return this.say("skip", { n: it.n });
+      case "leave": this.note("stKey", "stName"); return this.say("leave");
+      case "join": this.note("stKey", "stName"); return this.say("join", { st: this.term("slst") });
+      case "color": return this.say("color", { yarn: display(it.yarn) });
+      case "tch": {
+        const chains = this.many(this.term("ch"), it.n);
+        return it.as ? this.say("countsAs", { chains, st: this.term(it.as) }) : chains;
+      }
+      case "repeat": {
+        const inner = it.items.map((i) => this.item(i, rounds)).join(", ");
+        const items = it.bracketed || inner.includes(" ") ? `[${inner}]` : inner;
+        return it.times === "around" ? this.say(rounds ? "aroundRound" : "aroundRow", { items }) : this.say("repeat", { items, n: it.times });
+      }
+      case "group": {
+        const inner = it.items.map((i) => this.item(i, rounds)).join(", ");
+        return this.into(it.items.length > 1 ? `(${inner})` : inner, it.target, rounds);
+      }
+      case "stitch": return this.stitch(it, rounds);
+    }
+  }
+
+  private stitch(it: StitchItem, rounds: boolean): string {
+    if (it.name === "mr") return this.say("inMagicRing", { items: this.many(this.term("sc"), it.n ?? 1) });
+    let text: string;
+    if (Object.hasOwn(SUGAR, it.name)) {
+      const sugar = SUGAR[it.name];
+      const st = this.termOf(sugar.kind);
+      const short = this.say(it.name as PhraseKey);
+      this.term(sugar.kind);
+      this.note(short, this.say(`${it.name}Name` as PhraseKey, { st }), true);
+      text = it.n === undefined ? short : this.many(short, it.n);
+    } else {
+      const s = resolveStitch(it.name)!;
+      if (s.over > 1) {
+        const st = this.term(s.kind);
+        const tog = this.say("tog", { st, n: s.over });
+        this.note(tog, this.say("togName", { st, n: s.over }), true);
+        text = it.n === undefined ? tog : this.say("togMany", { tog, n: it.n });
+      } else text = it.n === undefined ? this.term(s.kind) : this.many(this.term(s.kind), it.n);
+    }
+    if (it.loop) {
+      const back = it.loop === "blo";
+      this.note(back ? "loopKeyBack" : "loopKeyFront", back ? "loopNameBack" : "loopNameFront");
+      text = this.say(back ? "backLoop" : "frontLoop", { item: text });
+    }
+    return it.target ? this.into(text, it.target, rounds) : text;
+  }
+
+  private into(items: string, t: Target, rounds: boolean): string {
+    switch (t.type) {
+      case "next": this.note("stKey", "stName"); return this.say("inNext", { items });
+      case "sp": this.note("spaceKey", "spaceName"); return this.say("inSpace", { items });
+      case "ring": return this.say("inRing", { items });
+      case "ref":
+        this.note("stKey", "stName");
+        if (t.ref.label !== undefined) return this.say("inLabel", { items, label: t.ref.label });
+        return this.say("inStitch", { items, i: t.ref.first ?? 1, row: this.say(rounds ? "round" : "row", { n: t.ref.row! }) });
+    }
+  }
+
+  private finishing(ast: NonNullable<CompileResult["ast"]>): WrittenLine[] {
+    const kept = new Set(this.pattern.cues.map((c) => c.line));
+    const out: WrittenLine[] = [];
+    for (const cue of ast.cues) {
+      if (!kept.has(cue.span.line)) continue;
+      if (cue.type === "stuff")
+        out.push({ text: `- ${this.say(`stuff${capital(cue.level)}` as PhraseKey, { part: capital(refName(cue.part)) })}`, source: cue.span.line });
+      if (cue.type === "sew")
+        out.push({ text: `- ${this.say(cue.flat ? "sewFlat" : "sew", { part: refName(cue.from), place: this.place(cue.to) })}`, source: cue.span.line });
+    }
+    return out;
+  }
+
+  private place(r: Ref): string {
+    const part = refName(r);
+    if (r.label !== undefined) return this.say("placeLabel", { part, label: r.label });
+    const rounds = this.pattern.parts.find((p) => p.id === r.part || p.id.startsWith(`${r.part}[`))!.mode !== "rows";
+    const word = this.say(rounds ? "roundWord" : "rowWord");
+    if (r.first === undefined) return this.say("placeRow", { word, n: r.row!, part });
+    return this.say(r.first === r.last ? "placeStitch" : "placeRange", { word, n: r.row!, part, i: r.first, j: r.last! });
+  }
+
+  private termOf(kind: string): string { return this.pattern.stitchDefs[kind]?.terms[this.c.id] ?? kind; }
+  /** The abbreviation of a kind, which also enters it in the key. */
+  private term(kind: string): string {
+    const t = this.termOf(kind);
+    this.key.set(t, this.c.names[kind] ?? kind);
+    return t;
+  }
+  private note(key: string, name: string, literal = false): void {
+    const k = literal ? key : this.say(key as PhraseKey);
+    if (!this.key.has(k)) this.key.set(k, literal ? name : this.say(name as PhraseKey));
+  }
+  private many(st: string, n: number): string { return this.say("stitch", { st, n }); }
+  private say(key: PhraseKey, values: Record<string, string | number> = {}): string {
+    return this.c.phrases[key].replace(/\{(\w+)\}/g, (_, name: string) => String(values[name] ?? ""));
+  }
+}
+
+function display(id: string): string { return id.replace(/_/g, " "); }
+function capital(s: string): string { return s.charAt(0).toUpperCase() + s.slice(1); }
+function refName(r: PartRef): string { return display(r.part) + (r.copy === undefined ? "" : ` ${r.copy}`); }

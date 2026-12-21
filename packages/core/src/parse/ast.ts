@@ -1,0 +1,68 @@
+import type { Mode, Span, StuffLevel, Yarn } from "../types.js";
+
+export interface PatternAst {
+  name: string;
+  meta: Record<string, string>;
+  yarns: { id: string; yarn: Yarn; span: Span }[];
+  hookMm: number;
+  gauge: { stitches: number; rows: number; cm: number };
+  parts: PartAst[];
+  cues: CueAst[];
+}
+
+export interface PartAst {
+  id: string;
+  /** Number of copies. Copies are only indexed (`ear[1]`) when `x N` was written. */
+  copies: number;
+  indexed: boolean;
+  mode: Mode;
+  rows: RowAst[];
+  ending: "close" | "fasten-off";
+  endingSpan?: Span;
+  span: Span;
+  /** A line inside the part could not be read at all. */
+  damaged: boolean;
+}
+
+export interface RowAst {
+  from: number;
+  to: number;
+  items: Item[];
+  count?: number;
+  countSpan?: Span;
+  /** The whole statement. */
+  span: Span;
+  /** The line did not parse; only the numbers and the count can be trusted. */
+  broken: boolean;
+}
+
+export type Target =
+  | { type: "next"; span: Span } | { type: "sp"; span: Span } | { type: "ring"; span: Span }
+  | { type: "ref"; ref: Ref; span: Span };
+
+export interface StitchItem {
+  type: "stitch"; name: string; nameSpan: Span; loop?: string; n?: number; nSpan?: Span;
+  target?: Target; label?: string; labelSpan?: Span; span: Span;
+}
+export interface GroupItem { type: "group"; items: Item[]; target: Target; span: Span }
+export interface RepeatItem {
+  type: "repeat"; items: Item[]; times: number | "around"; timesSpan: Span;
+  /** False for the short form `inc x6`. */
+  bracketed: boolean; span: Span;
+}
+export interface SkipItem { type: "skip"; n: number; span: Span }
+export interface LeaveItem { type: "leave"; span: Span }
+export interface TchItem { type: "tch"; n: number; as?: string; asSpan?: Span; span: Span }
+export interface JoinItem { type: "join"; span: Span }
+export interface ColorItem { type: "color"; yarn: string; span: Span }
+export type Item = StitchItem | GroupItem | RepeatItem | SkipItem | LeaveItem | TchItem | JoinItem | ColorItem;
+
+export interface PartRef { part: string; copy?: number; span: Span }
+export interface Ref extends PartRef { label?: string; row?: number; first?: number; last?: number }
+
+export type CueAst =
+  | { type: "stuff"; part: PartRef; level: StuffLevel; span: Span }
+  | { type: "sew"; from: Ref; to: Ref; flat: boolean; span: Span }
+  | { type: "tie"; from: Ref; to: Ref; lengthMm: number; strength: number; span: Span }
+  | { type: "pin"; ref: Ref; atMm: [number, number, number]; strength: number; span: Span }
+  | { type: "stiff"; part: PartRef; value: number; span: Span };

@@ -1,0 +1,88 @@
+export interface Span { line: number; col: number; endLine: number; endCol: number }
+
+export interface Diagnostic {
+  code: string;
+  severity: "error" | "warning";
+  message: string;
+  span: Span;
+  part?: string;
+  row?: number;
+  expected?: number;
+  actual?: number;
+  hint?: string;
+  fix?: { span: Span; replacement: string };
+}
+
+export interface Yarn { weight: string; color: string; [property: string]: unknown }
+
+export interface Pattern {
+  format: 1;
+  name: string;
+  meta: Record<string, string>;
+  yarns: Record<string, Yarn>;
+  contexts: WorkContext[];
+  stitchDefs: Record<string, StitchDef>;
+  stitches: Stitch[];
+  strands: Strand[];
+  parts: Part[];
+  cues: Cue[];
+  ext?: Record<string, unknown>;
+}
+
+export interface WorkContext {
+  yarns: string[];
+  hookMm: number;
+  stitchMm: number;
+  rowMm: number;
+  tension: number;
+}
+
+export interface StitchDef {
+  heightRows: number;
+  widthStitches: number;
+  bases: number | "any";
+  terms: Record<string, string>;
+  symbol?: string;
+}
+
+export interface Strand { part: string; stitches: number[] }
+
+export type Mode = "rounds-spiral" | "rounds-joined" | "rows";
+
+export interface PartRow { number: number; stitches: number[]; direction: 1 | -1 }
+
+export interface Part {
+  id: string;
+  mode: Mode;
+  strands: number[];
+  /** Every stitch made in the row in work order, including uncounted chains and joins. */
+  rows: PartRow[];
+  labels: Record<string, number>;
+  ending: "close" | "fasten-off";
+}
+
+export interface Stitch {
+  id: number;
+  kind: string;
+  anchors: Anchor[];
+  context: number;
+  part: string;
+  row: number;
+  /** 1-based; 0 for stitches that are not counted. */
+  indexInRow: number;
+  counted: boolean;
+  span: { line: number; col: number; endCol: number };
+  ext?: Record<string, unknown>;
+}
+
+export interface Anchor { stitch: number; site: string }
+
+export type StuffLevel = "light" | "medium" | "firm";
+
+interface CueBase { line: number }
+export interface StuffCue extends CueBase { type: "stuff"; parts: string[]; level: StuffLevel }
+export interface SewCue extends CueBase { type: "sew"; from: string; to: string; edge: number[]; target: number[]; flat: boolean }
+export interface TieCue extends CueBase { type: "tie"; from: string; to: string; a: number; b: number; lengthMm: number; strength: number }
+export interface PinCue extends CueBase { type: "pin"; ref: string; stitch: number; atMm: [number, number, number]; strength: number }
+export interface StiffCue extends CueBase { type: "stiff"; parts: string[]; value: number }
+export type Cue = StuffCue | SewCue | TieCue | PinCue | StiffCue;
