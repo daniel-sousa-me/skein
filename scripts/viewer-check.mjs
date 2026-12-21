@@ -150,15 +150,30 @@ try {
   });
   await step("phone: following the pattern row by row keeps the place", async () => {
     await phone.getByRole("button", { name: "Follow" }).click();
-    const now = phone.locator(".follow-now"), next = phone.getByRole("button", { name: "Done, next" });
-    await phone.getByText(/^1 (of|de) \d+$/).waitFor();
+    const now = phone.locator(".follow-row"), next = phone.getByRole("button", { name: "Next stitch" }), at = phone.locator(".counter-at");
+    await phone.getByText(/^Step 1 of \d+$/).waitFor();
     for (let i = 0; i < 6; i++) await next.click();
-    assert.match(await now.innerText(), /^(Rnd|Volta) 7: /);
+    await phone.getByText("Row done").waitFor();
+    await phone.getByRole("button", { name: "Next row", exact: true }).click();
+    assert.match(await now.innerText(), /^(Rnd|Volta) 2: /);
+    for (let i = 0; i < 4; i++) await phone.getByRole("button", { name: "Skip to next row" }).click();
+    for (let i = 0; i < 1; i++) await phone.getByRole("button", { name: "Skip to next row" }).click();
+    await phone.getByRole("button", { name: "Skip to next row" }).click();
+    for (let i = 0; i < 9; i++) await next.click();
+    assert.match(await now.innerText(), /^(Rnd|Volta) 8: /);
+    assert.equal(await at.innerText(), "10 / 30");
+    // The row is on top, the start below it, and the stitch in hand in front.
+    await phone.waitForTimeout(700);
+    const [start, near, far] = await phone.evaluate(() => [7, 160, 175].map((i) => window.skeinScreen(i)));
+    assert.ok(near.y < start.y - 40, `${near.y} ${start.y}`);
+    assert.ok(Math.abs(near.x - far.x) < 60, `${near.x} ${far.x}`);
     await snap(phone, "phone-follow");
     await phone.getByRole("button", { name: "Stop" }).click();
     assert.equal(await phone.locator(".follow").count(), 0);
     await phone.getByRole("button", { name: "Follow" }).click();
-    assert.match(await now.innerText(), /^(Rnd|Volta) 7: /);
+    assert.equal(await at.innerText(), "10 / 30");
+    await phone.getByRole("button", { name: "One back" }).click();
+    assert.equal(await at.innerText(), "9 / 30");
     // The written pattern jumps to a row.
     await tab(phone, "Written");
     await phone.locator(".written-body button", { hasText: /^(Rnd|Volta) 3:/ }).first().click();

@@ -1,6 +1,6 @@
 import { compile, EXAMPLES, exportPage, EXTENSION, refOf, TITLE, workSteps, type CompileResult, type Terms } from "@skein/core";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Follow, readPlace, writePlace } from "./Follow.js";
+import { Follow, readPlace, writePlace, type Place } from "./Follow.js";
 import { Editor, type EditorHandle } from "./Editor.js";
 import { Engine } from "./engine.js";
 import { writeDraft, type Start } from "./initial.js";
@@ -23,7 +23,7 @@ export function App({ source: initial, syncKey, notice: firstNotice }: Start) {
   const [strain, setStrain] = useState(false);
   const [soft, setSoft] = useState(false);
   const [terms, setTerms] = useState<Terms>("us");
-  const [place, setPlace] = useState<string>();
+  const [place, setPlace] = useState<Place>();
   const [following, setFollowing] = useState(false);
   const [line, setLine] = useState<number>();
   const [picked, setPicked] = useState<number>();
@@ -77,9 +77,10 @@ export function App({ source: initial, syncKey, notice: firstNotice }: Start) {
   }, []);
 
   const steps = useMemo(() => (following && shown ? workSteps(shown, { terms }) : []), [following, shown, terms]);
-  const at = Math.max(0, steps.findIndex((s) => s.id === place)), step = steps[at];
+  const at = Math.max(0, steps.findIndex((s) => s.id === place?.step)), step = steps[at];
   const name = shown?.pattern?.name;
-  const go = useCallback((i: number) => { setPlace(steps[i].id); if (name !== undefined) writePlace(name, steps[i].id); }, [steps, name]);
+  const done = Math.min(place?.done ?? 0, step?.moves.length ?? 0);
+  const go = useCallback((i: number, moves = 0) => { const p = { step: steps[i].id, done: moves }; setPlace(p); if (name !== undefined) writePlace(name, p); }, [steps, name]);
   const follow = () => {
     setPull(undefined); setPicked(undefined); setLine(undefined); setTool("turn"); setStrain(false); engine.release();
     setPlace(readPlace(name!)); setFollowing(true); setTab("model");
@@ -88,8 +89,15 @@ export function App({ source: initial, syncKey, notice: firstNotice }: Start) {
   const progress = useMemo(() => {
     if (!step || !shown?.pattern) return undefined;
     const lines = new Set(steps.slice(0, at + 1).map((s) => s.source));
-    return { madeTo: step.madeTo, lines, lit: new Set(step.stitches.length || step.source === undefined ? step.stitches : stitchesOfLine(shown.pattern, step.source)) };
-  }, [steps, at, step, shown]);
+    const now = new Set(step.moves[done]?.stitches), left = step.moves.slice(done).flatMap((m) => m.stitches);
+    // Closing and stuffing hold the work by its last row.
+    const last = steps.slice(0, at + 1).reverse().find((s) => s.moves.length)?.moves ?? [];
+    const near = step.moves.slice(done).find((m) => m.stitches.length) ?? last.filter((m) => m.stitches.length).pop();
+    return {
+      madeTo: step.madeTo, lines, now, parts: step.parts && new Set(step.parts), hold: step.parts ? near?.stitches[0] : undefined,
+      lit: new Set(step.parts || step.source === undefined ? left : stitchesOfLine(shown.pattern, step.source)),
+    };
+  }, [steps, at, step, done, shown]);
 
   const lit = useMemo<ReadonlySet<number>>(() => (line === undefined || !compiled.pattern ? NONE : new Set(stitchesOfLine(compiled.pattern, line))), [compiled, line]);
 
@@ -143,7 +151,7 @@ export function App({ source: initial, syncKey, notice: firstNotice }: Start) {
   }} />;
 
   return (
-    <div className="app" data-tab={tab} data-drawer={drawer || undefined}>
+    <div className="app" data-following={step ? true : undefined} data-tab={tab} data-drawer={drawer || undefined}>
       <header>
         <strong className="brand">{TITLE}</strong>
         <span className="title">{shown?.pattern?.name}</span>
@@ -175,7 +183,7 @@ export function App({ source: initial, syncKey, notice: firstNotice }: Start) {
           {!step && shown && <button type="button" title="Go through the pattern row by row" onClick={follow}>Follow</button>}
         </div>
         {strain && <div className="scale"><span>0%</span><i /><span>15% stretch</span></div>}
-        {step ? <Follow steps={steps} index={at} lang={terms === "pt" ? "pt" : "en"} onGo={go} onStop={() => setFollowing(false)} /> : <div className="foot">
+        {step ? <Follow steps={steps} index={at} done={done} lang={terms === "pt" ? "pt" : "en"} onGo={go} onStop={() => setFollowing(false)} /> : <div className="foot">
           {errors > 0 && shown && (
             <button type="button" className="chip error" onClick={() => setTab("pattern")}>{errors === 1 ? "1 error" : `${errors} errors`} in the pattern. This is the last version without errors.</button>
           )}

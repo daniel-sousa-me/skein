@@ -23,7 +23,7 @@ pnpm skein view examples/bear.skein      # opens on this computer
 pnpm skein view examples/bear.skein --host 0.0.0.0   # also from a phone on the same network
 ```
 
-In the viewer, `Follow` goes through the pattern one row at a time while you crochet, shows the piece as far as it is made, and remembers your place.
+In the viewer, `Follow` takes you through the pattern while you crochet. It holds the piece as you do, with the current row on top and the finished work below, counts the stitches and repeats of the row, and remembers your place. Space or the right arrow is the next stitch, and the down arrow the next row.
 
 `view` prints an address with a random key. Anyone with that address can edit the file, so share it with care.
 

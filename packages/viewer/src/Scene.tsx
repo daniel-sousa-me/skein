@@ -1,5 +1,5 @@
 import { Canvas, useThree } from "@react-three/fiber";
-import { accessories, cameraFor, plumpStrands, segments, strainColor, TUNING, yarnColor, type Accessories, type Camera, type Pattern } from "@skein/core";
+import { accessories, cameraFor, plumpStrands, workView, segments, strainColor, TUNING, yarnColor, type Accessories, type Camera, type Pattern } from "@skein/core";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
@@ -8,7 +8,15 @@ import type { Engine } from "./engine.js";
 export type Tool = "turn" | "pull";
 export interface Pull { stitch: number; at: [number, number, number] }
 
-export interface Progress { madeTo: number; lines: ReadonlySet<number | undefined> }
+export interface Progress {
+  madeTo: number; lines: ReadonlySet<number | undefined>;
+  /** The pieces in hand. The others are out of the way until the finishing. */
+  parts: ReadonlySet<string> | undefined;
+  /** The stitches to make now. */
+  now: ReadonlySet<number>;
+  /** The stitch to hold the work by. Missing in the finishing, which looks at the whole model. */
+  hold: number | undefined;
+}
 
 interface Props {
   engine: Engine;
@@ -37,7 +45,14 @@ export function Scene(props: Props) {
   );
 }
 
-const MARK = new THREE.Color("#ffb300"), PICKED = new THREE.Color("#ff3d6e");
+interface Hold { turn: THREE.Quaternion; middle: THREE.Vector3; away: number }
+
+const MARK = [new THREE.Color("#ffb300"), new THREE.Color("#2f8fff")], PICKED = [new THREE.Color("#ff3d6e"), new THREE.Color("#00a86b")];
+/** The first colour, unless the yarn is too much like it to tell them apart. */
+function against(yarn: THREE.Color, [first, second]: THREE.Color[]): THREE.Color {
+  const off = (c: THREE.Color) => Math.hypot(c.r - yarn.r, c.g - yarn.g, c.b - yarn.b);
+  return off(first) > 0.45 || off(first) > off(second) ? first : second;
+}
 
 function Model({ engine, tool, strain, soft, lit, progress, picked, pull, fit, onPick, onPull }: Props) {
   const { gl, camera, scene, invalidate } = useThree();
@@ -48,6 +63,9 @@ function Model({ engine, tool, strain, soft, lit, progress, picked, pull, fit, o
   const controls = useRef<OrbitControls>(undefined);
   /** Follow the model with the camera until the person moves it. */
   const follow = useRef(true);
+  /** How the work is held while following the pattern, and the turn it is making. */
+  const held = useRef<Hold>(undefined);
+  const turning = useRef<{ frame: number; finish(): void }>(undefined);
   const now = useRef({ tool, strain, soft, lit, progress, picked, pull, onPick, onPull });
   now.current = { tool, strain, soft, lit, progress, picked, pull, onPick, onPull };
 
@@ -76,6 +94,9 @@ function Model({ engine, tool, strain, soft, lit, progress, picked, pull, fit, o
     const look = () => {
       const box = yarn.bounds();
       if (!box || !controls.current) return;
+      const { progress } = now.current;
+      if (progress?.hold !== undefined) { holdUp(progress, progress.hold); return; }
+      cancelAnimationFrame(turning.current?.frame ?? 0); turning.current = undefined; held.current = undefined;
       const ball = box.getBoundingSphere(new THREE.Sphere());
       const cam = camera as THREE.PerspectiveCamera;
       const half = Math.min((cam.fov * Math.PI) / 360, Math.atan(Math.tan((cam.fov * Math.PI) / 360) * cam.aspect));
@@ -87,19 +108,55 @@ function Model({ engine, tool, strain, soft, lit, progress, picked, pull, fit, o
       cam.position.copy(ball.center).addScaledVector(direction, (ball.radius * 0.95) / Math.sin(half));
       controls.current.update();
     };
+    /** Turns the work until the stitch in hand is in front, with its row on top. */
+    const holdUp = (progress: Progress, stitch: number) => {
+      const pattern = engine.pattern!, x = engine.frame!.positions;
+      if (stitch >= pattern.stitches.length) return;
+      const box = new THREE.Box3(), p = new THREE.Vector3();
+      for (const s of pattern.stitches) if (made(pattern, progress, s.id)) box.expandByPoint(p.fromArray(x, 3 * s.id));
+      const ball = box.getBoundingSphere(new THREE.Sphere()), cam = camera as THREE.PerspectiveCamera;
+      const radius = Math.max(ball.radius, 5 * pattern.contexts[0].stitchMm);
+      const half = Math.min((cam.fov * Math.PI) / 360, Math.atan(Math.tan((cam.fov * Math.PI) / 360) * cam.aspect));
+      const v = workView(pattern, x, stitch);
+      const turn = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(...v.right), new THREE.Vector3(...v.up), new THREE.Vector3(...v.eye)));
+      const goal = { turn, middle: ball.center, away: (radius * 1.1) / Math.sin(half) }, from = held.current;
+      const place = (h: Hold) => {
+        held.current = h;
+        cam.quaternion.copy(h.turn);
+        cam.up.set(0, 1, 0).applyQuaternion(h.turn);
+        cam.position.set(0, 0, h.away).applyQuaternion(h.turn).add(h.middle);
+        cam.updateMatrixWorld();
+        stage.aim(new THREE.Vector3(1, 0, 0).applyQuaternion(h.turn), cam.up, new THREE.Sphere(h.middle, radius), pattern.contexts[0].stitchMm);
+        invalidate();
+      };
+      cancelAnimationFrame(turning.current?.frame ?? 0);
+      const finish = () => { turning.current = undefined; place(goal); startControls(); controls.current!.target.copy(goal.middle); controls.current!.update(); };
+      // A model that is still settling, or somebody who does not want motion, gets there at once.
+      if (!from || !engine.frame!.result || matchMedia("(prefers-reduced-motion: reduce)").matches) { finish(); return; }
+      const began = performance.now();
+      const tick = () => {
+        const t = Math.min(1, (performance.now() - began) / 350), e = t * t * (3 - 2 * t);
+        if (t === 1) { finish(); return; }
+        place({ turn: from.turn.clone().slerp(goal.turn, e), middle: from.middle.clone().lerp(goal.middle, e), away: from.away + (goal.away - from.away) * e });
+        turning.current = { frame: requestAnimationFrame(tick), finish };
+      };
+      turning.current = { frame: requestAnimationFrame(tick), finish };
+    };
     const draw = () => {
       const { pattern, frame } = engine;
       if (!pattern || !frame) return;
       const s = now.current;
       yarn.setPattern(pattern, s.soft);
       yarn.setShape(frame.positions);
-      const worn = s.progress ? { ...pattern, cues: pattern.cues.filter((c) => s.progress!.lines.has(c.line)) } : pattern;
+      const inHand = (id: number) => !s.progress?.parts || s.progress.parts.has(pattern.stitches[id].part);
+      const worn = s.progress ? { ...pattern, cues: pattern.cues.filter((c) => s.progress!.lines.has(c.line) && (!("stitch" in c) || inHand(c.stitch)) && (!("stitches" in c) || c.stitches.every(inHand))) } : pattern;
       extras.show(accessories(worn, frame.positions, cameraFor(pattern, frame.positions, "model").sky), yarn.bounds());
-      yarn.setColors(s.strain ? frame.strain : undefined, s.lit, s.picked, s.progress?.madeTo);
+      yarn.setColors(s.strain ? frame.strain : undefined, s.lit, s.picked, s.progress);
       handle.show(s.pull, frame.positions, pattern.contexts[0].stitchMm);
       if (follow.current) look();
       const box = yarn.bounds();
-      if (box) stage.set(cameraFor(pattern, frame.positions, "model"), frame.positions, box.getBoundingSphere(new THREE.Sphere()), pattern.contexts[0].stitchMm);
+      stage.showGround(!s.progress || s.progress.hold === undefined);
+      if (box && s.progress?.hold === undefined) stage.set(cameraFor(pattern, frame.positions, "model"), frame.positions, box.getBoundingSphere(new THREE.Sphere()), pattern.contexts[0].stitchMm);
       invalidate();
     };
     engine.onFrame = draw;
@@ -116,6 +173,9 @@ function Model({ engine, tool, strain, soft, lit, progress, picked, pull, fit, o
 
   useEffect(() => { engine.onFrame?.(); }, [engine, strain, soft, lit, progress, picked, pull]);
   useEffect(() => { follow.current = true; engine.onFrame?.(); }, [engine, fit]);
+  // A new row picks the work up again, also after somebody has turned it to look at the back.
+  const row = progress?.madeTo, following = progress !== undefined;
+  useEffect(() => { if (!following) held.current = undefined; follow.current = true; engine.onFrame?.(); }, [engine, row, following]);
 
   useEffect(() => {
     const el = gl.domElement, host = el.parentElement!;
@@ -129,6 +189,7 @@ function Model({ engine, tool, strain, soft, lit, progress, picked, pull, fit, o
       ray.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, 1 - ((e.clientY - r.top) / r.height) * 2), camera);
     };
     const start = (e: PointerEvent) => {
+      if (turning.current) { cancelAnimationFrame(turning.current.frame); turning.current.finish(); }
       fingers.add(e.pointerId);
       if (drag) { e.stopPropagation(); return; }
       down = fingers.size === 1 && e.button === 0 ? { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false } : undefined;
@@ -181,6 +242,10 @@ function nearest(engine: Engine, camera: THREE.Camera, el: HTMLElement, e: Point
   }
   const front = Math.min(...found.map((f) => f.depth)) + 1.5 * pattern.contexts[0].stitchMm;
   return found.filter((f) => f.depth <= front).sort((a, b) => a.off - b.off || a.id - b.id)[0]?.id;
+}
+
+function made(pattern: Pattern, progress: Progress | undefined, id: number): boolean {
+  return !progress || (id < progress.madeTo && (!progress.parts || progress.parts.has(pattern.stitches[id].part)));
 }
 
 interface Link { a: number; b: number; post: boolean; r: number }
@@ -286,19 +351,19 @@ class YarnMesh {
     this.box = x.length ? new THREE.Box3().setFromArray(x) : undefined;
   }
 
-  setColors(strain: Float32Array | undefined, lit: ReadonlySet<number>, picked: number | undefined, madeTo = Infinity): void {
+  setColors(strain: Float32Array | undefined, lit: ReadonlySet<number>, picked: number | undefined, progress?: Progress): void {
     const c = new THREE.Color(), pattern = this.pattern!, out = this.color.array, soft = this.soft.value === 1;
     this.links.forEach((l, i) => {
       const [r, g, b] = strain ? strainColor(Math.min(strain[l.a], strain[l.b]), TUNING.strainLimit) : yarnColor(pattern, l.a);
       c.setRGB(r / 255, g / 255, b / 255, THREE.SRGBColorSpace);
       if (l.post !== soft) c.multiplyScalar(0.86);
       // A stitch is its post and the loop on top of it, both of which start at the stitch.
-      if (l.a === picked) c.lerp(PICKED, 0.85);
-      else if (lit.has(l.a) && (l.post || lit.has(l.b))) c.lerp(MARK, 0.7);
+      if (l.a === picked || (progress?.now.has(l.a) && (l.post || progress.now.has(l.b)))) c.lerp(against(c, PICKED), 0.85);
+      else if (lit.has(l.a) && (l.post || lit.has(l.b))) c.lerp(against(c, MARK), 0.7);
       out[3 * i] = c.r; out[3 * i + 1] = c.g; out[3 * i + 2] = c.b;
     });
-    const radius = this.radius.array;
-    this.links.forEach((l, i) => { radius[i] = l.a < madeTo && l.b < madeTo ? l.r : 0; });
+    const radius = this.radius.array, shows = (id: number) => made(pattern, progress, id);
+    this.links.forEach((l, i) => { radius[i] = shows(l.a) && shows(l.b) ? l.r : 0; });
     this.color.needsUpdate = this.radius.needsUpdate = true;
   }
 
@@ -364,18 +429,27 @@ class Stage {
     this.ground.receiveShadow = true;
   }
 
+  /** Work in hand does not lie on anything. */
+  showGround(yes: boolean): void { this.ground.visible = yes; }
+
   /** Lights the model as the pictures does, from the upper left of its angle. */
   set({ right, sky }: Camera, x: Float32Array, ball: THREE.Sphere, stitch: number): void {
-    const up = new THREE.Vector3(...sky), side = new THREE.Vector3(...right), front = new THREE.Vector3().crossVectors(side, up);
-    const light = up.clone().addScaledVector(side, -0.6).addScaledVector(front, 0.55).normalize();
-    this.sky.position.copy(up);
-    this.sun.target.position.copy(ball.center);
-    this.sun.position.copy(ball.center).addScaledVector(light, 4 * ball.radius);
+    const up = new THREE.Vector3(...sky);
+    this.aim(new THREE.Vector3(...right), up, ball, stitch);
     let low = Infinity;
     for (let i = 0; i < x.length; i += 3) low = Math.min(low, x[i] * up.x + x[i + 1] * up.y + x[i + 2] * up.z);
     this.ground.position.copy(ball.center).addScaledVector(up, low - 0.3 * stitch - ball.center.dot(up));
     this.ground.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), up);
     this.ground.scale.setScalar(20 * ball.radius);
+  }
+
+  /** Light from the upper left. */
+  aim(side: THREE.Vector3, up: THREE.Vector3, ball: THREE.Sphere, stitch: number): void {
+    const front = new THREE.Vector3().crossVectors(side, up);
+    const light = up.clone().addScaledVector(side, -0.6).addScaledVector(front, 0.55).normalize();
+    this.sky.position.copy(up);
+    this.sun.target.position.copy(ball.center);
+    this.sun.position.copy(ball.center).addScaledVector(light, 4 * ball.radius);
     const s = this.sun.shadow, c = s.camera, r = 1.1 * ball.radius;
     c.left = c.bottom = -r; c.right = c.top = r; c.near = ball.radius; c.far = 12 * ball.radius;
     c.updateProjectionMatrix();
@@ -412,8 +486,8 @@ function capsule(): THREE.InstancedBufferGeometry {
 /** The point that a pulled stitch is drawn toward, and a line to the stitch. */
 class PullHandle {
   readonly group = new THREE.Group();
-  private readonly ball = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), new THREE.MeshBasicMaterial({ color: PICKED, depthTest: false, transparent: true }));
-  private readonly line = new THREE.Line(new THREE.BufferGeometry().setAttribute("position", new THREE.BufferAttribute(new Float32Array(6), 3)), new THREE.LineBasicMaterial({ color: PICKED, depthTest: false, transparent: true }));
+  private readonly ball = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), new THREE.MeshBasicMaterial({ color: PICKED[0], depthTest: false, transparent: true }));
+  private readonly line = new THREE.Line(new THREE.BufferGeometry().setAttribute("position", new THREE.BufferAttribute(new Float32Array(6), 3)), new THREE.LineBasicMaterial({ color: PICKED[0], depthTest: false, transparent: true }));
   constructor() { this.group.add(this.line, this.ball); this.line.frustumCulled = false; this.group.renderOrder = 10; this.group.visible = false; }
   show(pull: Pull | undefined, x: Float32Array, size: number): void {
     this.group.visible = pull !== undefined;

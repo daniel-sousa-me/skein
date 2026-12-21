@@ -2,10 +2,14 @@
 
 The order within a section is the order of priority. Finished work is deleted here, because the commit history and `DECISIONS.md` keep it.
 
+Skein is an interface for patterns that exist. People and assistants write the pattern files from outside, with its tools to help. It does not read other formats, and does not aim to design patterns.
+
 ## Next
 
-1. **Variables and sizes.** `let`, arithmetic in counts, and one file for several sizes. The words are reserved.
-2. **Errors stay in their part.** A mistake in one part should not hide the model and the text of the others.
+1. **Expressing more existing patterns**: row ends, post stitches, bobbles, starting in the last chain space. The language section has the list.
+2. **Help for whoever writes the file**: a mistake in one part should not hide the model of the others, and a picture of one row or part to compare with the original.
+3. **The work view**: hands-free counting by voice or volume keys, a note at a row, and time spent.
+4. Variables and sizes: `let`, arithmetic in counts, and one file for several sizes. The words are reserved.
 
 ## Language
 
@@ -16,7 +20,6 @@ The order within a section is the order of priority. Finished work is deleted he
 - Colour charts for pictures in rows of sc.
 - Starting a round in the last chain space of the one before, as granny squares do.
 - Reusable stitch groups (`def`, `use`).
-- Importing a written pattern, at least the common US forms.
 
 ## Written pattern and tools
 
@@ -24,12 +27,10 @@ The order within a section is the order of priority. Finished work is deleted he
 - Yarn in grams or balls, from the length on the label.
 - A spelled-out style for beginners.
 - Portuguese terms reviewed by a native speaker, and Brazilian terms.
-- `skein new`, which writes a starting file.
 - glTF export of the model.
 
 ## Viewer
 
-- Counting stitches within a row while following a pattern.
 - Sharing keeps the whole pattern in the address, which grows too long for large ones.
 - Completion for references in cues.
 - An accessible description of the model.
@@ -46,5 +47,4 @@ Good enough to work with. Improve it when a real pattern needs it, with a genera
 
 ## Trust
 
-- Nobody has crocheted a pattern and measured it. The ball, the cup and the sc swatch come first.
-- Yarn estimates need real numbers too.
+- Sizes and yarn are only compared with published figures. Patterns that state a size, a gauge and the yarn they take are the best check.

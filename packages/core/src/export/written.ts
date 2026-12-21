@@ -1,6 +1,6 @@
 import type { CompileResult } from "../compile/compile.js";
 import { CONVENTIONS, type Convention, type PhraseKey } from "../data/conventions.js";
-import { STITCH_DEFS, SUGAR } from "../data/stitches.js";
+import { STITCH_DEFS, SUGAR, VIRTUAL_KINDS } from "../data/stitches.js";
 import type { Item, PartAst, PartRef, Ref, RowAst, StitchItem, Target } from "../parse/ast.js";
 import { resolveStitch } from "../parse/parser.js";
 import type { Pattern } from "../types.js";
@@ -34,6 +34,20 @@ export interface WorkStep {
   stitches: number[];
   /** Stitches from this one on are not made yet. */
   madeTo: number;
+  /** The part in hand and the pieces it stands on. Missing in the finishing, which needs them all. */
+  parts?: string[];
+  /** What to do stitch by stitch, for counting through the row. */
+  moves: Move[];
+}
+
+/** One thing the hook does: a stitch, an increase, a group into one place, or a turning chain. */
+export interface Move {
+  text: string;
+  stitches: number[];
+  /** Its place in a run of equal stitches, such as the third of `sc 5`. */
+  run?: { at: number; of: number };
+  /** Its place in a repeat. */
+  repeat?: { at: number; of: number };
 }
 
 /** Every row of every copy, in the order of work. */
@@ -86,19 +100,70 @@ class Writer {
     for (const p of ast.parts) for (let copy = 1; copy <= p.copies; copy++) {
       const graph = parts.find((q) => q.id === (p.copies > 1 ? `${p.id}[${copy}]` : p.id))!;
       const name = capital(display(p.id)), heading = p.copies > 1 ? this.say("copyOf", { part: name, i: copy, n: p.copies }) : name;
+      const inHand = this.standsOn(graph.id);
       p.rows.forEach((row, index) => {
         for (let n = row.from; n <= row.to; n++) {
           const made = graph.rows.find((r) => r.number === n)!.stitches;
           for (const id of made) madeTo = Math.max(madeTo, id + 1);
-          out.push({ id: `${graph.id}.R${n}`, heading, text: this.row({ ...row, from: n, to: n }, index, p.mode !== "rows", graph.rows), source: row.span.line, stitches: made, madeTo });
+          out.push({
+            id: `${graph.id}.R${n}`, heading, text: this.row({ ...row, from: n, to: n }, index, p.mode !== "rows", graph.rows), source: row.span.line,
+            stitches: made, madeTo, parts: inHand, moves: this.moves(row, made, p.mode !== "rows"),
+          });
         }
       });
-      for (const l of this.beforeClosing(p, ast).map(bare)) out.push({ id: `${graph.id} ${l.text}`, heading, ...l, stitches: [], madeTo });
+      for (const l of this.beforeClosing(p, ast).map(bare)) out.push({ id: `${graph.id} ${l.text}`, heading, ...l, stitches: [], madeTo, parts: inHand, moves: [] });
       for (const s of stitches) if (s.part === graph.id) madeTo = Math.max(madeTo, s.id + 1);
-      out.push({ id: `${graph.id}.end`, heading, text: this.say(p.ending === "close" ? "close" : "fastenOff"), source: p.endingSpan?.line, stitches: [], madeTo });
+      out.push({ id: `${graph.id}.end`, heading, text: this.say(p.ending === "close" ? "close" : "fastenOff"), source: p.endingSpan?.line, stitches: [], madeTo, parts: inHand, moves: [] });
     }
-    for (const l of this.finishing(ast).map(bare)) out.push({ id: l.text, heading: this.say("finishing"), ...l, stitches: [], madeTo: stitches.length });
+    for (const l of this.finishing(ast).map(bare)) out.push({ id: l.text, heading: this.say("finishing"), ...l, stitches: [], madeTo: stitches.length, moves: [] });
     return out;
+  }
+
+  private standsOn(id: string): string[] {
+    const { stitches } = this.pattern, found = new Set([id]);
+    for (const part of found) for (const s of stitches) if (s.part === part) for (const a of s.anchors) found.add(stitches[a.stitch].part);
+    return [...found];
+  }
+
+  /** Takes a row apart into moves, and hands each the stitches it made. */
+  private moves(row: RowAst, made: number[], rounds: boolean): Move[] {
+    const real = made.filter((id) => !VIRTUAL_KINDS.includes(this.pattern.stitches[id].kind));
+    type Plan = Omit<Move, "stitches"> & { makes: number };
+    /** What a list of items makes. `around` is worked out from what the rest of the row leaves for it. */
+    const plan = (items: Item[], around: number): Plan[] => {
+      const out: Plan[] = [];
+      let before = "";
+      const add = (text: string, makes: number, more: Partial<Plan> = {}) => { out.push({ text: before + text, makes, ...more }); before = ""; };
+      for (const it of items) switch (it.type) {
+        case "tch": add(this.item(it, rounds), it.as ? 1 : it.n); break;
+        case "join": add(this.item(it, rounds), 1); break;
+        case "skip": case "color": before += `${this.item(it, rounds)}, `; break;
+        case "group": add(this.item(it, rounds), total(plan(it.items, 0))); break;
+        case "repeat": {
+          const times = it.times === "around" ? around : it.times;
+          for (let i = 1; i <= times; i++) for (const m of plan(it.items, 0)) {
+            const { text, makes, ...more } = m;
+            add(text, makes, { ...more, ...(times > 1 && { repeat: { at: i, of: times } }) });
+          }
+          break;
+        }
+        case "stitch": {
+          const n = it.n ?? 1, each = it.name === "mr" ? 1 : SUGAR[it.name]?.make ?? 1;
+          // Stitches that share a place are one move. So are a few chains.
+          if ((it.target && it.target.type !== "ring") || (it.name === "ch" && n <= 5)) { add(this.item(it, rounds), n * each); break; }
+          const text = it.name === "mr" ? this.say("inMagicRing", { items: this.term("sc") }) : this.item({ ...it, n: undefined }, rounds);
+          for (let i = 1; i <= n; i++) add(text, each, n > 1 ? { run: { at: i, of: n } } : {});
+        }
+      }
+      return out;
+    };
+    const total = (moves: Plan[]) => moves.reduce((n, m) => n + m.makes, 0);
+    const once = row.items.find((i) => i.type === "repeat" && i.times === "around");
+    const each = once?.type === "repeat" ? total(plan(once.items, 0)) : 0;
+    const planned = plan(row.items, each ? (real.length - total(plan(row.items, 0))) / each : 0);
+    if (total(planned) !== real.length) return real.map((id) => ({ text: this.term(this.pattern.stitches[id].kind), stitches: [id] }));
+    let from = 0;
+    return planned.map(({ makes, ...m }) => ({ ...m, stitches: real.slice(from, (from += makes)) }));
   }
 
   /** The part whose closing shuts this one, if any: itself, or one that is worked onto it. */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cameraFor, compile, exportWritten, pageOp, workSteps, yarnNeeds, simulate, accessories, renderSvg } from "@skein/core";
+import { cameraFor, compile, exportWritten, pageOp, workSteps, workView, yarnNeeds, simulate, accessories, renderSvg } from "@skein/core";
 import { codes, HEAD, into, names, problems, read, rows } from "./util.js";
 
 describe("examples", () => {
@@ -240,6 +240,58 @@ describe("the order of work", () => {
     expect(steps.every((s, i) => i === 0 || s.madeTo >= steps[i - 1].madeTo)).toBe(true);
     expect(steps.every((s) => s.stitches.every((id) => id < s.madeTo))).toBe(true);
     expect(steps[steps.length - 1].madeTo).toBe(n);
+  });
+});
+
+describe("counting through a row", () => {
+  const moves = (source: string, id: string) => workSteps(compile(source), { terms: "us" }).find((s) => s.id === id)!.moves;
+  const ball = (row: string) => moves(`${HEAD}part p (rounds spiral):\nR1: mr 6\nR2: inc x6\nR3: ${row}\n`, "p.R3");
+  it("takes repeats and increases one at a time", () => {
+    const m = ball("[sc 2, inc] around");
+    expect(m.map((x) => x.text).slice(0, 4)).toEqual(["sc", "sc", "inc", "sc"]);
+    expect(m.map((x) => x.stitches.length).slice(0, 4)).toEqual([1, 1, 2, 1]);
+    expect(m[4]).toMatchObject({ run: { at: 2, of: 2 }, repeat: { at: 2, of: 4 } });
+    expect(ball("sc 3, dec, skip 1, (dc 2, ch 1, dc 2) in next, sc 5").map((x) => x.text)).toEqual(["sc", "sc", "sc", "dec", "skip 1, (dc 2, ch 1, dc 2) in next st", "sc", "sc", "sc", "sc", "sc"]);
+  });
+  it("gives every stitch of every example to one move", () => {
+    for (const n of names("examples")) for (const s of workSteps(compile(read(`examples/${n}.skein`)), { terms: "us" })) {
+      const p = compile(read(`examples/${n}.skein`)).pattern!;
+      expect(s.moves.flatMap((m) => m.stitches), `${n} ${s.id}`).toEqual(s.stitches.filter((id) => !["ring", "cinch"].includes(p.stitches[id].kind)));
+      // Falling back to bare stitches would lose the repeats.
+      if (/\] x| around \(/.test(s.text) && s.moves.length) expect(s.moves.some((m) => m.repeat), `${n} ${s.id}`).toBe(true);
+    }
+  });
+});
+
+describe("holding the work", () => {
+  const dot = (a: number[], b: number[]) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  it("keeps the row in hand on top and works from right to left", () => {
+    for (const n of ["ball", "disc", "cup", "swatch-sc", "granny"]) {
+      const p = compile(read(`examples/${n}.skein`)).pattern!, x = simulate(p).positions;
+      const at = (i: number) => [x[3 * i], x[3 * i + 1], x[3 * i + 2]];
+      for (const s of p.stitches) {
+        if (!s.counted || s.kind === "ch" || s.row < 2 || !s.anchors.length) continue;
+        const v = workView(p, x, s.id), base = at(s.anchors[0].stitch);
+        expect(dot(v.right, v.up)).toBeCloseTo(0);
+        expect(dot(v.up, v.eye)).toBeCloseTo(0);
+        if (!["granny", "ball"].includes(n)) expect(dot(at(s.id).map((c, k) => c - base[k]), v.sky), `${n} ${s.row}.${s.indexInRow}`).toBeGreaterThan(0);
+        const next = p.stitches[s.id + 1];
+        if (next?.counted && next.row === s.row) expect(dot(at(next.id).map((c, k) => c - at(s.id)[k]), v.right), `${n} ${s.row}.${s.indexInRow}`).toBeLessThan(0);
+      }
+    }
+  });
+  it("keeps the finished fabric below the row, also while closing", () => {
+    const p = compile(read("examples/ball.skein")).pattern!, x = simulate(p).positions, last = p.parts[0].rows.length;
+    for (const r of p.parts[0].rows.filter((q) => q.number > 3)) for (const id of r.stitches.filter((i) => p.stitches[i].counted)) {
+      const { up } = workView(p, x, id), height = (i: number) => dot([x[3 * i], x[3 * i + 1], x[3 * i + 2]], up);
+      const under = p.stitches.filter((s) => s.row < r.number), mean = under.reduce((n, s) => n + height(s.id), 0) / under.length;
+      expect(height(id), `${r.number} of ${last}`).toBeGreaterThan(mean);
+    }
+  });
+  it("turns the piece over between rows, but not between rounds", () => {
+    const eye = (n: string, row: number) => { const p = compile(read(`examples/${n}.skein`)).pattern!, x = simulate(p).positions; return workView(p, x, p.stitches.find((s) => s.row === row && s.indexInRow === 9)!.id).eye; };
+    expect(dot(eye("swatch-sc", 6), eye("swatch-sc", 7))).toBeLessThan(0);
+    expect(dot(eye("disc", 5), eye("disc", 6))).toBeGreaterThan(0.5);
   });
 });
 
