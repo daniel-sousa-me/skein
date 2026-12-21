@@ -29,13 +29,13 @@ importers:
 
   packages/cli:
     dependencies:
-      '@malha/core':
+      '@skein/core':
         specifier: workspace:*
         version: link:../core
-      '@malha/mcp':
+      '@skein/mcp':
         specifier: workspace:*
         version: link:../mcp
-      '@malha/viewer':
+      '@skein/viewer':
         specifier: workspace:*
         version: link:../viewer
       ws:
@@ -46,7 +46,7 @@ importers:
 
   packages/mcp:
     dependencies:
-      '@malha/core':
+      '@skein/core':
         specifier: workspace:*
         version: link:../core
       '@modelcontextprotocol/sdk':
@@ -77,7 +77,7 @@ importers:
       '@lezer/highlight':
         specifier: ^1.2.0
         version: 1.2.5
-      '@malha/core':
+      '@skein/core':
         specifier: workspace:*
         version: link:../core
       '@react-three/fiber':

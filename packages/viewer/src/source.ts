@@ -1,4 +1,4 @@
-import { refOf, type Pattern } from "@malha/core";
+import { refOf, type Pattern } from "@skein/core";
 
 /** How a cue names a stitch: by its label if it has one, because labels survive edits. */
 export function cueRef(pattern: Pattern, stitch: number): string {

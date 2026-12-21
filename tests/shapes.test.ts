@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { compile, simulate, Simulation, type Pattern, type SimResult } from "@malha/core";
+import { compile, simulate, Simulation, type Pattern, type SimResult } from "@skein/core";
 import { HEAD, names, read } from "./util.js";
 
 const solved = new Map<string, { p: Pattern; s: SimResult }>();
 function solve(name: string) {
   let r = solved.get(name);
-  if (!r) { const p = compile(read(`examples/${name}.malha`)).pattern!; solved.set(name, (r = { p, s: simulate(p) })); }
+  if (!r) { const p = compile(read(`examples/${name}.skein`)).pattern!; solved.set(name, (r = { p, s: simulate(p) })); }
   return r;
 }
 const row = (s: SimResult, part: string, n: number) => s.measurements.rows.find((r) => r.part === part && r.row === n)!;
@@ -67,7 +67,7 @@ describe("shape tests of the spec", () => {
 describe("solver", () => {
   it("is fast enough", () => {
     let t = performance.now();
-    simulate(compile(read("examples/bear.malha")).pattern!);
+    simulate(compile(read("examples/bear.skein")).pattern!);
     expect(performance.now() - t).toBeLessThan(1000);
     let text = `${HEAD}part b (rounds spiral):\nR1: mr 6\n`;
     for (let r = 2; r <= 16; r++) text += `R${r}: [sc ${r - 1}, inc] x6\n`.replace("R2: [sc 1, inc]", "R2: [inc]").replace(/sc (\d+)/, (_, n) => `sc ${n - 1}`);
@@ -111,7 +111,7 @@ describe("solver", () => {
     expect(Math.abs(sim.positions[3 * id] - before)).toBeLessThan(2.5);
   });
   it("reports cues the yarn cannot follow, and stays in one piece", () => {
-    const text = read("examples/bear.malha").replace("6cm", "60cm");
+    const text = read("examples/bear.skein").replace("6cm", "60cm");
     const s = simulate(compile(text).pattern!);
     expect(s.diagnostics.map((d) => d.code)).toContain("W_STRAIN");
     expect(s.measurements.strainMax).toBeLessThan(1);
@@ -119,7 +119,7 @@ describe("solver", () => {
   });
   it("makes a weaker cue pull less", () => {
     const reach = (strength: string) => {
-      const p = compile(read("examples/cup.malha") + `\nshape:\npin cup.R12[1] at 6cm -3cm 0cm ${strength}\n`).pattern!;
+      const p = compile(read("examples/cup.skein") + `\nshape:\npin cup.R12[1] at 6cm -3cm 0cm ${strength}\n`).pattern!;
       const s = simulate(p), id = p.cues[0].type === "pin" ? p.cues[0].stitch : 0;
       return s.positions[3 * id];
     };

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CODES, compile, EXAMPLES, simulate, STITCH_DEFS } from "@malha/core";
+import { CODES, compile, EXAMPLES, simulate, STITCH_DEFS } from "@skein/core";
 import { codes, HEAD, read } from "./util.js";
 
 const text = read("docs/REFERENCE.md").replace(/\r\n/g, "\n");
@@ -7,7 +7,7 @@ const table = new Map([...text.matchAll(/^\| `([EW]_\w+)` \| (.*) \|$/gm)].map((
 
 /** Puts one line into the setting that the reference describes. */
 function setting(line: string): string {
-  if (line.startsWith("malha ")) return `${line}\n${HEAD}part p (rounds spiral):\nR1: mr 6\n`;
+  if (line.startsWith("skein ")) return `${line}\n${HEAD}part p (rounds spiral):\nR1: mr 6\n`;
   const base = `${HEAD}part p (rounds spiral):\nR1: mr 6\nR2: inc x6\n`;
   return line.startsWith("R") ? `${base}${line}\n` : `${base}shape:\n${line}\n`;
 }

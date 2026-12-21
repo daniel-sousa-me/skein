@@ -1,4 +1,4 @@
-import type { Pattern } from "@malha/core";
+import type { Pattern } from "@skein/core";
 import type { Frame, ToWorker } from "./protocol.js";
 
 /**

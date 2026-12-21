@@ -1,9 +1,9 @@
 import { readdirSync, readFileSync } from "node:fs";
-import { compile, type Pattern } from "@malha/core";
+import { compile, type Pattern } from "@skein/core";
 
 export const HEAD = 'pattern "T"\nyarn main: worsted #c8553d\nhook 3.5mm\ngauge 20 sc x 22 rows = 10cm\n';
 export const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
-export const names = (dir: string) => readdirSync(new URL(`../${dir}`, import.meta.url)).filter((f) => f.endsWith(".malha")).map((f) => f.slice(0, -6)).sort();
+export const names = (dir: string) => readdirSync(new URL(`../${dir}`, import.meta.url)).filter((f) => f.endsWith(".skein")).map((f) => f.slice(0, -6)).sort();
 
 /** Compiles rows of one part and fails loudly if there is any diagnostic. */
 export function rows(mode: string, ...lines: string[]): Pattern {

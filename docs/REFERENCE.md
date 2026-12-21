@@ -1,8 +1,8 @@
-# Malha language reference
+# Skein language reference
 
-Malha compiles a crochet pattern written as text into a checked stitch graph, a written pattern (US, UK, Portuguese) and a 3D model. This page is all you need to write one.
+Skein compiles a crochet pattern written as text into a checked stitch graph, a written pattern (US, UK, Portuguese) and a 3D model. This page is all you need to write one.
 
-**How to work:** write the file, run `malha check file.malha`, repair from the diagnostics, then look at it with `malha sim` (measurements) and `malha render --format png` (pictures). Every command takes `-` for stdin and `--json`.
+**How to work:** write the file, run `skein check file.skein`, repair from the diagnostics, then look at it with `skein sim` (measurements) and `skein render --format png` (pictures). Every command takes `-` for stdin and `--json`.
 
 ## A complete file
 
@@ -34,7 +34,7 @@ shape:
 
 ```
 file    := header part+ shape?
-header  := ('malha' INT)? 'pattern' STRING  yarn+  hook  gauge     # other `name "text"` lines are kept as notes
+header  := ('skein' INT)? 'pattern' STRING  yarn+  hook  gauge     # other `name "text"` lines are kept as notes
 yarn    := 'yarn' ID ':' WEIGHT COLOR
 hook    := 'hook' NUMBER 'mm'
 gauge   := 'gauge' INT 'sc' 'x' INT 'rows' '=' NUMBER 'cm'
@@ -103,7 +103,7 @@ Cues go in one `shape:` block at the end. They only affect the 3D model and the 
 | `pin a.R1[1] at 3cm 4.5cm 0cm` | Pull a stitch toward x, y, z. May end with `strength 0.5`. |
 | `stiff brim 2.5` | Bend less (above 1) or more (below 1). |
 
-In the model the first part starts at the origin and grows downward, +Y is up, and its first stitch lies toward +X. Seen from above, rounds run counter-clockwise, from +X toward -Z, so stitch 4 of 12 lies toward -Z. `malha inspect file part.R2[4]` prints where a stitch ended up, which is the best start for a `pin`. Every part except one should be sewn to something. Sewing a round to a round of the same size makes a smooth joint.
+In the model the first part starts at the origin and grows downward, +Y is up, and its first stitch lies toward +X. Seen from above, rounds run counter-clockwise, from +X toward -Z, so stitch 4 of 12 lies toward -Z. `skein inspect file part.R2[4]` prints where a stitch ended up, which is the best start for a `pin`. Every part except one should be sewn to something. Sewing a round to a round of the same size makes a smooth joint.
 
 ## Diagnostics
 
@@ -112,7 +112,7 @@ In the model the first part starts at the origin and grows downward, +Y is up, a
 | Code | Raised when | Before | After |
 | --- | --- | --- | --- |
 | `E_SYNTAX` | The line does not parse | `R3: [sc, inc] (18)` | `R3: [sc, inc] x6 (18)` |
-| `E_VERSION` | The file needs a newer tool | `malha 2` | `malha 1` |
+| `E_VERSION` | The file needs a newer tool | `skein 2` | `skein 1` |
 | `E_UNKNOWN_STITCH` | A stitch is not in the table | `R3: htr 12` | `R3: hdc 12` |
 | `E_UNSUPPORTED` | The technique is known but not implemented | `R3: fpdc 12` | `R3: dc 12` |
 | `E_COUNT_MISMATCH` | `(N)` differs from the stitches made | `R3: [sc, inc] x6 (24)` | `R3: [sc, inc] x6 (18)` |
@@ -128,7 +128,7 @@ In the model the first part starts at the origin and grows downward, +Y is up, a
 | `W_UNSEWN_PART` | One of several parts is not sewn on | `sew q.R1 to p.R1` missing | `sew q.R1 to p.R1` present |
 | `W_UNKNOWN_SITE` | A stitch is worked into a place the simulator does not know | none: the language cannot write this yet | |
 | `W_STRAIN` | Yarn is stretched by more than 15% | `tie p.R1[1] to p.R2[7] 9cm` | `tie p.R1[1] to p.R2[7] 1.5cm` |
-| `W_NOT_CONVERGED` | The solver ran out of steps | `malha sim --max-steps 5` | `malha sim` |
+| `W_NOT_CONVERGED` | The solver ran out of steps | `skein sim --max-steps 5` | `skein sim` |
 
 One mistake gives one diagnostic: after an error, the next row is checked as if the stated count had been met. Fix errors from the top.
 

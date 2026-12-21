@@ -5,7 +5,7 @@ export interface SyncEvents {
 }
 export type SyncStatus = "connecting" | "saved" | "saving" | "offline" | { error: string };
 
-/** The connection to `malha view`. The file on disk is the source, and changes go both ways. */
+/** The connection to `skein view`. The file on disk is the source, and changes go both ways. */
 export class Sync {
   private ws: WebSocket | undefined;
   private base = "";

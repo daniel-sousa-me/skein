@@ -3,15 +3,15 @@ import { HighlightStyle, StreamLanguage, syntaxHighlighting } from "@codemirror/
 import { EditorState, StateEffect, StateField, type Range } from "@codemirror/state";
 import { Decoration, EditorView, highlightActiveLine, highlightActiveLineGutter, keymap, lineNumbers, WidgetType, type DecorationSet } from "@codemirror/view";
 import { tags } from "@lezer/highlight";
-import { STITCH_DEFS, type Diagnostic } from "@malha/core";
+import { STITCH_DEFS, type Diagnostic } from "@skein/core";
 import { useEffect, useImperativeHandle, useRef, type Ref } from "react";
 
-const KEYWORDS = new Set(["malha", "pattern", "yarn", "hook", "gauge", "part", "rounds", "rows", "spiral", "joined", "shape", "close", "fasten", "off"]);
+const KEYWORDS = new Set(["skein", "pattern", "yarn", "hook", "gauge", "part", "rounds", "rows", "spiral", "joined", "shape", "close", "fasten", "off"]);
 const VERBS = new Set(["in", "next", "sp", "ring", "around", "skip", "leave", "tch", "as", "join", "color", "blo", "flo", "stuff", "sew", "flat", "to", "tie", "pin", "at", "stiff", "strength", "light", "medium", "firm"]);
 const STITCH = new RegExp(`^(?:${Object.keys(STITCH_DEFS).join("|")}|inc|dec|mr|[a-z]+\\d+tog)$`);
 
 const language = StreamLanguage.define({
-  name: "malha",
+  name: "skein",
   startState: () => ({ yarn: false }),
   token(stream, state) {
     if (stream.sol()) state.yarn = /^\s*yarn\b/.test(stream.string);

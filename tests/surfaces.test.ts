@@ -6,15 +6,15 @@ import { fileURLToPath } from "node:url";
 import { Client } from "../packages/mcp/node_modules/@modelcontextprotocol/sdk/dist/esm/client/index.js";
 import { StdioClientTransport } from "../packages/mcp/node_modules/@modelcontextprotocol/sdk/dist/esm/client/stdio.js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { compile, EXAMPLES, inspect, renderSvg, simulate } from "@malha/core";
+import { compile, EXAMPLES, inspect, renderSvg, simulate } from "@skein/core";
 import { read } from "./util.js";
 
 const main = fileURLToPath(new URL("../packages/cli/dist/main.js", import.meta.url));
 const root = fileURLToPath(new URL("../", import.meta.url));
-const dir = mkdtempSync(join(tmpdir(), "malha-"));
-const file = join(dir, "bear.malha");
-const bear = read("examples/bear.malha");
-const broken = read("examples/broken/E_ROW_UNDERRUN.malha");
+const dir = mkdtempSync(join(tmpdir(), "skein-"));
+const file = join(dir, "bear.skein");
+const bear = read("examples/bear.skein");
+const broken = read("examples/broken/E_ROW_UNDERRUN.skein");
 
 function run(args: string[], input?: string): Promise<{ code: number | null; out: string; err: string }> {
   return new Promise((done) => {
@@ -95,10 +95,10 @@ describe("CLI", () => {
     expect(m.positions).toHaveLength(3 * m.strain.length);
     expect(m.refs).toHaveLength(m.strain.length);
   });
-  it.each([[["nope"]], [["check"]], [["check", "missing.malha"]], [["export", file, "--terms", "fr"]], [["check", file, "--terms", "us"]], [["render", file, "--width", "9e9"]], [["examples", "constructor"]], [["check", file, "extra"]], [[]]])("refuses %j with exit code 2", async (args) => {
+  it.each([[["nope"]], [["check"]], [["check", "missing.skein"]], [["export", file, "--terms", "fr"]], [["check", file, "--terms", "us"]], [["render", file, "--width", "9e9"]], [["examples", "constructor"]], [["check", file, "extra"]], [[]]])("refuses %j with exit code 2", async (args) => {
     const r = await run(args as string[]);
     expect(r.code).toBe(2);
-    expect(r.err).toMatch(/^malha: /);
+    expect(r.err).toMatch(/^skein: /);
     expect(r.err).not.toMatch(/\n\s+at /);
     if ((args as string[]).length) expect(JSON.parse((await run([...(args as string[]), "--json"])).out).error).toBeTruthy();
   });

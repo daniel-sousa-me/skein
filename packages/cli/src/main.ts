@@ -5,7 +5,7 @@ import { parseArgs } from "node:util";
 import {
   checkOp, EXAMPLES, exportOp, EXTENSION, inspectOp, NAME, REFERENCE, refOf, renderOp, simulateOutcome, solve, VERSION, VIEWS,
   type ColorBy, type Diagnostic, type Terms, type View,
-} from "@malha/core";
+} from "@skein/core";
 import { checkText, diagnosticsText, inspectText, simText } from "./text.js";
 
 const USAGE = `${NAME} ${VERSION}: compile, simulate and draw crochet patterns
@@ -108,7 +108,7 @@ async function main(argv: string[]): Promise<number> {
       const { images, ...rest } = renderOp(await read(file), { views: [...new Set<View>(views)], colorBy, width });
       const dir = o.out ?? ".";
       const stem = file === "-" ? "pattern" : basename(file, extname(file));
-      const toPng = format === "png" ? (await import("@malha/mcp")).toPng : undefined;
+      const toPng = format === "png" ? (await import("@skein/mcp")).toPng : undefined;
       const written: { view: View; colorBy: ColorBy; format: string; path: string }[] = [];
       if (images.length) await mkdir(dir, { recursive: true });
       for (const i of images) {
@@ -143,7 +143,7 @@ async function main(argv: string[]): Promise<number> {
       return 0;
     }
     default: {
-      const { runStdio } = await import("@malha/mcp");
+      const { runStdio } = await import("@skein/mcp");
       await runStdio();
       await new Promise<void>((done) => process.stdin.once("close", done).once("end", done));
       return 0;

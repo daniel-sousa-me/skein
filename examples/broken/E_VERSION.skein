@@ -1,6 +1,6 @@
 # expect: E_VERSION line 3
 # The file asks for a newer format.
-malha 2
+skein 2
 pattern "Broken"
 yarn main: worsted #c8553d
 hook 3.5mm

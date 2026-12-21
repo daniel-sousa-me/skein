@@ -1,5 +1,5 @@
 import { Canvas, useThree } from "@react-three/fiber";
-import { segments, strainColor, TUNING, yarnColor, type Pattern } from "@malha/core";
+import { segments, strainColor, TUNING, yarnColor, type Pattern } from "@skein/core";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
@@ -86,7 +86,7 @@ function Model({ engine, tool, strain, lit, picked, pull, fit, onPick, onPull }:
     engine.onFrame = draw;
     draw();
     // Lets the automated tests find a stitch on the screen.
-    (window as unknown as { malhaScreen?: unknown }).malhaScreen = (id: number) => {
+    (window as unknown as { skeinScreen?: unknown }).skeinScreen = (id: number) => {
       const p = new THREE.Vector3().fromArray(engine.frame!.positions, 3 * id).project(camera), r = gl.domElement.getBoundingClientRect();
       return { x: r.left + ((p.x + 1) / 2) * r.width, y: r.top + ((1 - p.y) / 2) * r.height };
     };

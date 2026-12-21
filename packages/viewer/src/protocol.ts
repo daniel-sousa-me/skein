@@ -1,4 +1,4 @@
-import type { Diagnostic, Measurements } from "@malha/core";
+import type { Diagnostic, Measurements } from "@skein/core";
 
 export type ToWorker =
   | { type: "load"; id: number; source: string }

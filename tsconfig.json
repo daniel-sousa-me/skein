@@ -2,7 +2,7 @@
   "extends": "./tsconfig.base.json",
   "compilerOptions": {
     "noEmit": true, "types": ["node"],
-    "paths": { "@malha/core": ["./packages/core/src/index.ts"], "@malha/mcp": ["./packages/mcp/src/index.ts"] }
+    "paths": { "@skein/core": ["./packages/core/src/index.ts"], "@skein/mcp": ["./packages/mcp/src/index.ts"] }
   },
   "include": ["packages/core/src", "packages/cli/src", "packages/mcp/src", "tests"]
 }

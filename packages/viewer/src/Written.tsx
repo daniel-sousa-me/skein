@@ -1,4 +1,4 @@
-import { CONVENTIONS, writtenLines, type CompileResult, type Terms } from "@malha/core";
+import { CONVENTIONS, writtenLines, type CompileResult, type Terms } from "@skein/core";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Segmented } from "./ui.js";
 

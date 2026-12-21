@@ -1,5 +1,5 @@
 {
-  "name": "malha-workspace",
+  "name": "skein-workspace",
   "private": true,
   "type": "module",
   "license": "AGPL-3.0-only",
@@ -15,8 +15,8 @@
     "golden": "UPDATE_GOLDEN=1 vitest run tests/golden.test.ts",
     "test:viewer": "node scripts/viewer-check.mjs",
     "test:browsers": "node scripts/browser-determinism.mjs",
-    "malha": "node packages/cli/dist/main.js",
-    "dev": "pnpm --filter @malha/viewer dev"
+    "skein": "node packages/cli/dist/main.js",
+    "dev": "pnpm --filter @skein/viewer dev"
   },
   "devDependencies": {
     "@types/node": "^22.20.8",

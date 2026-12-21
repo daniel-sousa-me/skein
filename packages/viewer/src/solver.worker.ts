@@ -1,4 +1,4 @@
-import { compile, Simulation, TUNING, type Pattern, type SimResult } from "@malha/core";
+import { compile, Simulation, TUNING, type Pattern, type SimResult } from "@skein/core";
 import type { Frame, ToWorker } from "./protocol.js";
 
 let pattern: Pattern | undefined;

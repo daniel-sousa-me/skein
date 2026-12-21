@@ -22,7 +22,7 @@ const TYPES: Record<string, string> = {
  * that, any web page open in the same browser could connect and overwrite the pattern.
  */
 export async function serve(opts: ViewOptions): Promise<ViewServer> {
-  const root = join(dirname(createRequire(import.meta.url).resolve("@malha/viewer/package.json")), "dist");
+  const root = join(dirname(createRequire(import.meta.url).resolve("@skein/viewer/package.json")), "dist");
   try { await readFile(join(root, "index.html")); }
   catch { throw new Error("The viewer has not been built. Run `pnpm build` first."); }
   const key = randomBytes(12).toString("base64url");

@@ -11,9 +11,9 @@ import { chromium, devices } from "playwright";
 const root = fileURLToPath(new URL("../", import.meta.url));
 const shots = process.argv[2];
 if (shots) mkdirSync(shots, { recursive: true });
-const dir = mkdtempSync(join(tmpdir(), "malha-view-"));
-const file = join(dir, "bear.malha");
-const bear = readFileSync(join(root, "examples/bear.malha"), "utf8").replace(/\r\n/g, "\n");
+const dir = mkdtempSync(join(tmpdir(), "skein-view-"));
+const file = join(dir, "bear.skein");
+const bear = readFileSync(join(root, "examples/bear.skein"), "utf8").replace(/\r\n/g, "\n");
 writeFileSync(file, bear);
 
 const server = spawn(process.execPath, [join(root, "packages/cli/dist/main.js"), "view", file, "--port", "0", "--json"], { stdio: ["ignore", "pipe", "inherit"] });
@@ -94,7 +94,7 @@ try {
     await changed(phone, before);
   });
   await step("phone: tapping a stitch links to its line", async () => {
-    const p = await phone.evaluate(() => window.malhaScreen(300 - 90));
+    const p = await phone.evaluate(() => window.skeinScreen(300 - 90));
     await phone.touchscreen.tap(p.x, p.y);
     await phone.locator(".chip b").waitFor();
     await snap(phone, "phone-tap");
@@ -111,7 +111,7 @@ try {
     const before = await readout(phone);
     const id = tip - 90;                   // three rounds of 30 fewer in the head
     await phone.getByRole("button", { name: "Pull" }).click();
-    const p = await phone.evaluate((i) => window.malhaScreen(i), id);
+    const p = await phone.evaluate((i) => window.skeinScreen(i), id);
     await swipe(phone, p, { x: p.x + 40, y: p.y - 70 });
     await phone.locator(".chip.pulling").waitFor();
     await settled(phone);
@@ -129,7 +129,7 @@ try {
   });
   await step("phone: `Let go` puts the model back", async () => {
     const before = await readout(phone);
-    const p = await phone.evaluate((i) => window.malhaScreen(i), 100);
+    const p = await phone.evaluate((i) => window.skeinScreen(i), 100);
     await swipe(phone, p, { x: p.x - 60, y: p.y + 40 });
     await phone.locator(".chip.pulling").waitFor();
     await changed(phone, before);
@@ -139,9 +139,9 @@ try {
   await step("phone: turning does not pull", async () => {
     await phone.getByRole("button", { name: "Turn" }).click();
     const box = await phone.locator("canvas").boundingBox();
-    const before = await phone.evaluate(() => window.malhaScreen(50));
+    const before = await phone.evaluate(() => window.skeinScreen(50));
     await swipe(phone, { x: box.x + 150, y: box.y + 300 }, { x: box.x + 280, y: box.y + 320 });
-    const after = await phone.evaluate(() => window.malhaScreen(50));
+    const after = await phone.evaluate(() => window.skeinScreen(50));
     assert.ok(Math.hypot(after.x - before.x, after.y - before.y) > 5);
     assert.equal(await phone.locator(".chip.pulling").count(), 0);
   });
@@ -151,7 +151,7 @@ try {
   await step("wide: the file on disk appears, and edits reach it", async () => {
     assert.match(await text(wide), /Bear head/);
     await edit(wide, "stuff head firm", ["Enter", "stiff head 2"]);
-    await wide.getByText("bear.malha is up to date").waitFor();
+    await wide.getByText("bear.skein is up to date").waitFor();
     await wide.waitForTimeout(600);
     assert.match(readFileSync(file, "utf8"), /stuff head firm\n\s*stiff head 2\n/);
   });

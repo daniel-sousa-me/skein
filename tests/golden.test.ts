@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { compile, EXAMPLES, exportWritten, REFERENCE, renderSvg, simulate, VIEWS, type Terms } from "@malha/core";
+import { compile, EXAMPLES, exportWritten, REFERENCE, renderSvg, simulate, VIEWS, type Terms } from "@skein/core";
 import { names, read } from "./util.js";
 // @ts-expect-error A plain script without types.
 import { embed } from "../scripts/embed.mjs";
@@ -16,7 +16,7 @@ function golden(file: string, text: string): void {
 }
 
 describe.each(names("examples"))("%s", (name) => {
-  const r = compile(read(`examples/${name}.malha`).replace(/\r\n/g, "\n"));
+  const r = compile(read(`examples/${name}.skein`).replace(/\r\n/g, "\n"));
   it.each(["us", "uk", "pt"] as Terms[])("exports %s", (terms) => golden(`${name}.${terms}.md`, exportWritten(r, { terms })));
   it("simulates and draws", () => {
     const s = simulate(r.pattern!);

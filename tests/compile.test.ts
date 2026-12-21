@@ -1,19 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { compile, exportWritten } from "@malha/core";
+import { compile, exportWritten } from "@skein/core";
 import { codes, HEAD, into, names, problems, read, rows } from "./util.js";
 
 describe("examples", () => {
-  it.each(names("examples"))("%s compiles without diagnostics", (n) => expect(compile(read(`examples/${n}.malha`)).diagnostics).toEqual([]));
+  it.each(names("examples"))("%s compiles without diagnostics", (n) => expect(compile(read(`examples/${n}.skein`)).diagnostics).toEqual([]));
   it("reads Windows line ends the same way", () => {
-    const text = read("examples/bear.malha");
+    const text = read("examples/bear.skein");
     expect(compile(text.replace(/\r?\n/g, "\r\n")).pattern).toEqual(compile(text).pattern);
   });
 });
 
 describe("broken examples", () => {
   it.each(names("examples/broken"))("%s gives one diagnostic, where and what it promises", async (n) => {
-    const { simulate, CODES } = await import("@malha/core");
-    const text = read(`examples/broken/${n}.malha`);
+    const { simulate, CODES } = await import("@skein/core");
+    const text = read(`examples/broken/${n}.skein`);
     const [, code, line] = /# expect: (\w+) line (\d+)/.exec(text)!;
     const steps = /# max-steps: (\d+)/.exec(text)?.[1];
     const r = compile(text);
@@ -24,7 +24,7 @@ describe("broken examples", () => {
     expect(all[0].hint).toBeTruthy();
   });
   it("covers every code that a pattern can raise", async () => {
-    const { CODES } = await import("@malha/core");
+    const { CODES } = await import("@skein/core");
     // The language has no way to name an unknown site yet.
     expect(names("examples/broken")).toEqual(Object.keys(CODES).filter((c) => c !== "W_UNKNOWN_SITE").sort());
   });
@@ -117,7 +117,7 @@ describe("diagnostics", () => {
     let seed = 7;
     const next = (n: number) => (seed = (seed * 48271) % 2147483647) % n;
     for (const n of names("examples")) for (let k = 0; k < 150; k++) {
-      let t = read(`examples/${n}.malha`);
+      let t = read(`examples/${n}.skein`);
       for (let j = 0; j <= next(3); j++) {
         const at = next(t.length);
         t = t.slice(0, at) + ["", "(", "]", "9", ",", "x", " in ", "\n", "@a", ".."][next(10)] + t.slice(at + next(4));
@@ -131,13 +131,13 @@ describe("diagnostics", () => {
 });
 
 describe("format", () => {
-  it("accepts `malha 1` and keeps unknown header fields", () => {
-    const r = compile(`malha 1\n${HEAD.replace("hook", 'author "Ana"\nhook')}part p (rounds spiral):\nR1: mr 6\n`);
+  it("accepts `skein 1` and keeps unknown header fields", () => {
+    const r = compile(`skein 1\n${HEAD.replace("hook", 'author "Ana"\nhook')}part p (rounds spiral):\nR1: mr 6\n`);
     expect(r.diagnostics).toEqual([]);
     expect(Object.values(r.pattern!.meta)).toEqual(["Ana"]);
   });
   it("serialises to JSON without loss", () => {
-    const p = compile(read("examples/bear.malha")).pattern!;
+    const p = compile(read("examples/bear.skein")).pattern!;
     expect(JSON.parse(JSON.stringify(p))).toEqual(p);
   });
 });

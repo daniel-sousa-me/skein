@@ -1,7 +1,7 @@
-import { EXAMPLES } from "@malha/core";
+import { EXAMPLES } from "@skein/core";
 import { readShared } from "./share.js";
 
-const DRAFT = "malha.draft";
+const DRAFT = "skein.draft";
 export interface Start { source: string; syncKey?: string; notice?: string }
 
 /** A shared link comes first, then the draft from last time, then an example. */

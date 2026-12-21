@@ -1,4 +1,4 @@
-import { compile, EXAMPLES, EXTENSION, refOf, TITLE, type CompileResult, type Terms } from "@malha/core";
+import { compile, EXAMPLES, EXTENSION, refOf, TITLE, type CompileResult, type Terms } from "@skein/core";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Editor, type EditorHandle } from "./Editor.js";
 import { Engine } from "./engine.js";

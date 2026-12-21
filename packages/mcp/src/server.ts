@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
-import { checkOp, exportOp, EXTENSION, inspectOp, NAME, REFERENCE, renderOp, simulateOp, TITLE, VERSION, VIEWS, type Terms, type View } from "@malha/core";
+import { checkOp, exportOp, EXTENSION, inspectOp, NAME, REFERENCE, renderOp, simulateOp, TITLE, VERSION, VIEWS, type Terms, type View } from "@skein/core";
 import { z } from "zod";
 import { PngUnavailable, toPng } from "./png.js";
 

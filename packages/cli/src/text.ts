@@ -1,4 +1,4 @@
-import { formatDiagnostic, type CheckOutcome, type Diagnostic, type InspectResult, type SimulateOutcome, type Size } from "@malha/core";
+import { formatDiagnostic, type CheckOutcome, type Diagnostic, type InspectResult, type SimulateOutcome, type Size } from "@skein/core";
 
 export function diagnosticsText(list: Diagnostic[]): string {
   return list.map(formatDiagnostic).join("\n\n");

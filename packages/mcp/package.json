@@ -1,7 +1,7 @@
 {
-  "name": "@malha/mcp", "version": "0.1.0", "type": "module", "license": "AGPL-3.0-only",
+  "name": "@skein/mcp", "version": "0.1.0", "type": "module", "license": "AGPL-3.0-only",
   "exports": { ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" } }, "files": ["dist"],
   "scripts": { "build": "tsc -p tsconfig.json" },
-  "dependencies": { "@malha/core": "workspace:*", "@modelcontextprotocol/sdk": "^1.32.3", "zod": "^4.6.7" },
+  "dependencies": { "@skein/core": "workspace:*", "@modelcontextprotocol/sdk": "^1.32.3", "zod": "^4.6.7" },
   "optionalDependencies": { "@resvg/resvg-js": "^2.6.2" }
 }

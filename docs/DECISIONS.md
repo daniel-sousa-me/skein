@@ -32,9 +32,9 @@ Where iteration 1 departs from its spec or had to fill a gap, and why.
 
 ## Tools
 
-- `malha view` needs the key in its address and refuses other origins, because the page can write to the file.
+- `skein view` needs the key in its address and refuses other origins, because the page can write to the file.
 - If the file changes on disk during an edit in the viewer, the version on disk wins. Undo brings the edit back.
-- The MCP `path` argument only reads `.malha` files.
+- The MCP `path` argument only reads `.skein` files.
 - Diagnostics appear below their line in the editor and not on hover, so that phones show them.
 
 ## Not verified yet

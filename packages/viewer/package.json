@@ -1,5 +1,5 @@
 {
-  "name": "@malha/viewer",
+  "name": "@skein/viewer",
   "version": "0.1.0",
   "type": "module",
   "license": "AGPL-3.0-only",
@@ -19,7 +19,7 @@
     "@codemirror/state": "^6.7.6",
     "@codemirror/view": "^6.44.3",
     "@lezer/highlight": "^1.2.0",
-    "@malha/core": "workspace:*",
+    "@skein/core": "workspace:*",
     "@react-three/fiber": "^9.8.2",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",

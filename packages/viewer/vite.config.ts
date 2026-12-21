@@ -5,7 +5,7 @@ import { defineConfig } from "vite";
 export default defineConfig({
   base: "./",
   plugins: [react()],
-  resolve: { alias: { "@malha/core": fileURLToPath(new URL("../core/src/index.ts", import.meta.url)) } },
+  resolve: { alias: { "@skein/core": fileURLToPath(new URL("../core/src/index.ts", import.meta.url)) } },
   worker: { format: "es" },
   build: { target: "es2022", chunkSizeWarningLimit: 2000 },
 });
