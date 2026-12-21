@@ -1,0 +1,15 @@
+# expect: W_STRAIN line 10
+# The tie pulls the two ends of a flat piece much further apart than its yarn allows.
+pattern "Broken"
+yarn main: worsted #c8553d
+hook 3.5mm
+gauge 20 sc x 22 rows = 10cm
+
+part strip (rows):
+  R0: ch 11 (11)
+  R1: skip 1, sc 10 (10)
+  R2-R4: tch 1, sc 10 (10)
+  fasten off
+
+shape:
+  tie strip.R1[1] to strip.R1[10] 9cm

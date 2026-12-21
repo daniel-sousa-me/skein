@@ -66,19 +66,20 @@ function build(ast: PatternAst, diagnostics: Diagnostic[]): Pattern {
       };
       // Copies are identical, so only the first one reports.
       const walker = new PartWalker(p, part, strand.stitches, builder, (d) => {
-        if (d.code === "E_LIMIT") tooLarge = true;
         if (copy === 1) diagnostics.push(d.part === undefined || d.part === part.id ? { ...d, part: p.id } : d);
         else if (d.code === "E_LIMIT") diagnostics.push(d);
       });
       parts.push(part); strands.push(strand);
       walker.walk();
+      tooLarge ||= walker.full;
       for (const row of walker.unknownRows) unknown.add(`${part.id} ${row}`);
     }
   }
 
   const cues: Cue[] = [];
   const sewn = new Set<string>();
-  for (const c of ast.cues) {
+  // Beyond the size limit rows are missing, so cues and seams cannot be judged.
+  for (const c of tooLarge ? [] : ast.cues) {
     if (c.type === "sew") for (const r of [c.from, c.to]) for (const p of parts) if (p.id === r.part || p.id === `${r.part}[${r.copy}]`) sewn.add(p.id);
     try { cues.push(resolveCue(c, parts, stitches, isUnknown)); }
     catch (e) {
@@ -87,7 +88,7 @@ function build(ast: PatternAst, diagnostics: Diagnostic[]): Pattern {
       diagnostics.push({ ...e.diagnostic, severity: "warning" });
     }
   }
-  if (parts.length > 1)
+  if (parts.length > 1 && !tooLarge)
     for (const p of ast.parts) {
       const loose = parts.filter((q) => baseName(q.id) === p.id && !sewn.has(q.id));
       if (loose.length === 0) continue;

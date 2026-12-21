@@ -1,0 +1,11 @@
+# expect: E_MODE line 10
+# A joined round has to end with `join`.
+pattern "Broken"
+yarn main: worsted #c8553d
+hook 3.5mm
+gauge 20 sc x 22 rows = 10cm
+
+part square (rounds joined):
+  R0: ch 4, join (4)
+  R1: tch 1, sc 8 in ring (8)
+  fasten off

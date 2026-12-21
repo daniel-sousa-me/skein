@@ -1,0 +1,72 @@
+{
+  "steps": 106,
+  "measurements": {
+    "boundsCm": {
+      "x": 5.247,
+      "y": 0.004,
+      "z": 5.432
+    },
+    "parts": [
+      {
+        "id": "disc",
+        "boundsCm": {
+          "x": 5.247,
+          "y": 0.004,
+          "z": 5.432
+        },
+        "stitches": 126
+      }
+    ],
+    "rows": [
+      {
+        "part": "disc",
+        "row": 1,
+        "stitches": 6,
+        "circumferenceCm": 2.742
+      },
+      {
+        "part": "disc",
+        "row": 2,
+        "stitches": 12,
+        "circumferenceCm": 5.407
+      },
+      {
+        "part": "disc",
+        "row": 3,
+        "stitches": 18,
+        "circumferenceCm": 8.187
+      },
+      {
+        "part": "disc",
+        "row": 4,
+        "stitches": 24,
+        "circumferenceCm": 11.031
+      },
+      {
+        "part": "disc",
+        "row": 5,
+        "stitches": 30,
+        "circumferenceCm": 13.904
+      },
+      {
+        "part": "disc",
+        "row": 6,
+        "stitches": 36,
+        "circumferenceCm": 16.764
+      }
+    ],
+    "strainMax": 0.0053,
+    "strainP95": 0.0034,
+    "hotSpots": []
+  },
+  "sha256": {
+    "positions": "835f434eb947a702566a5633508ec8be5308b70a8e3a67c79dd7112427f719c2",
+    "strain": "45a752941f62f6b9592e70884b60d6595f0f17b008695e15fc0858ef1b65ee9c",
+    "svg": {
+      "front": "da36828deaec5186823315928cea8eb98850ff0ac58c9832228d17312f41b883",
+      "side": "d2106d39b58287b4665dcfac856e20cd295a6aab8ff73578fb23a730b73f5980",
+      "top": "e36bb1f635afeef93e8d110c9e704a5481884b8aa31012f788f26bc6ee9dfecf",
+      "iso": "5a98d1f78a8c4cc0cf885104ccc9f074ef87396ce8220041149bafc6f91e5d33"
+    }
+  }
+}

@@ -1,0 +1,23 @@
+# expect: W_UNSEWN_PART line 14
+# The ear is loose.
+pattern "Broken"
+yarn main: worsted #c8553d
+hook 3.5mm
+gauge 20 sc x 22 rows = 10cm
+
+part head (rounds spiral):
+  R1: mr 6 (6)
+  R2: inc x6 (12)
+  R3-R5: sc 12 (12)
+  fasten off
+
+part ear (rounds spiral):
+  R1: mr 6 (6)
+  fasten off
+
+part tail (rounds spiral):
+  R1: mr 4 (4)
+  fasten off
+
+shape:
+  sew tail.R1 to head.R5[1]

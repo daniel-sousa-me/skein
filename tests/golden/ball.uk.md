@@ -1,0 +1,31 @@
+# Ball
+
+## Materials
+
+- Yarn: main, worsted, colour #c8553d
+- Hook: 3.5 mm
+- Tension: dc 20 x 22 rows = 10 cm
+
+## Abbreviations
+
+- dc: double crochet
+- Rnd: round
+- inc: increase (dc 2 in same st)
+- dec: decrease (dc2tog)
+
+## Ball
+
+- Rnd 1: dc 6 in magic ring (6)
+- Rnd 2: inc x6 (12)
+- Rnd 3: [dc, inc] x6 (18)
+- Rnd 4: [dc 2, inc] x6 (24)
+- Rnds 5-8: dc 24 (24)
+- Rnd 9: [dc 2, dec] x6 (18)
+- Rnd 10: [dc, dec] x6 (12)
+- Rnd 11: dec x6 (6)
+
+Cut the yarn, thread it through the last round and pull tight to close.
+
+## Finishing
+
+- Ball: stuff firmly.

@@ -1,0 +1,11 @@
+# expect: E_VERSION line 3
+# The file asks for a newer format.
+malha 2
+pattern "Broken"
+yarn main: worsted #c8553d
+hook 3.5mm
+gauge 20 sc x 22 rows = 10cm
+
+part ball (rounds spiral):
+  R1: mr 6 (6)
+  fasten off

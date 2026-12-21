@@ -1,0 +1,12 @@
+# expect: E_SYNTAX line 10
+# A repeat needs a count or `around`.
+pattern "Broken"
+yarn main: worsted #c8553d
+hook 3.5mm
+gauge 20 sc x 22 rows = 10cm
+
+part ball (rounds spiral):
+  R1: mr 6 (6)
+  R2: [sc, inc] (9)
+  R3: sc 9 (9)
+  fasten off

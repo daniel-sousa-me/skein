@@ -1,0 +1,17 @@
+# expect: W_NOT_CONVERGED line 1
+# max-steps: 5
+# Five steps are not enough for this ball to settle.
+pattern "Broken"
+yarn main: worsted #c8553d
+hook 3.5mm
+gauge 20 sc x 22 rows = 10cm
+
+part ball (rounds spiral):
+  R1: mr 6 (6)
+  R2: inc x6 (12)
+  R3-R5: sc 12 (12)
+  R6: dec x6 (6)
+  close
+
+shape:
+  stuff ball firm

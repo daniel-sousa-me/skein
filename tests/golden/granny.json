@@ -1,0 +1,60 @@
+{
+  "steps": 36,
+  "measurements": {
+    "boundsCm": {
+      "x": 8.515,
+      "y": 0.057,
+      "z": 8.514
+    },
+    "parts": [
+      {
+        "id": "square",
+        "boundsCm": {
+          "x": 8.515,
+          "y": 0.057,
+          "z": 8.514
+        },
+        "stitches": 112
+      }
+    ],
+    "rows": [
+      {
+        "part": "square",
+        "row": 0,
+        "stitches": 4,
+        "circumferenceCm": 1.8
+      },
+      {
+        "part": "square",
+        "row": 1,
+        "stitches": 20,
+        "circumferenceCm": 9.951
+      },
+      {
+        "part": "square",
+        "row": 2,
+        "stitches": 36,
+        "circumferenceCm": 17.437
+      },
+      {
+        "part": "square",
+        "row": 3,
+        "stitches": 52,
+        "circumferenceCm": 26.089
+      }
+    ],
+    "strainMax": 0.097,
+    "strainP95": 0.0509,
+    "hotSpots": []
+  },
+  "sha256": {
+    "positions": "e2d01e2cd7d8d2f1724a85d41dea79d08738cced25274172782e386ce180b960",
+    "strain": "0a255ccc7dd7c2aaf8eff4a869b8c193cc7203f11c8b66fddf28aca7c39776f6",
+    "svg": {
+      "front": "f9cfcf52d36211b0a0ae30ebf2fb354ca12a57727c135239f3545b211929f7b9",
+      "side": "4203ced9faaee3f3d1558b794ce310fe99191aa9bc3aee6168183486e7d6e564",
+      "top": "386fdf16086cf4af7afda45571f9c8d23531c98a70c8e59fa8ab523ccd8d9655",
+      "iso": "7eb71147960b80156d47f2e93b1a301d99652495526c1929186439914f6434b5"
+    }
+  }
+}

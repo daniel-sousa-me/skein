@@ -1,0 +1,12 @@
+# expect: E_REPEAT_INDIVISIBLE line 11
+# Repeats over 5 stitches do not fit into 12.
+pattern "Broken"
+yarn main: worsted #c8553d
+hook 3.5mm
+gauge 20 sc x 22 rows = 10cm
+
+part ball (rounds spiral):
+  R1: mr 6 (6)
+  R2: inc x6 (12)
+  R3: [sc 4, inc] around
+  fasten off

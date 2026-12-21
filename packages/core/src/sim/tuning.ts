@@ -31,6 +31,8 @@ export const TUNING = {
   sew: 0.01,
   tie: 0.01,
   pin: 0.2,
+  /** The most that a cue moves a stitch in one substep, in mm. Limits how hard cues can pull. */
+  grip: 2,
   /** Extra compliance of a tie or pin as its strength goes from 1 to 0. */
   weak: 20,
   /** Pull of stuffing on the yarn, as mm of push per mm² at a radius of 1 mm. */

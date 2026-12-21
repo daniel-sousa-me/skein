@@ -69,6 +69,8 @@ export class PartWalker {
   private counted = 0;
   private row = 0;
   private steps = 0;
+  /** The pattern has reached the size limit, and nothing after this row is looked at. */
+  full = false;
   /** Rows whose real size is not known because of an error in them. */
   readonly unknownRows = new Set<number>();
 
@@ -95,6 +97,7 @@ export class PartWalker {
       for (let n = row.from; n <= row.to; n++) {
         this.oneRow(row, n, index++, (d) => { if (!reported) this.report(d); reported = true; });
         this.previous = n;
+        if (this.full) return;
       }
     }
     if (this.ast.ending === "close") this.close();
@@ -115,6 +118,7 @@ export class PartWalker {
         if (!(e instanceof DiagnosticError)) throw e;
         error = { ...e.diagnostic, part: this.part.id, row: n };
         report(error);
+        if (error.code === "E_LIMIT") this.full = true;
       }
     }
     if (row.broken || error) this.recover(row, start);
@@ -130,7 +134,9 @@ export class PartWalker {
     for (const [label, id] of Object.entries(this.part.labels)) if (id >= start) delete this.part.labels[label];
     this.b.stitches.length = start;
     this.current = []; this.counted = 0;
-    for (let i = 0; i < Math.min(expected ?? 1, MAX_STITCHES); i++) this.emit("?", [], row.span);
+    const room = MAX_STITCHES - start;
+    if ((expected ?? 1) >= room) this.full = true;
+    for (let i = 0; i < (this.full ? Math.min(1, room) : expected ?? 1); i++) this.emit("?", [], row.span);
     for (const label of labelsIn(row.items)) this.part.labels[label] ??= start;
     if (this.rounds && row.items.some((i) => i.type === "join") && !this.part.rows.length) this.chainRing = this.current.slice();
     this.unknown = expected === undefined;

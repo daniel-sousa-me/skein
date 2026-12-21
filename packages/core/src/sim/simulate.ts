@@ -141,7 +141,10 @@ export class Simulation {
       if (d < 1e-9) continue;
       // Yarn resists stretching far more than bunching up.
       const soft = d < rest[c] && c < bunch.length ? compliance[c] + bunch[c] : compliance[c];
-      const k = (d - rest[c]) / ((wi + wj + soft) * d);
+      let gap = d - rest[c];
+      // A cue has limited strength. One that asks for the impossible strains the yarn, but cannot tear the model apart.
+      if (c >= bunch.length) gap = Math.max(-TUNING.grip, Math.min(TUNING.grip, gap));
+      const k = gap / ((wi + wj + soft) * d);
       x[p] -= wi * k * dx; x[p + 1] -= wi * k * dy; x[p + 2] -= wi * k * dz;
       x[q] += wj * k * dx; x[q + 1] += wj * k * dy; x[q + 2] += wj * k * dz;
     }
@@ -240,8 +243,12 @@ export class Simulation {
   }
 
   private toward(stitch: number, at: Vec, compliance: number): void {
-    const w = this.mobility[stitch];
-    for (let k = 0; k < 3; k++) this.positions[3 * stitch + k] -= (w * (this.positions[3 * stitch + k] - at[k])) / (w + compliance || 1);
+    const w = this.mobility[stitch], x = this.positions, p = 3 * stitch;
+    const dx = at[0] - x[p], dy = at[1] - x[p + 1], dz = at[2] - x[p + 2];
+    const d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+    if (d < 1e-9 || w === 0) return;
+    const k = (w * Math.min(d, TUNING.grip)) / ((w + compliance) * d);
+    x[p] += k * dx; x[p + 1] += k * dy; x[p + 2] += k * dz;
   }
 
   private stuff(part: string, level: number, start: Float64Array): void {

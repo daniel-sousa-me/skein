@@ -1,0 +1,150 @@
+{
+  "steps": 182,
+  "measurements": {
+    "boundsCm": {
+      "x": 9.696,
+      "y": 9.183,
+      "z": 9.608
+    },
+    "parts": [
+      {
+        "id": "hat",
+        "boundsCm": {
+          "x": 9.696,
+          "y": 9.183,
+          "z": 9.608
+        },
+        "stitches": 934
+      }
+    ],
+    "rows": [
+      {
+        "part": "hat",
+        "row": 0,
+        "stitches": 4,
+        "circumferenceCm": 1.805
+      },
+      {
+        "part": "hat",
+        "row": 1,
+        "stitches": 10,
+        "circumferenceCm": 5.146
+      },
+      {
+        "part": "hat",
+        "row": 2,
+        "stitches": 20,
+        "circumferenceCm": 9.242
+      },
+      {
+        "part": "hat",
+        "row": 3,
+        "stitches": 30,
+        "circumferenceCm": 13.459
+      },
+      {
+        "part": "hat",
+        "row": 4,
+        "stitches": 40,
+        "circumferenceCm": 17.578
+      },
+      {
+        "part": "hat",
+        "row": 5,
+        "stitches": 50,
+        "circumferenceCm": 21.447
+      },
+      {
+        "part": "hat",
+        "row": 6,
+        "stitches": 60,
+        "circumferenceCm": 24.809
+      },
+      {
+        "part": "hat",
+        "row": 7,
+        "stitches": 60,
+        "circumferenceCm": 27.422
+      },
+      {
+        "part": "hat",
+        "row": 8,
+        "stitches": 60,
+        "circumferenceCm": 29.094
+      },
+      {
+        "part": "hat",
+        "row": 9,
+        "stitches": 60,
+        "circumferenceCm": 29.904
+      },
+      {
+        "part": "hat",
+        "row": 10,
+        "stitches": 60,
+        "circumferenceCm": 30.139
+      },
+      {
+        "part": "hat",
+        "row": 11,
+        "stitches": 60,
+        "circumferenceCm": 30.126
+      },
+      {
+        "part": "hat",
+        "row": 12,
+        "stitches": 60,
+        "circumferenceCm": 30.061
+      },
+      {
+        "part": "hat",
+        "row": 13,
+        "stitches": 60,
+        "circumferenceCm": 30.014
+      },
+      {
+        "part": "hat",
+        "row": 14,
+        "stitches": 60,
+        "circumferenceCm": 29.99
+      },
+      {
+        "part": "hat",
+        "row": 15,
+        "stitches": 60,
+        "circumferenceCm": 29.98
+      },
+      {
+        "part": "hat",
+        "row": 16,
+        "stitches": 60,
+        "circumferenceCm": 29.978
+      },
+      {
+        "part": "hat",
+        "row": 17,
+        "stitches": 60,
+        "circumferenceCm": 29.98
+      },
+      {
+        "part": "hat",
+        "row": 18,
+        "stitches": 60,
+        "circumferenceCm": 29.982
+      }
+    ],
+    "strainMax": 0.0458,
+    "strainP95": 0.0071,
+    "hotSpots": []
+  },
+  "sha256": {
+    "positions": "3047a19fc154ee4dcd22207b9765a51d08efd0a0e39b4e51abb4421f58a99637",
+    "strain": "8aa147a108c6908b297dc7cdd0b3c21b28ed6993dfe88377b3f0c5e8876a3ed8",
+    "svg": {
+      "front": "e4994bbbf8f97d5de41de710b35ad402402b11cc8a5642c23f90a94a6a59cdcf",
+      "side": "f0dc7b3956cbf78a8d52ddfda437296586a6a468b016448ead5121c913cac492",
+      "top": "fe379d29cd2a665c016586fd71f203390caee9efc9d21c32282972ce3eef11b2",
+      "iso": "6a149ad0cec80d7e4dd546ff5e8aef3fe5bfe04aebda48b60a30e9f0e1399bfe"
+    }
+  }
+}

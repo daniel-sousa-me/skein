@@ -1,0 +1,102 @@
+{
+  "steps": 78,
+  "measurements": {
+    "boundsCm": {
+      "x": 3.915,
+      "y": 3.017,
+      "z": 3.929
+    },
+    "parts": [
+      {
+        "id": "ball",
+        "boundsCm": {
+          "x": 3.915,
+          "y": 3.017,
+          "z": 3.929
+        },
+        "stitches": 192
+      }
+    ],
+    "rows": [
+      {
+        "part": "ball",
+        "row": 1,
+        "stitches": 6,
+        "circumferenceCm": 2.874
+      },
+      {
+        "part": "ball",
+        "row": 2,
+        "stitches": 12,
+        "circumferenceCm": 5.853
+      },
+      {
+        "part": "ball",
+        "row": 3,
+        "stitches": 18,
+        "circumferenceCm": 8.549
+      },
+      {
+        "part": "ball",
+        "row": 4,
+        "stitches": 24,
+        "circumferenceCm": 10.799
+      },
+      {
+        "part": "ball",
+        "row": 5,
+        "stitches": 24,
+        "circumferenceCm": 12.015
+      },
+      {
+        "part": "ball",
+        "row": 6,
+        "stitches": 24,
+        "circumferenceCm": 12.264
+      },
+      {
+        "part": "ball",
+        "row": 7,
+        "stitches": 24,
+        "circumferenceCm": 12.096
+      },
+      {
+        "part": "ball",
+        "row": 8,
+        "stitches": 24,
+        "circumferenceCm": 11.172
+      },
+      {
+        "part": "ball",
+        "row": 9,
+        "stitches": 18,
+        "circumferenceCm": 9.003
+      },
+      {
+        "part": "ball",
+        "row": 10,
+        "stitches": 12,
+        "circumferenceCm": 6.178
+      },
+      {
+        "part": "ball",
+        "row": 11,
+        "stitches": 6,
+        "circumferenceCm": 2.946
+      }
+    ],
+    "strainMax": 0.071,
+    "strainP95": 0.0494,
+    "hotSpots": []
+  },
+  "sha256": {
+    "positions": "f357441a3ae1423557bea8a018dd76cb3242d4db650739c5ca4ca55f53004e02",
+    "strain": "59b07360c1e05dfc359dfa902d1dccfeda329069b60a19fb019ad056e2f50d8e",
+    "svg": {
+      "front": "ace8ca7e84d5bcb55bba6a1ff5ed14d483303e2c0a9ab04082a92b509fd955c7",
+      "side": "3be8e66ed715dd7fbc94418a70a30b6a21d152102b59d122e039cf38dbbc7f28",
+      "top": "938304d893b09a1d8a456516ce8cd1891dcbea2a80bc912aa78e66357d19c642",
+      "iso": "ad58b9e64b3c736b90fb649a7be092ede4892dde6bdb2902a229f2bb73ee12d4"
+    }
+  }
+}

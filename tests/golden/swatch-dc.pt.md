@@ -1,0 +1,20 @@
+# Swatch in dc
+
+## Materiais
+
+- Fio: main, worsted, cor #b48ead
+- Agulha: 4 mm
+- Amostra: 20 pb x 22 carreiras = 10 cm
+
+## Abreviaturas
+
+- corr: corrente
+- pb: ponto baixo
+- pa: ponto alto
+
+## Swatch
+
+- Carreira 0: 20 corr (20)
+- Carreiras 1-10: 3 corr (conta como pa), virar, 19 pa (20)
+
+Rematar.

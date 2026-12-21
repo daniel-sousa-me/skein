@@ -1,0 +1,108 @@
+{
+  "steps": 141,
+  "measurements": {
+    "boundsCm": {
+      "x": 3.869,
+      "y": 4.063,
+      "z": 3.873
+    },
+    "parts": [
+      {
+        "id": "cup",
+        "boundsCm": {
+          "x": 3.869,
+          "y": 4.063,
+          "z": 3.873
+        },
+        "stitches": 252
+      }
+    ],
+    "rows": [
+      {
+        "part": "cup",
+        "row": 1,
+        "stitches": 6,
+        "circumferenceCm": 2.777
+      },
+      {
+        "part": "cup",
+        "row": 2,
+        "stitches": 12,
+        "circumferenceCm": 5.416
+      },
+      {
+        "part": "cup",
+        "row": 3,
+        "stitches": 18,
+        "circumferenceCm": 8.027
+      },
+      {
+        "part": "cup",
+        "row": 4,
+        "stitches": 24,
+        "circumferenceCm": 10.307
+      },
+      {
+        "part": "cup",
+        "row": 5,
+        "stitches": 24,
+        "circumferenceCm": 11.672
+      },
+      {
+        "part": "cup",
+        "row": 6,
+        "stitches": 24,
+        "circumferenceCm": 12.04
+      },
+      {
+        "part": "cup",
+        "row": 7,
+        "stitches": 24,
+        "circumferenceCm": 12.035
+      },
+      {
+        "part": "cup",
+        "row": 8,
+        "stitches": 24,
+        "circumferenceCm": 12.006
+      },
+      {
+        "part": "cup",
+        "row": 9,
+        "stitches": 24,
+        "circumferenceCm": 11.997
+      },
+      {
+        "part": "cup",
+        "row": 10,
+        "stitches": 24,
+        "circumferenceCm": 11.997
+      },
+      {
+        "part": "cup",
+        "row": 11,
+        "stitches": 24,
+        "circumferenceCm": 11.997
+      },
+      {
+        "part": "cup",
+        "row": 12,
+        "stitches": 24,
+        "circumferenceCm": 11.997
+      }
+    ],
+    "strainMax": 0.0059,
+    "strainP95": 0.0047,
+    "hotSpots": []
+  },
+  "sha256": {
+    "positions": "3a4a830cec184dc970f5f304429000d0498e1c1ff99f780709c15221dfc66e43",
+    "strain": "317c456ba0a2e0cdb189542adbe80179ec87bce9fef5c9cfd206e791474a0a8e",
+    "svg": {
+      "front": "3487de4e21195d7456e80b44114935da7686e3a764b4abe73f8bc54fdea64caa",
+      "side": "0f8969d08b3c48e294178610dfff4c51c02bddfddb2b2642af85f80f8139ddbb",
+      "top": "194037d37a8ba94a8d56134afa1e24c30f2ad073698165a926d823fb66c9ee21",
+      "iso": "816dd7e99b0e7b86912b46c16ae9f394128ae5e068cdd8aa4b2cff177ead5674"
+    }
+  }
+}
