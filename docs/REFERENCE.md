@@ -2,7 +2,7 @@
 
 Skein compiles a crochet pattern written as text into a checked stitch graph, a written pattern (US, UK, Portuguese) and a 3D model. This page is all you need to write one.
 
-**How to work:** write the file, run `skein check file.skein`, repair from the diagnostics, then look at it with `skein sim` (measurements) and `skein render --format png` (pictures). `--view model` shows every stitch, `--view preview` shows soft yarn as in the finished piece, and `front`, `side` and `top` are drawn to scale. With errors, `render` still draws what comes before them. Every command takes `-` for stdin and `--json`.
+**How to work:** write the file, run `skein check file.skein`, repair from the diagnostics, then look at it with `skein sim` (measurements) and `skein render --format png` (pictures). `--view model` shows every stitch, `--view preview` shows soft yarn as in the finished piece, and `front`, `side` and `top` are drawn to scale. `--of head` takes one part by itself, and `--of head.R5` shows it as it is after row 5, to compare with the photos of a pattern. With errors, `render` still draws what comes before them. Every command takes `-` for stdin and `--json`.
 
 ## A complete file
 

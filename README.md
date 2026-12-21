@@ -33,7 +33,7 @@ The viewer also runs without a server of its own: `packages/viewer/dist` is a pl
 | --- | --- |
 | `skein check <file>` | Reports problems, each with its line, the arithmetic and a hint, and estimates the yarn |
 | `skein sim <file>` | Prints the simulated size, row lengths and yarn stretch |
-| `skein render <file>` | Draws the model as SVG or PNG: sharp (`model`), as finished yarn (`preview`), or from the front, side and top to scale |
+| `skein render <file>` | Draws the model as SVG or PNG: sharp (`model`), as finished yarn (`preview`), or from the front, side and top to scale. `--of head.R5` draws one part as it is after a row |
 | `skein export <file>` | Prints the written pattern, or with `--format html` a page to print, with a picture |
 | `skein inspect <file> <ref>` | Describes a stitch, row or part |
 | `skein reference`, `skein examples` | Print the language reference and the examples |

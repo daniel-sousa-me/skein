@@ -10,6 +10,7 @@ const input = {
   source: z.string().optional().describe("The pattern text. Give either this or `path`."),
   path: z.string().optional().describe(`Path of a ${EXTENSION} file on this computer.`),
 };
+const of = z.string().optional().describe("Only one part, such as `head`, or a part as it is after a row, such as `head.R5`. Use it to compare with the photos of a pattern.");
 type Input = { source?: string; path?: string };
 
 const readOnly = { readOnlyHint: true, openWorldHint: false };
@@ -27,8 +28,8 @@ export function createServer(): McpServer {
   server.registerTool("simulate", {
     title: "Simulate a pattern", annotations: readOnly,
     description: "Relaxes the pattern into its 3D shape and returns measurements in cm: overall and per-part bounds, the circumference of every row, and where the yarn is strained.",
-    inputSchema: { ...input, maxSteps: z.number().int().min(1).max(20000).optional().describe("Step limit of the solver.") },
-  }, (a) => answer(a, (source) => simulateOp(source, { maxSteps: a.maxSteps })));
+    inputSchema: { ...input, maxSteps: z.number().int().min(1).max(20000).optional().describe("Step limit of the solver."), of },
+  }, (a) => answer(a, (source) => simulateOp(source, { maxSteps: a.maxSteps, of: a.of })));
 
   server.registerTool("render", {
     title: "Draw a pattern", annotations: readOnly,
@@ -38,11 +39,12 @@ export function createServer(): McpServer {
       views: z.array(z.enum(VIEWS as [View, ...View[]])).min(1).max(VIEWS.length).optional().describe("Default: model, a sharp picture that shows every stitch. `preview` shows soft yarn, as in the finished piece. The others are drawn to scale."),
       color: z.enum(["yarn", "strain"]).optional().describe("`strain` colours the yarn from neutral to red at 15% stretch."),
       width: z.number().int().min(64).max(2048).optional().describe("Width in pixels. Default 640."),
+      of,
     },
   }, async (a) => {
     const source = await read(a);
     if (typeof source !== "string") return source;
-    const { images, ...rest } = renderOp(source, { views: a.views, colorBy: a.color, width: a.width });
+    const { images, ...rest } = renderOp(source, { views: a.views, colorBy: a.color, width: a.width, of: a.of });
     const data = { ...rest, images: images.map(({ view, colorBy }) => ({ view, colorBy })) };
     const content: CallToolResult["content"] = [{ type: "text", text: JSON.stringify(data) }];
     try {

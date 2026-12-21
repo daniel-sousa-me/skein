@@ -14,12 +14,15 @@ const USAGE = `${NAME} ${VERSION}: compile, simulate and draw crochet patterns
   ${NAME} sim <file>              Simulate and print measurements.
       --out <file.json>          Also write positions and strain.
       --max-steps <n>            Stop the solver after n steps.
+      --of <ref>                 Only one part, such as head, or a part as it is after a
+                                 row, such as head.R5.
   ${NAME} render <file>           Draw the simulated model.
       --view <list>              model, preview, front, side, top, iso (default model),
                                  separated by commas. preview shows soft yarn.
       --format svg|png           Default svg.
       --color yarn|strain        Default yarn.
       --width <pixels>           Default 640.
+      --of <ref>                 As for sim.
       --out <dir>                Default: the current folder.
   ${NAME} export <file>           Print the written pattern.
       --terms us|uk|pt           Default us.
@@ -39,14 +42,14 @@ class UsageError extends Error {}
 const OPTIONS = {
   json: { type: "boolean" }, help: { type: "boolean", short: "h" }, version: { type: "boolean", short: "v" },
   out: { type: "string" }, "max-steps": { type: "string" }, view: { type: "string" }, format: { type: "string" }, color: { type: "string" },
-  width: { type: "string" }, terms: { type: "string" }, port: { type: "string" }, host: { type: "string" },
+  width: { type: "string" }, terms: { type: "string" }, port: { type: "string" }, host: { type: "string" }, of: { type: "string" },
 } as const;
 type Option = keyof typeof OPTIONS;
 
 const ALLOWED: Record<string, { options: Option[]; operands: [number, number]; needs?: string }> = {
   check: { options: [], operands: [1, 1], needs: "a file" },
-  sim: { options: ["out", "max-steps"], operands: [1, 1], needs: "a file" },
-  render: { options: ["out", "view", "format", "color", "width"], operands: [1, 1], needs: "a file" },
+  sim: { options: ["out", "max-steps", "of"], operands: [1, 1], needs: "a file" },
+  render: { options: ["out", "view", "format", "color", "width", "of"], operands: [1, 1], needs: "a file" },
   export: { options: ["terms", "format"], operands: [1, 1], needs: "a file" },
   inspect: { options: [], operands: [2, 2], needs: "a file and a reference such as head.R4[2]" },
   reference: { options: [], operands: [0, 0] },
@@ -91,7 +94,7 @@ async function main(argv: string[]): Promise<number> {
     }
     case "sim": {
       const maxSteps = o["max-steps"] === undefined ? undefined : integer("max-steps", o["max-steps"], 1, 1e6);
-      const solved = solve(await read(file), { maxSteps });
+      const solved = solve(await read(file), { maxSteps, of: o.of });
       const { pattern, sim } = solved;
       if (o.out !== undefined && pattern && sim)
         await writeFile(o.out, JSON.stringify({
@@ -107,9 +110,9 @@ async function main(argv: string[]): Promise<number> {
       const format = oneOf("format", o.format ?? "svg", ["svg", "png"]);
       const colorBy = oneOf<ColorBy>("color", o.color ?? "yarn", ["yarn", "strain"]);
       const width = o.width === undefined ? undefined : integer("width", o.width, 64, 4096);
-      const { images, ...rest } = renderOp(await read(file), { views: [...new Set<View>(views)], colorBy, width });
+      const { images, ...rest } = renderOp(await read(file), { views: [...new Set<View>(views)], colorBy, width, of: o.of });
       const dir = o.out ?? ".";
-      const stem = file === "-" ? "pattern" : basename(file, extname(file));
+      const stem = (file === "-" ? "pattern" : basename(file, extname(file))) + (o.of === undefined ? "" : `-${o.of.replace(/[^\w]+/g, "-").replace(/-+$/, "")}`);
       const toPng = format === "png" ? (await import("@skein/mcp")).toPng : undefined;
       const written: { view: View; colorBy: ColorBy; format: string; path: string }[] = [];
       if (images.length) await mkdir(dir, { recursive: true });

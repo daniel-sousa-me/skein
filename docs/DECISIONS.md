@@ -46,6 +46,7 @@ Where iteration 1 departs from its spec or had to fill a gap, and why.
 ## Pictures
 
 - **Patterns with errors** are drawn up to them: each part up to its first bad row, without the parts that stand on what is missing. The viewer does this for a file that arrives with errors. While someone types, it keeps the last good version, because the model would jump with every key.
+- **A part after a row** is cut from the pattern and solved again, open and without its stuffing, because the photos in a pattern show the work at that moment. A slice of the finished model would already have its later shape.
 - **Two looks.** `model`, the default, is sharp and keeps every stitch and gap visible, for working on a pattern. `preview` shows plump, fuzzy yarn and the V that the legs of a real stitch make, for seeing what the finished piece will look like. The viewer has a switch between them. The shape is the same in both.
 - **Light and perspective.** Both have a light from the upper left, shadows and a ground, and no scale bar, because perspective has no single scale. The other views are drawn to scale.
 - **Shadows** are kept simple. The nearest yarn to the light is noted on a coarse grid, and the ground shadow is a blurred outline. Both use only operations that agree on every engine.

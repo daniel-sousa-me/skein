@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cameraFor, compile, missingText, renderOp, salvage, exportWritten, pageOp, workSteps, workView, yarnNeeds, simulate, accessories, renderSvg } from "@skein/core";
+import { cameraFor, compile, excerpt, missingText, simulateOp, renderOp, salvage, exportWritten, pageOp, workSteps, workView, yarnNeeds, simulate, accessories, renderSvg } from "@skein/core";
 import { codes, HEAD, into, names, problems, read, rows } from "./util.js";
 
 describe("examples", () => {
@@ -388,6 +388,30 @@ describe("patterns with errors", () => {
     expect(of("nonsense")).toBeUndefined();
     expect(of(src("R3: sc 12\nR4: (sc 300000) in next, sc 11"))).toBeUndefined();
     expect(renderOp(src("R3: sc 13"))).toMatchObject({ ok: false, missing: "head from R3", images: [{ view: "model" }] });
+  });
+});
+
+describe("one part by itself", () => {
+  const whole = (name: string) => compile(read(`examples/${name}.skein`));
+  const rows_ = (r: ReturnType<typeof compile>) => r.pattern!.parts.map((p) => `${p.id} ${p.rows.length}`);
+  it("comes without the others, up to the row that is named", () => {
+    const r = whole("bear");
+    expect(rows_(excerpt(r, "ear[2]"))).toEqual(["ear[1] 4"]);
+    expect(rows_(excerpt(r, "head.R7"))).toEqual(["head 7"]);
+    expect(excerpt(r, "head.R7").pattern!.cues.map((c) => c.type)).toEqual(["view"]);
+    expect(excerpt(r, "head").pattern!.cues.map((c) => c.type)).toEqual(["stuff", "view"]);
+    expect(rows_(r)).toEqual(["head 15", "ear[1] 4", "ear[2] 4"]);
+  });
+  it("brings the pieces it stands on", () => {
+    expect(rows_(excerpt(whole("cat"), "body.R2")).slice(0, 2).map((t) => t.split(" ")[0])).toEqual(["leg[1]", "leg[2]"]);
+  });
+  it("is open while it is worked", () => {
+    const src = read("examples/ball.skein"), size = (of?: string) => simulateOp(src, { of }).measurements!.boundsCm;
+    expect(size("ball.R4").y).toBeLessThan(size().y / 2);
+  });
+  it("needs a part or a row", () => {
+    const src = read("examples/bear.skein");
+    for (const of of ["", "nose", "head.R99", "head.R4[2]", "head.R4 x"]) expect(renderOp(src, { of }), of).toMatchObject({ ok: false, images: [] });
   });
 });
 

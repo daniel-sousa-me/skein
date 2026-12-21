@@ -1,6 +1,7 @@
 export * from "./brand.js";
 export * from "./types.js";
 export { compile, type CompileResult } from "./compile/compile.js";
+export { excerpt } from "./compile/excerpt.js";
 export { missingText, salvage, type Salvage } from "./compile/salvage.js";
 export { refOf } from "./compile/refs.js";
 export { CONVENTIONS } from "./data/conventions.js";
