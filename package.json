@@ -13,6 +13,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p packages/viewer/tsconfig.json",
     "test": "vitest run",
     "golden": "UPDATE_GOLDEN=1 vitest run tests/golden.test.ts",
+    "test:viewer": "node scripts/viewer-check.mjs",
     "test:browsers": "node scripts/browser-determinism.mjs",
     "malha": "node packages/cli/dist/main.js",
     "dev": "pnpm --filter @malha/viewer dev"

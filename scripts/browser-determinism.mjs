@@ -32,7 +32,8 @@ const golden = (file) => readFileSync(new URL(`tests/golden/${file}`, root), "ut
 
 let failed = 0;
 for (const name of browsers) {
-  const browser = await playwright[name].launch();
+  // CHROMIUM_PATH points at an installed browser when Playwright has not downloaded its own.
+  const browser = await playwright[name].launch(name === "chromium" && process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
   const page = await browser.newPage();
   await page.addScriptTag({ content: bundle.outputFiles[0].text });
   let bad = 0;
