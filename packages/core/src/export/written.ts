@@ -270,11 +270,11 @@ class Writer {
     } else {
       const s = resolveStitch(it.name)!;
       if (s.over > 1) {
-        const st = this.term(s.kind);
+        const st = this.termAt(s.kind, s.site);
         const tog = this.say("tog", { st, n: s.over });
         this.note(tog, this.say("togName", { st, n: s.over }), true);
         text = it.n === undefined ? tog : this.say("togMany", { tog, n: it.n });
-      } else text = it.n === undefined ? this.term(s.kind) : this.many(this.term(s.kind), it.n);
+      } else text = it.n === undefined ? this.termAt(s.kind, s.site) : this.many(this.termAt(s.kind, s.site), it.n);
     }
     if (it.loop) {
       const back = it.loop === "blo";
@@ -349,6 +349,13 @@ class Writer {
     const t = this.termOf(kind);
     this.key.set(t, this.c.names[kind] ?? kind);
     return t;
+  }
+  /** The abbreviation of a kind, worked around a post if `site` says so. */
+  private termAt(kind: string, site: string | undefined): string {
+    if (site === undefined) return this.term(kind);
+    const st = this.say(site === "front-post" ? "frontPost" : "backPost", { st: this.termOf(kind) });
+    this.note(st, this.say(site === "front-post" ? "frontPostName" : "backPostName", { name: this.c.names[kind] ?? kind }), true);
+    return st;
   }
   private note(key: string, name: string, literal = false): void {
     const k = literal ? key : this.say(key as PhraseKey);

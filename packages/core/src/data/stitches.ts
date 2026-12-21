@@ -11,6 +11,7 @@ export const STITCH_DEFS: Record<string, StitchDef> = {
   hdc: { heightRows: 1.5, widthStitches: 1, bases: "any", terms: { us: "hdc", uk: "htr", pt: "mpa" }, symbol: "T" },
   dc: { heightRows: 2, widthStitches: 1, bases: "any", terms: { us: "dc", uk: "tr", pt: "pa" }, symbol: "T1" },
   tr: { heightRows: 3, widthStitches: 1, bases: "any", terms: { us: "tr", uk: "dtr", pt: "pad" }, symbol: "T2" },
+  dtr: { heightRows: 4, widthStitches: 1, bases: "any", terms: { us: "dtr", uk: "trtr", pt: "pat" }, symbol: "T3" },
 };
 
 /** Shorthand names. `make` stitches go into one target, or one stitch goes over `over` targets. */
@@ -22,8 +23,11 @@ export const SUGAR: Record<string, { kind: string; make: number; over: number }>
 /** Words that go before a stitch and choose where in its base it is worked. */
 export const LOOPS: Record<string, string> = { blo: "back-loop", flo: "front-loop" };
 
+/** Prefixes for working around the post of a stitch and not into its top. */
+export const POSTS: Record<string, string> = { fp: "front-post", bp: "back-post" };
+
 /** Anchor sites the simulator knows. Anything else is treated as "top", with a warning. */
-export const KNOWN_SITES = ["top", "front-loop", "back-loop", "space", "ring", "underside"];
+export const KNOWN_SITES = ["top", "front-loop", "back-loop", "space", "ring", "underside", "front-post", "back-post"];
 
 /** Kinds that stand for a point in the fabric and not for a stitch. */
 export const VIRTUAL_KINDS = ["ring", "cinch"];

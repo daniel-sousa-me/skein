@@ -1,6 +1,6 @@
 import { KNOWN_SITES } from "../data/stitches.js";
 import { cos, TAU } from "../math/trig.js";
-import type { Anchor, Pattern } from "../types.js";
+import type { Anchor, Pattern, Stitch } from "../types.js";
 import { findJoints, foldsBack } from "./joints.js";
 import { TUNING } from "./tuning.js";
 
@@ -30,6 +30,12 @@ export interface Model {
  * posts and shear.
  */
 export interface Bends { m: Int32Array; a: Int32Array; b: Int32Array; w: Float64Array; frame: Int32Array; rest: Float64Array; compliance: Float64Array }
+
+/** 1 for a stitch around a post from the front, which stands out toward whoever makes it, and -1 from the back. */
+export function postSide(s: Stitch): -1 | 0 | 1 {
+  const site = s.anchors[0]?.site;
+  return site === "front-post" ? 1 : site === "back-post" ? -1 : 0;
+}
 
 /**
  * Builds the physical model from stitches, anchors and strands alone. Rows are only consulted
@@ -74,6 +80,12 @@ export function buildModel(pattern: Pattern): Model {
     const def = pattern.stitchDefs[s.kind];
     width[s.id] = ((def?.widthStitches ?? 1) * ctx.stitchMm) / ctx.tension;
     height[s.id] = ((def?.heightRows ?? 0) * ctx.rowMm) / ctx.tension;
+    const around = postSide(s);
+    if (around) {
+      // Around a post, the stitch starts lower and adds less height.
+      const base = stitches[s.anchors[0].stitch];
+      height[s.id] -= TUNING.postDrop * Math.min(height[s.id], ((pattern.stitchDefs[base.kind]?.heightRows ?? 0) * ctx.rowMm) / ctx.tension);
+    }
     if (def && !isJoin(s.id)) for (const a of s.anchors) {
       const list = shared.get(sideOf(a));
       if (list) list.push(s.id); else shared.set(sideOf(a), [s.id]);
@@ -273,7 +285,7 @@ export function buildModel(pattern: Pattern): Model {
         const grow = isRing(base) ? 1 : Math.max(-1, Math.min(1, ((n - below(b, base)) * width[b]) / TAU / height[b]));
         bulge = ((n * width[b]) / TAU) * (1 - cos(TAU / n)) * Math.sqrt(1 - grow * grow);
       }
-      bends.push({ m: b, a, b: c, w: after / (before + after), frame: [a, c, b, base], rest: bulge, compliance: bendCompliance(b) });
+      bends.push({ m: b, a, b: c, w: after / (before + after), frame: [a, c, b, base], rest: bulge + postSide(stitches[b]) * TUNING.relief * width[b], compliance: bendCompliance(b) });
     };
     for (let i = 1; i + 1 < y.length; i++) {
       const a = y[i - 1], b = y[i], c = y[i + 1];

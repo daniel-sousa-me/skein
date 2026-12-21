@@ -1,6 +1,6 @@
 import { FORMAT, NAME } from "../brand.js";
 import { HABITS, UNSUPPORTED, UNSUPPORTED_CUES } from "../data/unsupported.js";
-import { LOOPS, STITCH_DEFS, SUGAR } from "../data/stitches.js";
+import { LOOPS, POSTS, STITCH_DEFS, SUGAR } from "../data/stitches.js";
 import type { Diagnostic, Mode, Span, StuffLevel } from "../types.js";
 import { closest, diagnostic, DiagnosticError, fail, joinSpans } from "../validate/diagnostics.js";
 import type { CueAst, Item, PartAst, PartRef, PatternAst, Ref, RowAst, StitchItem, Target } from "./ast.js";
@@ -203,7 +203,7 @@ function rejectBad(bad: Token | undefined) {
 
 function unsupported(name: string, span: Span): never {
   return fail("E_UNSUPPORTED", span, `\`${name}\` belongs to a technique that is not supported yet: ${UNSUPPORTED[name] ?? UNSUPPORTED_CUES[name]}.`, {
-    hint: "Use ch, slst, sc, hdc, dc and tr with increases, decreases, `blo` and `flo` instead.",
+    hint: "Use ch, slst, sc, hdc, dc, tr and dtr with increases, decreases, `blo` and `flo` instead.",
   });
 }
 
@@ -351,6 +351,7 @@ function stitch(p: Line): StitchItem {
   let loop: string | undefined;
   if (LOOPS[t.text]) { loop = t.text; t = p.id(`a stitch after \`${loop}\``); }
   if (t.text !== "mr" && !resolveStitch(t.text)) unknownStitch(t);
+  if (loop && resolveStitch(t.text)?.site) fail("E_SYNTAX", joinSpans(start, t.span), "A post stitch goes around the stitch below, so it has no loop to choose.", { hint: `Write \`${t.text}\` without \`${loop}\`.` });
   const s: StitchItem = { type: "stitch", name: t.text, nameSpan: t.span, loop, span: start };
   if (p.peek()?.type === "num") {
     const n = p.int("a number");
@@ -392,13 +393,18 @@ function target(p: Line): Target {
   return p.expected("`next`, `sp`, `ring`, `ch 3` or a reference such as `head.R2[3]` after `in`", t, t?.text === "same" || t?.text === "st" ? "To put several stitches into one, write `(sc 3) in next`." : undefined);
 }
 
-export function resolveStitch(name: string): { kind: string; make: number; over: number } | undefined {
+export function resolveStitch(name: string): { kind: string; make: number; over: number; /** Where in its base, if not the top. */ site?: string } | undefined {
   if (Object.hasOwn(SUGAR, name)) return SUGAR[name];
   if (Object.hasOwn(STITCH_DEFS, name)) return { kind: name, make: 1, over: 1 };
   const tog = /^([a-z]+?)(\d+)tog$/.exec(name);
   if (tog && Object.hasOwn(STITCH_DEFS, tog[1]) && STITCH_DEFS[tog[1]].bases === "any") {
     const over = Number(tog[2]);
     if (over >= 2 && over <= 100) return { kind: tog[1], make: 1, over };
+  }
+  const site = Object.hasOwn(POSTS, name.slice(0, 2)) ? POSTS[name.slice(0, 2)] : undefined;
+  if (site && !Object.hasOwn(SUGAR, name.slice(2))) {
+    const plain = resolveStitch(name.slice(2));
+    if (plain && !plain.site && plain.kind !== "slst" && STITCH_DEFS[plain.kind].bases !== 0) return { ...plain, site };
   }
   return undefined;
 }
@@ -418,7 +424,7 @@ function unknownStitch(t: Token): never {
         }
     const near = extra.hint ? undefined : closest(name, [...Object.keys(STITCH_DEFS), ...Object.keys(SUGAR), "skip", "leave", "join", "on", "tch", "color", "mr"]);
     if (near) { extra.hint = `Did you mean \`${near}\`?`; extra.fix = { span: t.span, replacement: near }; }
-    extra.hint ??= `Known stitches are ${Object.keys(STITCH_DEFS).join(", ")}, plus inc, dec and forms such as sc2tog. Stitches are named in US terms.`;
+    extra.hint ??= `Known stitches are ${Object.keys(STITCH_DEFS).join(", ")}, plus inc, dec and forms such as sc2tog and fpdc. Stitches are named in US terms.`;
   }
   return fail("E_UNKNOWN_STITCH", t.span, `\`${name}\` is not a known stitch.`, extra);
 }

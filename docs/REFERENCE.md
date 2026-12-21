@@ -66,10 +66,10 @@ One statement per line. Indentation does not matter. Terms are always US.
 | `hdc` | half double crochet | htr | mpa | 1.5 |
 | `dc` | double crochet | tr | pa | 2 |
 | `tr` | treble crochet | dtr | pad | 3 |
+| `dtr` | double treble crochet | trtr | pat | 4 |
 
-- `sc 5` works one sc into each of the next 5 stitches. `ch 5` makes 5 chains.
-- `inc` is `(sc 2) in next`. `dec` is `sc2tog`. For other stitches write `(hdc 2) in next` and `hdc2tog`.
-- `sc3tog` works one stitch over the next 3. `dc3tog in next` is a cluster: 3 legs in one place, closed as one stitch.
+- `sc 5` works one sc into each of the next 5 stitches. `ch 5` makes 5 chains. `inc` is `(sc 2) in next`. `dec` is `sc2tog`. For other stitches write `(hdc 2) in next` and `hdc2tog`.
+- `sc3tog` works one stitch over the next 3. `dc3tog in next` is a cluster: 3 legs in one place, closed as one stitch. `fpdc` and `bpdc` go around the post of the next stitch, from the front or the back, and so do `fpsc`, `bptr`, `fpdc2tog` and the like.
 - `(dc 2, ch 2, dc 2) in sp` works the whole group into the next chain space. `ch 3, slst in ch 3` works back into the 3rd chain from the hook, which makes a picot.
 - `mr 6` is a magic ring with 6 sc. It comes first in a rounds part. For other stitches start with `R0: ch 4, join`, then `R1: tch 2, hdc 10 in ring, join`.
 - `color green` changes to another declared yarn from there on. Every part starts in the first yarn, so begin a part in another colour with `R1: color green, mr 6 (6)`.
@@ -126,7 +126,7 @@ In the model the first part starts at the origin and grows downward, so a toy wo
 | `E_SYNTAX` | The line does not parse | `R3: [sc, inc] (18)` | `R3: [sc, inc] x6 (18)` |
 | `E_VERSION` | The file needs a newer tool | `skein 2` | `skein 1` |
 | `E_UNKNOWN_STITCH` | A stitch is not in the table | `R3: htr 12` | `R3: hdc 12` |
-| `E_UNSUPPORTED` | The technique is known but not implemented | `R3: fpdc 12` | `R3: dc 12` |
+| `E_UNSUPPORTED` | The technique is known but not implemented | `R3: rsc 12` | `R3: sc 12` |
 | `E_COUNT_MISMATCH` | `(N)` differs from the stitches made | `R3: [sc, inc] x6 (24)` | `R3: [sc, inc] x6 (18)` |
 | `E_ROW_OVERRUN` | The row needs more targets than there are | `R3: sc 13` | `R3: sc 12` |
 | `E_ROW_UNDERRUN` | Targets are left over | `R3: sc 10` | `R3: sc 10, leave` |

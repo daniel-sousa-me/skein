@@ -306,11 +306,17 @@ export class PartWalker {
       this.group([it], it.target, it.span, row);
       return;
     }
-    const site = it.loop ? LOOPS[it.loop] : "top";
+    const site = it.loop ? LOOPS[it.loop] : s.site;
     for (let i = 0; i < n; i++) {
-      const bases = this.take(s.over, it.span, row).map((b) => ({ stitch: b.id, site: it.loop ? site : b.site ?? site }));
+      const bases = this.take(s.over, it.span, row).map((b) => ({ stitch: b.id, site: site ?? b.site ?? "top" }));
+      if (s.site) for (const b of bases) this.hasPost(b.stitch, it);
       for (let k = 0; k < s.make; k++) this.emit(s.kind, bases.map((a) => ({ ...a })), it.span, { label: it.label, labelSpan: it.labelSpan });
     }
+  }
+
+  /** A chain has no post to work around. */
+  private hasPost(id: number, it: { span: Span; name: string }): void {
+    if (!this.unknown && this.b.stitches[id].kind === "ch") fail("E_NO_TARGET", it.span, `\`${it.name}\` goes around the post of a stitch, but the next one is a chain.`, { hint: "Skip the chain, or work a plain stitch into it." });
   }
 
   private group(items: Item[], target: Target, span: Span, row: RowAst): void {
@@ -340,11 +346,12 @@ export class PartWalker {
       if (STITCH_DEFS[f.kind].bases === 0) { this.emit(f.kind, [], f.span, f); continue; }
       // Stitches in a chain space spread evenly over its chains, in work order.
       const base = bases[Math.floor((k++ * bases.length) / worked)];
-      this.emit(f.kind, [{ stitch: base.stitch, site: f.loop && base.site === "top" ? LOOPS[f.loop] : base.site }], f.span, f);
+      if (f.site) this.hasPost(base.stitch, f);
+      this.emit(f.kind, [{ stitch: base.stitch, site: base.site !== "top" ? base.site : f.loop ? LOOPS[f.loop] : f.site ?? "top" }], f.span, f);
     }
   }
 
-  private flatten(items: Item[]): { kind: string; legs?: number; loop?: string; label?: string; labelSpan?: Span; span: Span }[] {
+  private flatten(items: Item[]): { kind: string; name: string; site?: string; legs?: number; loop?: string; label?: string; labelSpan?: Span; span: Span }[] {
     const out: ReturnType<PartWalker["flatten"]> = [];
     for (const it of items) {
       if (it.type === "repeat") {
@@ -354,7 +361,7 @@ export class PartWalker {
         if (!s || (it.target && items.length > 1)) fail("E_SYNTAX", it.span, `\`${it.name}${it.target ? " in" : ""}\` cannot be used inside a group.`, { hint: "A group holds plain stitches and chains, for example `(sc, ch 2, sc) in sp`." });
         const n = (it.n ?? 1) * s!.make;
         if (it.label !== undefined && n > 1) fail("E_SYNTAX", it.labelSpan!, `The label @${it.label} would name ${n} stitches at once.`, { hint: "Label a single stitch, for example `(sc 2, sc @tip) in next`." });
-        for (let i = 0; i < n; i++) out.push({ kind: s!.kind, legs: s!.over > 1 ? s!.over : undefined, loop: it.loop, label: it.label, labelSpan: it.labelSpan, span: it.span });
+        for (let i = 0; i < n; i++) out.push({ kind: s!.kind, name: it.name, site: s!.site, legs: s!.over > 1 ? s!.over : undefined, loop: it.loop, label: it.label, labelSpan: it.labelSpan, span: it.span });
         if (out.length > MAX_STITCHES) tooLarge(it.span);
       }
     }

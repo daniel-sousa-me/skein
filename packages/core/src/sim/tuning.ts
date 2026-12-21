@@ -27,6 +27,9 @@ export const TUNING = {
   chainSlack: 1.15,
   /** How far a loop of chains stands out above the stitches beside it, in stitch widths. */
   loop: 1.5,
+  /** A post stitch begins this far down the stitch it goes around, and stands out of the fabric by this much of a stitch width. */
+  postDrop: 0.3,
+  relief: 0.4,
   shear: 18,
   bend: 36,
   hub: 0.05,

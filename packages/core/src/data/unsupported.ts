@@ -1,9 +1,7 @@
 /** Techniques the language knows about but does not implement yet. Name -> description. */
 export const UNSUPPORTED: Record<string, string> = {
-  fpsc: "front post stitches", fphdc: "front post stitches", fpdc: "front post stitches", fptr: "front post stitches",
-  bpsc: "back post stitches", bphdc: "back post stitches", bpdc: "back post stitches", bptr: "back post stitches",
   esc: "extended stitches", exsc: "extended stitches", ehdc: "extended stitches", edc: "extended stitches",
-  dtr: "stitches taller than tr", trtr: "stitches taller than tr",
+  trtr: "stitches taller than dtr",
   rsc: "reverse single crochet (crab stitch)", crab: "reverse single crochet (crab stitch)",
   bobble: "bobbles", bo: "bobbles", popcorn: "popcorns", pc: "popcorns", puff: "puff stitches",
   loop: "loop stitches", spike: "spike stitches", bullion: "bullion stitches",

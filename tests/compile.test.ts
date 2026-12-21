@@ -334,6 +334,33 @@ describe("the page to print", () => {
   });
 });
 
+describe("post stitches", () => {
+  const rib = (row: string) => compile(`${HEAD}part p (rows):\nR0: ch 14\nR1: skip 2, dc 12\nR2: ${row}\n`);
+  it("go around the stitch below, from the front or the back", () => {
+    const r = rib("tch 2, [fpdc 2, bpdc] x3, fpdc2tog, (fpdc, dc) in next"), p = r.pattern!;
+    expect(r.diagnostics).toEqual([]);
+    const made = p.stitches.filter((s) => s.row === 2 && s.counted);
+    expect(made.map((s) => s.anchors[0].site[0])).toEqual([..."ffbffbffbfft"]);
+    expect(made[9].anchors.map((a) => a.site)).toEqual(["front-post", "front-post"]);
+    expect(exportWritten(r, { terms: "uk" })).toContain("[fptr 2, bptr] x3, fptr2tog, (fptr, tr) in next st");
+    expect(exportWritten(r, { terms: "us" })).toContain("- fpdc: double crochet around the post, from the front");
+  });
+  it("need a post, and take no loop", () => {
+    expect(rib("tch 2, blo fpdc 12").diagnostics[0]).toMatchObject({ code: "E_SYNTAX", hint: "Write `fpdc` without `blo`." });
+    expect(compile(`${HEAD}part p (rows):\nR0: ch 13\nR1: skip 1, [sc, ch 1, skip 1] x6\nR2: tch 1, fpdc 12\n`).diagnostics[0].code).toBe("E_NO_TARGET");
+    expect(rib("tch 2, fpslst 12").diagnostics[0].code).toBe("E_UNKNOWN_STITCH");
+  });
+  it("stand out of the fabric on the same side in every row", () => {
+    const p = compile(`${HEAD}part p (rows):\nR0: ch 26\nR1: skip 2, dc 24\nR2-R11: tch 2, [fpdc 2, bpdc 2] x6\n`).pattern!, { positions: x } = simulate(p);
+    const depth = (row: number, at: number[]) => { const ids = p.stitches.filter((s) => s.row === row && at.includes((s.indexInRow - 1) % 4)); return ids.reduce((n, s) => n + x[3 * s.id + 2], 0) / ids.length; };
+    const relief = (row: number) => depth(row, [0, 1]) - depth(row, [2, 3]);
+    // Turned work: the front of one row is the back of the next, and the columns swap with it.
+    for (const row of [5, 6, 7, 8]) expect(Math.abs(relief(row)), `${row}`).toBeGreaterThan(1);
+    expect(relief(5) * relief(7)).toBeGreaterThan(0);
+    expect(relief(5) * relief(6)).toBeLessThan(0);
+  });
+});
+
 describe("clusters", () => {
   it("are one stitch with several legs in one place", () => {
     const r = compile(`${HEAD}part p (rounds spiral):\nR1: mr 6\nR2: [dc3tog in next, ch 1] x5, (dc2tog, ch 2, dc2tog) in next\n`), p = r.pattern!;

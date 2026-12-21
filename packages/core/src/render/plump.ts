@@ -1,5 +1,6 @@
 import { findJoints } from "../sim/joints.js";
-import { add, length, scale, sub, type Vec } from "../sim/place.js";
+import { postSide } from "../sim/model.js";
+import { add, cross, length, scale, sub, type Vec } from "../sim/place.js";
 import type { Pattern } from "../types.js";
 
 /** A strand of yarn as it looks in finished crochet. `r` is its radius in mm. */
@@ -38,6 +39,16 @@ export function plumpStrands(pattern: Pattern, x: ArrayLike<number>): Strand[] {
           const belly = add(middle, scale(side, 0.8 * ((2 * k + 1) / s.legs - 1)));
           out.push({ stitch: id, from: foot, to: belly, r: 0.27 * w, under: false }, { stitch: id, from: belly, to: here, r: 0.27 * w, under: false });
         }
+        return;
+      }
+      const post = postSide(s);
+      if (post) {
+        // Both legs go around the post below, on its near or far side.
+        const n = cross(sub(here, at(s.anchors[0].stitch)), side), ln = length(n), off = scale(n, ln > 1e-6 ? (post * 0.35 * w) / ln : 0);
+        s.anchors.forEach((a, k) => {
+          const under = stitches[a.stitch].anchors[0]?.stitch, top = at(a.stitch), foot = add(under === undefined ? top : scale(add(top, at(under)), 0.5), off);
+          for (const way of s.anchors.length === 1 ? [-1, 1] : [k ? 1 : -1]) out.push({ stitch: id, from: add(foot, scale(side, 0.3 * way)), to: add(add(here, scale(off, 0.6)), scale(side, 0.2 * way)), r: 0.29 * w, under: false });
+        });
         return;
       }
       // Stitches worked together have a leg in each stitch they close.
