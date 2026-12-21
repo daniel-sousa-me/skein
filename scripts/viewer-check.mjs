@@ -2,9 +2,10 @@
 // Usage: node scripts/viewer-check.mjs [folder for screenshots]
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
+import { createServer } from "node:http";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { extname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium, devices } from "playwright";
 
@@ -24,6 +25,17 @@ const url = await new Promise((done, failed) => {
 });
 const plain = url.split("?")[0];
 const browser = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"], ...(process.env.CHROMIUM_PATH && { executablePath: process.env.CHROMIUM_PATH }) });
+
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml" };
+const pages = createServer((q, r) => {
+  const path = new URL(q.url, "http://x").pathname;
+  try {
+    if (!path.startsWith("/skein/")) throw new Error("outside the subfolder");
+    const name = path.slice("/skein/".length) || "index.html", body = readFileSync(join(root, "packages/viewer/dist", name));
+    r.writeHead(200, { "content-type": TYPES[extname(name)] ?? "application/octet-stream" }).end(body);
+  } catch { r.writeHead(404).end(); }
+});
+await new Promise((done) => pages.listen(0, "127.0.0.1", done));
 
 const problems = [];
 async function open(options, address) {
@@ -231,8 +243,16 @@ try {
     assert.equal(refused, true);
     problems.splice(0, problems.length, ...problems.filter((p) => !p.includes("/sync?key=wrong")));
   });
+  await sharing.context().close();
+  await step("a plain web server can host it in a subfolder, as GitHub Pages does", async () => {
+    const page = await open({ viewport: { width: 1360, height: 820 } }, `http://127.0.0.1:${pages.address().port}/skein/`);
+    assert.match(await text(page), /Bear head/);
+    await page.context().close();
+  });
   assert.deepEqual(problems, []);
 } finally {
+  pages.close();
+  pages.closeAllConnections();
   await browser.close();
   server.kill();
   rmSync(dir, { recursive: true, force: true });
