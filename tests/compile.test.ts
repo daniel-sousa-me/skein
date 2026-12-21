@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cameraFor, compile, excerpt, missingText, simulateOp, renderOp, salvage, exportWritten, pageOp, workSteps, workView, yarnNeeds, simulate, accessories, renderSvg } from "@skein/core";
+import { cameraFor, compile, spoken, excerpt, missingText, simulateOp, renderOp, salvage, exportWritten, pageOp, workSteps, workView, yarnNeeds, simulate, accessories, renderSvg } from "@skein/core";
 import { codes, HEAD, into, names, problems, read, rows } from "./util.js";
 
 describe("examples", () => {
@@ -404,6 +404,23 @@ describe("patterns with errors", () => {
     expect(of("nonsense")).toBeUndefined();
     expect(of(src("R3: sc 12\nR4: (sc 300000) in next, sc 11"))).toBeUndefined();
     expect(renderOp(src("R3: sc 13"))).toMatchObject({ ok: false, missing: "head from R3", images: [{ view: "model" }] });
+  });
+});
+
+describe("reading aloud", () => {
+  it("says abbreviations in full", () => {
+    for (const [text, terms, said] of [
+      ["Rnd 4: [sc 2, inc] x6 (24)", "us", "round 4: single crochet 2, increase, 6 times, 24"],
+      ["dc", "uk", "double crochet"], ["sc2tog", "us", "single crochet 2 together"],
+      ["join with sl st in first st", "us", "join with slip stitch in first stitch"],
+      ["(dc 2, ch 2, dc 2) in next ch-sp", "us", "double crochet 2, chain 2, double crochet 2, in next chain space"],
+      ["Volta 4: [2 pb, aum] x6 (24)", "pt", "volta 4: 2 ponto baixo, aumento, 6 vezes, 24"],
+      ["Place the eyes now.", "us", "Place the eyes now."],
+    ] as const) expect(spoken(text, terms)).toBe(said);
+  });
+  it("leaves no abbreviation or bracket in the examples", () => {
+    for (const n of names("examples")) for (const s of workSteps(compile(read(`examples/${n}.skein`)), { terms: "us" }))
+      for (const t of [s.text, ...s.moves.map((m) => m.text)]) expect(spoken(t, "us"), t).not.toMatch(/[[\]()]|,,|\b(ch|sc|hdc|dc|tr|st|inc|dec|blo|flo|sp|Rnds?|x\d+)\b/);
   });
 });
 

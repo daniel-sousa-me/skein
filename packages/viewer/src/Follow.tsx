@@ -1,5 +1,6 @@
-import type { WorkStep } from "@skein/core";
-import { useEffect } from "react";
+import type { Terms, WorkStep } from "@skein/core";
+import { useEffect, useState } from "react";
+import { useSpeech } from "./speech.js";
 
 const KEY = "skein.place.";
 /** The step, and how many of its moves are done. */
@@ -16,10 +17,11 @@ export function writePlace(name: string, place: Place): void {
   try { localStorage.setItem(KEY + name, JSON.stringify(place)); } catch { /* private browsing, or full */ }
 }
 
-interface Props { steps: WorkStep[]; index: number; done: number; lang: string; onGo(index: number, done?: number): void; onStop(): void }
+interface Props { steps: WorkStep[]; index: number; done: number; terms: Terms; onGo(index: number, done?: number): void; onStop(): void }
 
 /** One row at a time, large enough to read from the lap, with a counter to go through it stitch by stitch. */
-export function Follow({ steps, index, done, lang, onGo, onStop }: Props) {
+export function Follow({ steps, index, done, terms, onGo, onStop }: Props) {
+  const lang = terms === "pt" ? "pt" : "en", [aloud, setAloud] = useState(false);
   const step = steps[index], next = steps[index + 1], { moves } = step;
   const move = moves[done], after = moves[done + 1], counts = moves.length > 0;
   const row = (by: number) => { if (steps[index + by]) onGo(index + by); };
@@ -31,8 +33,11 @@ export function Follow({ steps, index, done, lang, onGo, onStop }: Props) {
   };
   const back = () => { if (done > 0) onGo(index, done - 1); else if (index > 0) onGo(index - 1, steps[index - 1].moves.length); };
   useStayAwake();
+  const canSpeak = useSpeech(aloud, step, done, terms);
   useEffect(() => {
     const act: Record<string, () => void> = { ArrowRight: forward, " ": forward, ArrowLeft: back, ArrowDown: () => row(1), ArrowUp: () => row(-1) };
+    // Page turners, worked with a foot, send these.
+    act.PageDown = forward; act.PageUp = back;
     const key = (e: KeyboardEvent) => {
       const at = e.target as HTMLElement;
       if (!act[e.key] || e.ctrlKey || e.metaKey || e.altKey || at.closest?.(".editor, input, select") || (e.key === " " && at.closest?.("button"))) return;
@@ -44,7 +49,7 @@ export function Follow({ steps, index, done, lang, onGo, onStop }: Props) {
   return (
     <section className="follow" aria-label="Row by row">
       <progress value={index + (counts ? done / moves.length : 0)} max={steps.length} aria-label="Progress" />
-      <div className="follow-head"><b lang={lang}>{step.heading}</b><span>Step {index + 1} of {steps.length}</span><button type="button" onClick={onStop}>Stop</button></div>
+      <div className="follow-head"><b lang={lang}>{step.heading}</b><span>Step {index + 1} of {steps.length}</span>{canSpeak && <button type="button" aria-pressed={aloud} title="Say each stitch, with a voice on this device" onClick={() => setAloud(!aloud)}>Read aloud</button>}<button type="button" onClick={onStop}>Stop</button></div>
       <p className={counts ? "follow-row" : "follow-row alone"} lang={lang}>{step.text}</p>
       {counts && (
         <div className="counter" aria-live="polite">

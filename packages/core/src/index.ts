@@ -7,6 +7,7 @@ export { refOf } from "./compile/refs.js";
 export { CONVENTIONS } from "./data/conventions.js";
 export { STITCH_DEFS } from "./data/stitches.js";
 export { EXAMPLES, REFERENCE } from "./embedded.js";
+export { spoken } from "./export/spoken.js";
 export { exportWritten, workSteps, writtenLines, type Move, type Terms, type WorkStep, type WrittenLine } from "./export/written.js";
 export { exportPage } from "./export/page.js";
 export { yarnNeeds, type YarnNeed } from "./export/yarn.js";

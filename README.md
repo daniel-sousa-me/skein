@@ -23,7 +23,7 @@ pnpm skein view examples/bear.skein      # opens on this computer
 pnpm skein view examples/bear.skein --host 0.0.0.0   # also from a phone on the same network
 ```
 
-In the viewer, `Follow` takes you through the pattern while you crochet. It holds the piece as you do, with the current row on top and the finished work below, counts the stitches and repeats of the row, and remembers your place. Space or the right arrow is the next stitch, and the down arrow the next row.
+In the viewer, `Follow` takes you through the pattern while you crochet. It holds the piece as you do, with the current row on top and the finished work below, counts the stitches and repeats of the row, and remembers your place. Space or the right arrow is the next stitch, and the down arrow the next row. A Bluetooth page-turner pedal counts too, and `Read aloud` says each stitch, so your hands and eyes stay on the work. It uses only voices on your device, and is hidden when there are none.
 
 The viewer also runs without a server of its own: `packages/viewer/dist` is a plain web page that works from any folder. Every push to `main` puts it on GitHub Pages, at <https://daniel-sousa-me.github.io/skein/>. Patterns stay in your browser there. `Open` and `Save` move them to and from files, and `Share` puts the pattern in the link itself.
 

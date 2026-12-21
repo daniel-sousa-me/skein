@@ -186,6 +186,22 @@ try {
     assert.equal(await at.innerText(), "10 / 30");
     await phone.getByRole("button", { name: "One back" }).click();
     assert.equal(await at.innerText(), "9 / 30");
+    await phone.keyboard.press("PageDown");
+    assert.equal(await at.innerText(), "10 / 30");
+    // This browser has no voices, so one is put in its place.
+    assert.equal(await phone.getByRole("button", { name: "Read aloud" }).count(), 0);
+    await phone.evaluate(() => {
+      window.said = [];
+      window.SpeechSynthesisUtterance = class { constructor(text) { this.text = text; } };
+      speechSynthesis.getVoices = () => [{ lang: "en-US", localService: true }, { lang: "pt-PT", localService: true }];
+      speechSynthesis.speak = (u) => window.said.push(u.text);
+      speechSynthesis.dispatchEvent(new Event("voiceschanged"));
+    });
+    await phone.getByRole("button", { name: "Read aloud" }).click();
+    await phone.keyboard.press("PageDown");
+    await phone.waitForFunction(() => window.said.length === 2);
+    assert.deepEqual(await phone.evaluate(() => window.said), ["10", "11"]);
+    await phone.keyboard.press("PageUp");
     // The written pattern jumps to a row.
     await tab(phone, "Written");
     await phone.locator(".written-body button", { hasText: /^(Rnd|Volta) 3:/ }).first().click();
