@@ -7,7 +7,7 @@ Skein is an interface for patterns that exist. People and assistants write the p
 ## Next
 
 1. **Expressing more existing patterns**: stitches out of order for cables, colour charts. The language section has the list.
-2. **Help for whoever writes the file**: a photo of the original beside the model in the viewer.
+2. **Help for whoever writes the file**: drawing one part or row in the viewer too, as `render --of` does.
 3. **The work view**: hands-free counting by voice or volume keys, a note at a row, and time spent.
 4. Variables and sizes: `let`, arithmetic in counts, and one file for several sizes. The words are reserved.
 

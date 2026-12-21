@@ -240,7 +240,7 @@ try {
   });
   await step("wide: a file with errors shows what comes before them", async () => {
     const before = await readout(sharing);
-    await sharing.locator("input[type=file]").setInputFiles({ name: "broken.skein", mimeType: "text/plain", buffer: Buffer.from(bear.replace("R12: [sc 3, dec]", "R12: [sc 4, dec]")) });
+    await sharing.locator(".files input[type=file]").setInputFiles({ name: "broken.skein", mimeType: "text/plain", buffer: Buffer.from(bear.replace("R12: [sc 3, dec]", "R12: [sc 4, dec]")) });
     await sharing.locator(".chip.error", { hasText: "Not shown: head from R12." }).waitFor();
     await changed(sharing, before);
     await snap(sharing, "wide-partial");
@@ -249,6 +249,28 @@ try {
     const refused = await sharing.evaluate(() => new Promise((done) => { const w = new WebSocket(`ws://${location.host}/sync?key=wrong`); w.onopen = () => done(false); w.onerror = () => done(true); }));
     assert.equal(refused, true);
     problems.splice(0, problems.length, ...problems.filter((p) => !p.includes("/sync?key=wrong")));
+  });
+  await step("wide: a photo of the original stays with its pattern", async () => {
+    const picture = await sharing.locator(".model canvas").screenshot();
+    await sharing.locator(".tools input[type=file]").setInputFiles({ name: "original.png", mimeType: "image/png", buffer: picture });
+    await sharing.getByAltText("The original").waitFor();
+    // The whole model moves over, so that nothing of it is behind the photo.
+    await sharing.waitForFunction(() => {
+      const canvas = document.querySelector(".model canvas").getBoundingClientRect(), photo = document.querySelector(".photo").getBoundingClientRect();
+      const across = Array.from({ length: 200 }, (_, id) => window.skeinScreen(id).x);
+      return canvas.right <= photo.left && Math.min(...across) > canvas.left && Math.max(...across) < canvas.right;
+    }, undefined, { timeout: 5000 });
+    await sharing.waitForTimeout(200);
+    await snap(sharing, "wide-photo");
+    await sharing.getByLabel("Open an example").selectOption("cup");
+    await sharing.getByAltText("The original").waitFor({ state: "detached" });
+    await sharing.getByLabel("Open an example").selectOption("bear");
+    await sharing.reload();
+    await sharing.getByRole("button", { name: "Make the photo larger" }).click();
+    await sharing.getByRole("button", { name: "Remove photo" }).click();
+    await sharing.getByAltText("The original").waitFor({ state: "detached" });
+    await sharing.locator(".tools input[type=file]").setInputFiles({ name: "x.png", mimeType: "image/png", buffer: Buffer.from("not a picture") });
+    await sharing.getByText("not a picture this browser can show").waitFor();
   });
   await sharing.context().close();
   await step("a plain web server can host it in a subfolder, as GitHub Pages does", async () => {

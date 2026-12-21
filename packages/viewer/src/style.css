@@ -63,6 +63,11 @@ nav { display: none; }
 .tools { position: absolute; top: 12px; left: 12px; display: flex; gap: 8px; flex-wrap: wrap; }
 .scale { position: absolute; top: 58px; left: 12px; display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-2); }
 .scale i { width: 90px; height: 8px; border-radius: 4px; background: linear-gradient(90deg, #d8d3c8, #d01f1f); }
+.photo { position: absolute; top: 58px; right: 12px; width: min(34%, 240px); margin: 0; display: grid; justify-items: end; gap: 6px; }
+.photo[data-large] { width: min(70%, 640px); z-index: 1; }
+.photo-size { padding: 0; border-radius: 9px; overflow: hidden; min-height: 0; width: 100%; } .photo img { display: block; width: 100%; max-height: 60vh; object-fit: contain; }
+@media (min-width: 1000px) { .model:has(.photo) > :first-child { width: calc(100% - min(34%, 240px) - 12px) !important; } }
+.photo:not([data-large]) .photo-remove { display: none; }
 .foot { position: absolute; inset: auto 12px 12px; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; pointer-events: none; }
 .foot > * { pointer-events: auto; }
 .chip { background: var(--paper); border: 1px solid var(--line); border-radius: 9px; padding: 7px 8px 7px 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 0; text-align: left; white-space: normal; max-width: 100%; }
@@ -117,7 +122,8 @@ button.link { background: none; border: 0; padding: 0; min-height: 0; color: var
   .app[data-tab="pattern"] .pattern, .app[data-tab="model"] .model, .app[data-tab="written"] .written-pane { visibility: visible; }
   .app[data-tab]:not([data-tab="written"]) .written-pane { visibility: hidden; }
   .editor .cm-scroller { font-size: 16px; }             /* smaller text makes phones zoom in on focus */
-  .tools button, .chip button, .written-bar button { min-height: 42px; }
+  .tools button, .tools .button, .photo-remove, .chip button, .written-bar button { min-height: 42px; }
+  .photo { top: 112px; } .app[data-following] .photo { top: 64px; }
   .toast { bottom: auto; top: 62px; }
   .narrow-only { display: inline-flex; }
   nav { display: grid; grid-template-columns: repeat(3, 1fr); background: var(--paper); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }

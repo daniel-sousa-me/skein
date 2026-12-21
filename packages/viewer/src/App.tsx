@@ -4,6 +4,7 @@ import { Follow, readPlace, writePlace, type Place } from "./Follow.js";
 import { Editor, type EditorHandle } from "./Editor.js";
 import { Engine } from "./engine.js";
 import { writeDraft, type Start } from "./initial.js";
+import { Photo, usePhoto } from "./Photo.js";
 import type { Frame } from "./protocol.js";
 import { Scene, type Pull, type Tool } from "./Scene.js";
 import { shareUrl } from "./share.js";
@@ -84,6 +85,7 @@ export function App({ source: initial, syncKey, notice: firstNotice }: Start) {
   const steps = useMemo(() => (following && shown ? workSteps(shown, { terms }) : []), [following, shown, terms]);
   const at = Math.max(0, steps.findIndex((s) => s.id === place?.step)), step = steps[at];
   const name = shown?.pattern?.name;
+  const photo = usePhoto(name, setNotice);
   const done = Math.min(place?.done ?? 0, step?.moves.length ?? 0);
   const go = useCallback((i: number, moves = 0) => { const p = { step: steps[i].id, done: moves }; setPlace(p); if (name !== undefined) writePlace(name, p); }, [steps, name]);
   const follow = () => {
@@ -187,7 +189,9 @@ export function App({ source: initial, syncKey, notice: firstNotice }: Start) {
           {!step && <button type="button" aria-pressed={strain} onClick={() => setStrain(!strain)}>Strain</button>}
           <button type="button" onClick={() => setFit(fit + 1)}>Fit</button>
           {!step && shown && <button type="button" title="Go through the pattern row by row" onClick={follow}>Follow</button>}
+          {shown && !photo.url && <label className="button" title="Show a photo of the original beside the model. It stays in this browser.">Photo<input type="file" accept="image/*" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void photo.choose(f); }} /></label>}
         </div>
+        {photo.url && <Photo url={photo.url} onRemove={photo.remove} />}
         {strain && <div className="scale"><span>0%</span><i /><span>15% stretch</span></div>}
         {step ? <Follow steps={steps} index={at} done={done} lang={terms === "pt" ? "pt" : "en"} onGo={go} onStop={() => setFollowing(false)} /> : <div className="foot">
           {errors > 0 && shown && (

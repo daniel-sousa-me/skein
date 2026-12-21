@@ -27,6 +27,8 @@ In the viewer, `Follow` takes you through the pattern while you crochet. It hold
 
 The viewer also runs without a server of its own: `packages/viewer/dist` is a plain web page that works from any folder. Every push to `main` puts it on GitHub Pages, at <https://daniel-sousa-me.github.io/skein/>. Patterns stay in your browser there. `Open` and `Save` move them to and from files, and `Share` puts the pattern in the link itself.
 
+`Photo` shows a picture of the original beside the model, to compare the two. It stays in your browser.
+
 `view` prints an address with a random key. Anyone with that address can edit the file, so share it with care.
 
 | Command | Does |
