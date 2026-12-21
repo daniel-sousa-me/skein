@@ -286,6 +286,13 @@ export function buildModel(pattern: Pattern): Model {
       const upColumn = anchors.some((x) => x.stitch === a) || (isJoin(a) && anchors.some((x) => x.stitch === stitches[a].anchors[0].stitch));
       sideways[i] = upColumn ? 0 : 1;
       rest[i] = upColumn ? Math.max(rise, width[a] / 4) : Math.sqrt(w * w + rise * rise);
+      // After a join, slip stitches may carry the yarn over a few stitches to where the round starts.
+      const from = isJoin(a) ? stitches[a].anchors[0].stitch : -1, to = anchors[0]?.stitch;
+      if (from >= 0 && to !== undefined && strandOf[from] === strandOf[to] && position[to] > position[from] && position[to] < position[a]) {
+        let travel = 0;
+        for (let k = position[from]; k < position[to]; k++) travel += width[y[k]];
+        rest[i] = Math.max(rest[i], Math.sqrt(travel * travel + rise * rise));
+      }
     }
     // Yarn that is joined to a finished piece climbs from the first stitch it goes into.
     const foot = floors.get(strands.indexOf(strand))?.[0].stitch, start = y.findIndex((id) => !isTurningChain(id));

@@ -482,6 +482,7 @@ describe("a round that starts in a space", () => {
     expect(step.moves[0].stitches).toHaveLength(8);
     const { measurements, diagnostics } = simulate(p);
     expect(diagnostics).toEqual([]);
+    expect(measurements.strainMax).toBeLessThan(0.1);
     expect(Math.abs(measurements.boundsCm.x / measurements.boundsCm.z - 1)).toBeLessThan(0.15);
   });
   it("takes chains that do not count as well", () => {
