@@ -15,7 +15,7 @@ export type PhraseKey =
   | "round" | "rounds" | "row" | "rows" | "roundWord" | "rowWord"
   | "stitch" | "inc" | "incName" | "dec" | "decName" | "tog" | "togMany" | "togName"
   | "inMagicRing" | "inNext" | "inSpace" | "inRing" | "inStitch" | "inLabel"
-  | "frontPost" | "backPost" | "frontPostName" | "backPostName" | "backLoop" | "frontLoop" | "repeat" | "aroundRound" | "aroundRow"
+  | "bobble" | "bobbleName" | "popcorn" | "popcornName" | "puff" | "puffName" | "frontPost" | "backPost" | "frontPostName" | "backPostName" | "backLoop" | "frontLoop" | "repeat" | "aroundRound" | "aroundRow"
   | "skip" | "leave" | "join" | "color" | "startColor" | "turn" | "countsAs" | "close" | "fastenOff"
   | "stuffLight" | "stuffMedium" | "stuffFirm" | "sew" | "sewFlat"
   | "placeRow" | "placeStitch" | "placeRange" | "placeLabel"
@@ -30,6 +30,8 @@ const english = {
   stitch: "{st} {n}", inc: "inc", dec: "dec", tog: "{st}{n}tog", togMany: "{tog} {n}",
   inMagicRing: "{items} in magic ring", inNext: "{items} in next st", inSpace: "{items} in next ch-sp", inRing: "{items} in ring",
   inStitch: "{items} in st {i} of {row}", inLabel: "{items} in marked st \"{label}\"",
+  bobble: "{n}-{st} bobble", bobbleName: "{n} {st} into one stitch, closed together as one", popcorn: "{n}-{st} popcorn", popcornName: "{n} {st} into one stitch, then take out the hook and pull the last loop through the first of them",
+  puff: "{n}-{st} puff", puffName: "{n} half-made {st} with long loops into one stitch, closed together as one",
   frontPost: "fp{st}", backPost: "bp{st}", frontPostName: "{name} around the post, from the front", backPostName: "{name} around the post, from the back",
   backLoop: "{item} blo", frontLoop: "{item} flo", repeat: "{items} x{n}", aroundRound: "{items} around", aroundRow: "{items} across",
   leave: "leave remaining sts unworked", color: "change to {yarn}", startColor: "with {yarn}", turn: "turn", countsAs: "{chains} (counts as {st})",
@@ -78,6 +80,8 @@ export const CONVENTIONS: Record<string, Convention> = {
       tog: "{n} {st} juntos", togMany: "{n} vezes {tog}", togName: "{n} {st} fechados juntos",
       inMagicRing: "{items} no anel mágico", inNext: "{items} no próximo pt", inSpace: "{items} no próximo esp de corr", inRing: "{items} no anel",
       inStitch: "{items} no pt {i} da {row}", inLabel: "{items} no pt marcado \"{label}\"",
+      bobble: "bolha de {n} {st}", bobbleName: "{n} {st} no mesmo ponto, fechados juntos", popcorn: "pipoca de {n} {st}", popcornName: "{n} {st} no mesmo ponto; tirar a agulha e puxar a última laçada pelo primeiro",
+      puff: "puff de {n} {st}", puffName: "{n} {st} por acabar, com laçadas compridas, no mesmo ponto, fechados juntos",
       frontPost: "{st} em relevo à frente", backPost: "{st} em relevo atrás", frontPostName: "{name} à volta do ponto de baixo, pela frente", backPostName: "{name} à volta do ponto de baixo, por trás",
       backLoop: "{item} na alça de trás", frontLoop: "{item} na alça da frente", repeat: "{items} x{n}", aroundRound: "{items} até ao fim da volta", aroundRow: "{items} até ao fim da carreira",
       skip: "saltar {n}", leave: "deixar os restantes pts por trabalhar", join: "unir com {st} no primeiro pt", color: "mudar para {yarn}", startColor: "com {yarn}",

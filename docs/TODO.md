@@ -6,7 +6,7 @@ Skein is an interface for patterns that exist. People and assistants write the p
 
 ## Next
 
-1. **Expressing more existing patterns**: starting in the last chain space, bobbles, a round along one edge of a band. The language section has the list.
+1. **Expressing more existing patterns**: starting in the last chain space, a round along one edge of a band. The language section has the list.
 2. **Help for whoever writes the file**: a mistake in one part should not hide the model of the others, and a picture of one row or part to compare with the original.
 3. **The work view**: hands-free counting by voice or volume keys, a note at a row, and time spent.
 4. Variables and sizes: `let`, arithmetic in counts, and one file for several sizes. The words are reserved.
@@ -14,7 +14,6 @@ Skein is an interface for patterns that exist. People and assistants write the p
 ## Language
 
 - Cables, which cross stitches over each other: working into stitches out of order.
-- Bobbles and popcorns, which stand out of the fabric. Clusters are the flat half of this.
 - `on` for a round along one edge of a band whose ends are sewn together, as in a ribbed brim, and for parts made `x2`.
 - Colour charts for pictures in rows of sc.
 - Starting a round in the last chain space of the one before, as granny squares do.

@@ -32,6 +32,17 @@ export function plumpStrands(pattern: Pattern, x: ArrayLike<number>): Strand[] {
       };
       const d = sub(beside(next), beside(y[p - 1])), l = length(d);
       const side = scale(d, l > 1e-6 ? w / l : 0);
+      if (s.legs && s.pops !== undefined) {
+        // A ball of legs, on one side of the fabric or through it.
+        const foot = at(s.anchors[0].stitch), rise = sub(here, foot), n = cross(rise, side), ln = length(n), normal = scale(n, ln > 1e-6 ? w / ln : 0);
+        for (let k = 0; k < s.legs; k++) {
+          const t = s.legs === 1 ? 0 : (2 * k) / (s.legs - 1) - 1, swell = s.pops * (0.75 - 0.35 * t * t) + (s.pops === 0 ? (k % 2 ? 0.35 : -0.35) : 0);
+          const belly = add(scale(side, 0.55 * t), scale(normal, swell));
+          const low = add(add(foot, scale(rise, 0.25)), belly), high = add(add(foot, scale(rise, 0.75)), belly);
+          for (const [from, to] of [[foot, low], [low, high], [high, here]] as const) out.push({ stitch: id, from, to, r: 0.27 * w, under: false });
+        }
+        return;
+      }
       if (s.legs) {
         // The legs of a cluster leave one place and meet again at the top, and are fullest between.
         const foot = at(s.anchors[0].stitch), middle = scale(add(foot, here), 0.5);

@@ -98,6 +98,13 @@ export function buildModel(pattern: Pattern): Model {
       if (list) list.push(s.id); else shared.set(sideOf(a), [s.id]);
     }
   }
+  // The legs of a stitch that stands out bend until it is no taller than the row it is in.
+  for (const part of pattern.parts) for (const row of part.rows) {
+    if (!row.stitches.some((id) => stitches[id].pops !== undefined)) continue;
+    let tallest = 0;
+    for (const id of row.stitches) if (stitches[id].counted && stitches[id].pops === undefined) tallest = Math.max(tallest, height[id]);
+    for (const id of row.stitches) if (stitches[id].pops !== undefined && tallest > 0) height[id] = Math.min(height[id], tallest);
+  }
   const back = Uint8Array.from(stitches, (s) => (foldsBack(pattern, s.id) ? 1 : 0));
   const isRing = (id: number) => stitches[id].kind === "ring";
 

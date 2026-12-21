@@ -323,8 +323,16 @@ export class PartWalker {
     for (let i = 0; i < n; i++) {
       const bases = this.take(s.over, it.span, row).map((b) => ({ stitch: b.id, site: b.site ?? site ?? "top" }));
       if (s.site) for (const b of bases) this.hasPost(b, it);
-      for (let k = 0; k < s.make; k++) this.emit(s.kind, bases.map((a) => ({ ...a })), it.span, { label: it.label, labelSpan: it.labelSpan });
+      for (let k = 0; k < s.make; k++) this.emit(s.kind, bases.map((a) => ({ ...a })), it.span, { label: it.label, labelSpan: it.labelSpan, legs: s.legs, pops: this.popsOf(s.pop) });
     }
+  }
+
+  /**
+   * Which way a stitch stands out. Bobbles are made on the wrong side of a piece in rows and pushed
+   * out in rounds, popcorns are folded toward the maker, and puffs are thick on both sides.
+   */
+  private popsOf(pop: string | undefined): 1 | -1 | 0 | undefined {
+    return pop === undefined ? undefined : pop === "puff" ? 0 : pop === "bobble" && !this.rounds ? -1 : 1;
   }
 
   /** A chain has no post to work around. */
@@ -364,7 +372,7 @@ export class PartWalker {
     }
   }
 
-  private flatten(items: Item[]): { kind: string; name: string; site?: string; legs?: number; loop?: string; label?: string; labelSpan?: Span; span: Span }[] {
+  private flatten(items: Item[]): { kind: string; name: string; site?: string; legs?: number; pops?: 1 | -1 | 0; loop?: string; label?: string; labelSpan?: Span; span: Span }[] {
     const out: ReturnType<PartWalker["flatten"]> = [];
     for (const it of items) {
       if (it.type === "repeat") {
@@ -374,7 +382,7 @@ export class PartWalker {
         if (!s || (it.target && items.length > 1)) fail("E_SYNTAX", it.span, `\`${it.name}${it.target ? " in" : ""}\` cannot be used inside a group.`, { hint: "A group holds plain stitches and chains, for example `(sc, ch 2, sc) in sp`." });
         const n = (it.n ?? 1) * s!.make;
         if (it.label !== undefined && n > 1) fail("E_SYNTAX", it.labelSpan!, `The label @${it.label} would name ${n} stitches at once.`, { hint: "Label a single stitch, for example `(sc 2, sc @tip) in next`." });
-        for (let i = 0; i < n; i++) out.push({ kind: s!.kind, name: it.name, site: s!.site, legs: s!.over > 1 ? s!.over : undefined, loop: it.loop, label: it.label, labelSpan: it.labelSpan, span: it.span });
+        for (let i = 0; i < n; i++) out.push({ kind: s!.kind, name: it.name, site: s!.site, legs: s!.legs ?? (s!.over > 1 ? s!.over : undefined), pops: this.popsOf(s!.pop), loop: it.loop, label: it.label, labelSpan: it.labelSpan, span: it.span });
         if (out.length > MAX_STITCHES) tooLarge(it.span);
       }
     }
@@ -458,11 +466,12 @@ export class PartWalker {
 
   private top(slot: Slot): Anchor { return { stitch: slot.id, site: slot.site ?? "top" }; }
 
-  private emit(kind: string, anchors: Anchor[], span: Span, opts: { counted?: boolean; legs?: number; label?: string; labelSpan?: Span } = {}): number {
+  private emit(kind: string, anchors: Anchor[], span: Span, opts: { counted?: boolean; legs?: number; pops?: 1 | -1 | 0; label?: string; labelSpan?: Span } = {}): number {
     const counted = opts.counted ?? true;
     const id = this.push(kind, anchors, span, counted, counted ? ++this.counted : 0);
     this.current.push(id);
     if (opts.legs) this.b.stitches[id].legs = opts.legs;
+    if (opts.pops !== undefined) this.b.stitches[id].pops = opts.pops;
     if (opts.label !== undefined) {
       if (Object.hasOwn(this.part.labels, opts.label))
         fail("E_DUPLICATE", opts.labelSpan ?? span, `The label @${opts.label} is already used in part "${this.part.id}".`, { hint: "Labels are unique within a part, and cannot sit inside a repeat or a row range." });

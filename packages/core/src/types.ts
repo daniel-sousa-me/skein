@@ -78,6 +78,8 @@ export interface Stitch {
   counted: boolean;
   /** Unfinished stitches worked into the same place and closed together, as in a cluster. */
   legs?: number;
+  /** Its legs stand out of the fabric: 1 toward whoever makes it, -1 away from them, 0 to both sides. */
+  pops?: 1 | -1 | 0;
   span: { line: number; col: number; endCol: number };
   ext?: Record<string, unknown>;
 }

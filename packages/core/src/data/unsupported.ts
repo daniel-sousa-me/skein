@@ -3,7 +3,6 @@ export const UNSUPPORTED: Record<string, string> = {
   esc: "extended stitches", exsc: "extended stitches", ehdc: "extended stitches", edc: "extended stitches",
   trtr: "stitches taller than dtr",
   rsc: "reverse single crochet (crab stitch)", crab: "reverse single crochet (crab stitch)",
-  bobble: "bobbles", bo: "bobbles", popcorn: "popcorns", pc: "popcorns", puff: "puff stitches",
   loop: "loop stitches", spike: "spike stitches", bullion: "bullion stitches",
   vst: "V-stitch shorthand", shell: "shell shorthand", invdec: "the invisible decrease as its own stitch",
   fsc: "foundation stitches", fhdc: "foundation stitches", fdc: "foundation stitches",
@@ -30,6 +29,7 @@ export const HABITS: Record<string, string> = {
   ml: "A magic ring with 6 sc is written `mr 6`.",
   repeat: "Repeats are written `[sc, inc] x6`.",
   cluster: "A cluster in one stitch is written `dc3tog in next`.", cl: "A cluster in one stitch is written `dc3tog in next`.",
+  bo: "A bobble is written `bobble`, or `dc4bobble` for another number of legs.", pc: "A popcorn is written `popcorn`, or `dc4popcorn` for another number of legs.",
   picot: "A picot is written `ch 3, slst in ch 3`.",
   sk: "Skipping is written `skip 1`.",
 };

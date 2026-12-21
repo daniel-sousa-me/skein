@@ -69,7 +69,7 @@ One statement per line. Indentation does not matter. Terms are always US.
 | `dtr` | double treble crochet | trtr | pat | 4 |
 
 - `sc 5` works one sc into each of the next 5 stitches. `ch 5` makes 5 chains. `inc` is `(sc 2) in next`. `dec` is `sc2tog`. For other stitches write `(hdc 2) in next` and `hdc2tog`.
-- `sc3tog` works one stitch over the next 3. `dc3tog in next` is a cluster: 3 legs in one place, closed as one stitch. `fpdc` and `bpdc` go around the post of the next stitch, from the front or the back, and so do `fpsc`, `bptr`, `fpdc2tog` and the like.
+- `sc3tog` works one stitch over the next 3. `dc3tog in next` is a cluster: 3 legs in one place, closed as one stitch. `bobble` and `popcorn` are 5 dc in the next stitch that stand out as a ball, and `puff` is 3 hdc: write `dc4bobble` or `hdc4puff` for other legs. In rows a bobble stands out at the back, and a popcorn at the front. `fpdc` and `bpdc` go around the post of the next stitch, from the front or the back, and so do `fpsc`, `bptr`, `fpdc2tog` and the like.
 - `(dc 2, ch 2, dc 2) in sp` works the whole group into the next chain space. `ch 3, slst in ch 3` works back into the 3rd chain from the hook, which makes a picot.
 - `mr 6` is a magic ring with 6 sc. It comes first in a rounds part. For other stitches start with `R0: ch 4, join`, then `R1: tch 2, hdc 10 in ring, join`.
 - `color green` changes to another declared yarn from there on. Every part starts in the first yarn, so begin a part in another colour with `R1: color green, mr 6 (6)`.

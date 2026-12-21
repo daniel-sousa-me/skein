@@ -269,7 +269,11 @@ class Writer {
       text = it.n === undefined ? short : this.many(short, it.n);
     } else {
       const s = resolveStitch(it.name)!;
-      if (s.over > 1) {
+      if (s.pop) {
+        const values = { st: this.term(s.kind), n: s.legs! }, short = this.say(s.pop as PhraseKey, values);
+        this.note(short, this.say(`${s.pop}Name` as PhraseKey, values), true);
+        text = it.n === undefined ? short : this.say("togMany", { tog: short, n: it.n });
+      } else if (s.over > 1) {
         const st = this.termAt(s.kind, s.site);
         const tog = this.say("tog", { st, n: s.over });
         this.note(tog, this.say("togName", { st, n: s.over }), true);

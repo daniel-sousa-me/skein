@@ -401,6 +401,25 @@ describe("post stitches", () => {
   });
 });
 
+describe("bobbles", () => {
+  it("are one stitch that stands out, on the side its kind goes to", () => {
+    const of = (mode: string, start: string, row: string) => compile(`${HEAD}part p (${mode}):\n${start}\n${row}\n`);
+    const r = of("rows", "R0: ch 9", "R1: skip 1, [bobble, sc] x2, dc4popcorn, hdc4puff, (popcorn, ch 1, sc) in next, sc"), made = r.pattern!.stitches.filter((s) => s.row === 1 && s.legs);
+    expect(r.diagnostics).toEqual([]);
+    expect(made.map((s) => [s.kind, s.legs, s.pops])).toEqual([["dc", 5, -1], ["dc", 5, -1], ["dc", 4, 1], ["hdc", 4, 0], ["dc", 5, 1]]);
+    expect(of("rounds spiral", "R1: mr 6", "R2: bobble 6").pattern!.stitches.at(-1)!.pops).toBe(1);
+    const us = exportWritten(r, { terms: "us" });
+    expect(us).toContain("[5-dc bobble, sc] x2, 4-dc popcorn, 4-hdc puff, (5-dc popcorn, ch 1, sc) in next st, sc");
+    expect(us).toContain("- 5-dc bobble: 5 dc into one stitch, closed together as one");
+    expect(of("rows", "R0: ch 9", "R1: skip 1, bo 8").diagnostics[0].hint).toContain("`bobble`");
+  });
+  it("leave the row they are in as tall as it is", () => {
+    const size = (row: string) => { const p = compile(`${HEAD}part p (rows):\nR0: ch 13\nR1-R9: ${row}\n`.replace("R1-R9", "R1: skip 1, sc 12\nR2-R9")).pattern!; return simulate(p).measurements; };
+    const plain = size("tch 1, sc 12"), dotted = size("tch 1, [sc 2, bobble] x4");
+    for (const k of ["x", "y"] as const) expect(Math.abs(dotted.boundsCm[k] / plain.boundsCm[k] - 1)).toBeLessThan(0.05);
+  });
+});
+
 describe("clusters", () => {
   it("are one stitch with several legs in one place", () => {
     const r = compile(`${HEAD}part p (rounds spiral):\nR1: mr 6\nR2: [dc3tog in next, ch 1] x5, (dc2tog, ch 2, dc2tog) in next\n`), p = r.pattern!;

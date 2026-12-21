@@ -20,6 +20,11 @@ export const SUGAR: Record<string, { kind: string; make: number; over: number }>
   dec: { kind: "sc", make: 1, over: 2 },
 };
 
+/** Stitches with several legs in one place that stand out of the fabric. Another kind or number of legs is written `dc4bobble`. */
+export const POPS: Record<string, { kind: string; legs: number }> = {
+  bobble: { kind: "dc", legs: 5 }, popcorn: { kind: "dc", legs: 5 }, puff: { kind: "hdc", legs: 3 },
+};
+
 /** Words that go before a stitch and choose where in its base it is worked. */
 export const LOOPS: Record<string, string> = { blo: "back-loop", flo: "front-loop" };
 
