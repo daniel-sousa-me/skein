@@ -103,7 +103,7 @@ Cues go in one `shape:` block at the end. They only affect the 3D model and the 
 | `pin a.R1[1] at 3cm 4.5cm 0cm` | Pull a stitch toward x, y, z. May end with `strength 0.5`. |
 | `stiff brim 2.5` | Bend less (above 1) or more (below 1). |
 
-In the model the first part starts at the origin and grows downward, +Y is up, and its first stitch lies toward +X. Seen from above, rounds run counter-clockwise, from +X toward -Z, so stitch 4 of 12 lies toward -Z. `skein inspect file part.R2[4]` prints where a stitch ended up, which is the best start for a `pin`. Every part except one should be sewn to something. Sewing a round to a round of the same size makes a smooth joint.
+In the model the first part starts at the origin and grows downward, +Y is up, and its first stitch lies toward +X. Seen from above, rounds run counter-clockwise, from +X toward -Z, so stitch 4 of 12 lies toward -Z. `skein inspect file part.R2[4]` prints where a stitch ended up, which is the best start for a `pin`. Every part except one should be sewn to something. Sewing a round to a round of the same size makes a smooth joint. A piece that nearly fits a flat plane, such as a granny square, lies flat as if on a table, unless a cue acts on it.
 
 ## Diagnostics
 

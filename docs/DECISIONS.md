@@ -23,6 +23,7 @@ Where iteration 1 departs from its spec or had to fill a gap, and why.
 - **Chain corners.** Loops of chains get a soft outward spacing from the stitches beside them. Without it the corners of a granny square folded over.
 - **Ring and cinch sizes.** A magic ring closes almost fully. A cinch closes to the natural size of its round or one stitch width, whichever is smaller. A quarter stitch width for both, as in the spec, strained the yarn.
 - **Flat first.** Pieces that only spread outward settle in their plane for 100 steps before they may bend.
+- **A table.** After that, a piece stays in its plane if it fits there with at most 15% stretch and 5% bunching. The solver has no gravity, and without this a real solid square folded into a saddle, although its designer and photos show it flat. Bowls and ruffles do not fit and bend as before. A piece that is stuffed, sewn, tied or pinned is not on the table, and pulling on a stitch in the viewer lifts only the fabric around it.
 - **Stuffing** is divided by the part's radius, so `firm` means the same tightness at every size.
 - **Cues have limited strength.** An impossible tie or pin strains the yarn and is reported, but cannot tear the model apart.
 - **The model frame** is held by turning the model back after every step, which answers the open question about rotation drift.
@@ -37,8 +38,27 @@ Where iteration 1 departs from its spec or had to fill a gap, and why.
 - The MCP `path` argument only reads `.skein` files.
 - Diagnostics appear below their line in the editor and not on hover, so that phones show them.
 
+## Checked against published patterns
+
+Three free patterns with photos were encoded from their published stitches. Their text and photos are not in this repository. None states a gauge, so shapes and proportions can be compared, but absolute sizes only roughly.
+
+| Pattern | Published | Simulated |
+| --- | --- | --- |
+| [Beach ball](https://www.planetjune.com/beachball/), June Gilbank | Round, about 7 cm | 6.4 cm wide, 6.0 cm high at the default gauge |
+| [Solid granny square](https://jototheworld.com/solid-granny-square-crochet-pattern), Jo to the World | Flat. Sides after rounds 2 to 5, as a share of the last: 0.46, 0.63, 0.83, 1 in light yarn and 0.43, 0.61, 0.79, 1 in medium | Flat: 0.46, 0.64, 0.82, 1 |
+| [Konqui](https://kde.org/fundraisers/yearend2025/thanks_paypal/konqipattern.pdf), Alicia F. Sela, CC BY-SA 3.0 | Pear-shaped head, two legs, tail, arms | The same shapes, once the parts were sewn on by eye from the photo |
+
+What the language could not say:
+
+- **Legs joined into a body.** Konqui's body is worked straight into both legs. A round cannot be worked into another part, so the body starts from its own chain and the legs are sewn on.
+- **Starting in the last chain space** of the round before, as the square does. The rounds start one corner later, with the same stitches.
+
+What the simulator gets wrong:
+
+- **Picots.** Konqui's spine is a row of `ch 3, hdc` loops worked back into their own first chain. It can be written with labels, but it strains the yarn by 71% and does not settle. The spine is left out of the comparison.
+
 ## Not verified yet
 
 - No pattern has been crocheted and measured. Stitch heights are estimates.
 - The Portuguese terms have not been reviewed by a native speaker.
-- The simulated ball is flatter than a real one is likely to be: about 0.77 as high as wide.
+- The small example ball simulates about 0.77 as high as wide, probably too flat. The larger beach ball comes out at 0.94.

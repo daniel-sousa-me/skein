@@ -87,11 +87,11 @@ export function place(pattern: Pattern, model: Model): Placement {
         return Math.min(i - a + 1, b - i + 1) * 0.8 * model.width[counted[i]];
       };
       const previousY = y;
-      if (radius < 0) radius = stitches[counted[0]].anchors.length ? model.width[counted[0]] * TUNING.magicRing : r;
+      if (radius < 0) reach = radius = stitches[counted[0]].anchors.length ? model.width[counted[0]] * TUNING.magicRing : r;
       const dr = r - radius;
       // A square needs about 1.3 times the yarn of a circle to lie flat. Far more than that is a ruffle.
       reach += height;
-      if (dr < 0.9 * height || circumference > 1.6 * TAU * reach) spreads = false;
+      if (height > 0 && (dr < 0.9 * height || circumference > 1.6 * TAU * reach)) spreads = false;
       y -= Math.sqrt(Math.max(height * height - dr * dr, height * height * 0.0004));
       radius = r;
       // Even spacing, turned so that stitches sit above their bases on average.

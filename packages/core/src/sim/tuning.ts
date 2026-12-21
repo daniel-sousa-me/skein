@@ -7,6 +7,12 @@ export const TUNING = {
   maxSteps: 1500,
   /** Steps for which a flat piece settles within its own plane before it may bend. */
   flatSteps: 100,
+  /** Yarn that may bunch up in a piece that still lies flat, as a share of its length. */
+  flatBunch: 0.05,
+  /** Steps in which a piece that was pulled off the table comes to rest on it again. */
+  settleBack: 20,
+  /** How far around a pulled stitch the fabric leaves the table, as a multiple of its height. */
+  lift: 1.5,
   /** The solve has settled when no stitch moves further than this in one step, in mm. */
   settledMm: 0.01,
   /** Velocity kept from one substep to the next. */

@@ -52,6 +52,39 @@ describe("shape tests of the spec", () => {
     within(b.x, b.z, 5);
     expect(b.y).toBeLessThan(0.5);
   });
+  it("a square lies flat after every round, in the proportions of a real one", () => {
+    // Published sides after rounds 2 to 5 of a solid square with 12, 12 and 20 more stitches: 2.75, 3.75, 5 and 6 inches.
+    const corner = "(dc 2, ch 2, dc 2) in sp", wide = "(dc 3, ch 2, dc 3) in sp";
+    const rounds = [
+      "R0: ch 4, join (4)", "R1: tch 2, [dc 3 in ring, ch 2] x4, join (20)",
+      `R2: tch 2, [skip 1, dc 2, ${corner}] x4, join (32)`,
+      `R3: tch 2, dc 4, [${corner}, skip 1, dc 5] x3, ${corner}, skip 1, dc 1, join (44)`,
+      `R4: tch 2, dc 6, [${corner}, skip 1, dc 8] x3, ${corner}, skip 1, dc 2, join (56)`,
+      `R5: tch 2, dc 8, [${wide}, skip 1, dc 11] x3, ${wide}, skip 1, dc 3, join (76)`,
+    ];
+    const side = [2, 3, 4, 5].map((n) => {
+      const p = compile(`${HEAD}part q (rounds joined):\n${rounds.slice(0, n + 1).join("\n")}\n`).pattern!;
+      const s = simulate(p);
+      expect(s.converged).toBe(true);
+      expect(s.diagnostics).toEqual([]);
+      expect(s.measurements.boundsCm.y).toBeLessThan(0.2);
+      const again = new Simulation(p, s.positions);
+      for (let i = 0; i < 20; i++) again.step();
+      expect(Math.max(...again.positions.map((v, i) => Math.abs(v - s.positions[i])))).toBeLessThan(1);
+      let least = Infinity;
+      for (let d = 0; d < 90; d++) {
+        const c = Math.cos((d * Math.PI) / 180), k = Math.sin((d * Math.PI) / 180);
+        const u = p.stitches.map((t) => c * s.positions[3 * t.id] + k * s.positions[3 * t.id + 2]);
+        least = Math.min(least, Math.max(...u) - Math.min(...u));
+      }
+      return least;
+    });
+    [2.75, 3.75, 5].forEach((inches, i) => within(side[i] / side[3], inches / 6, 6));
+  });
+  it("a piece with too few increases stays a bowl", () => {
+    const p = compile(`${HEAD}part q (rounds spiral):\nR1: mr 4\nR2: inc x4\nR3: [sc, inc] x4\nR4: [sc 2, inc] x4\nR5: [sc 3, inc] x4\n`).pattern!;
+    expect(simulate(p).measurements.boundsCm.y).toBeGreaterThan(1);
+  });
   it("beanie", () => within(row(solve("beanie").s, "hat", 18).circumferenceCm, 30, 5));
   it("bear", () => {
     const { p, s } = solve("bear");
