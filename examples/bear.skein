@@ -1,0 +1,30 @@
+# A stuffed head with two ears, sewn on flat and tied 6 cm apart at the tips.
+pattern "Bear head"
+yarn brown: worsted #8a5a3c
+hook 3.5mm
+gauge 20 sc x 22 rows = 10cm
+
+part head (rounds spiral):
+  R1: mr 6 (6)
+  R2: inc x6 (12)
+  R3: [sc, inc] x6 (18)
+  R4: [sc 2, inc] x6 (24)
+  R5: [sc 3, inc] x6 (30)
+  R6-R11: sc 30 (30)
+  R12: [sc 3, dec] x6 (24)
+  R13: [sc 2, dec] x6 (18)
+  R14: [sc, dec] x6 (12)
+  R15: dec x6 (6)
+  close
+
+part ear x2 (rounds spiral):
+  R1: mr 6 (6)
+  R2: inc x6 (12)
+  R3-R4: sc 12 (12)
+
+shape:
+  stuff head firm
+  sew ear[1].R4 flat to head.R4[4]
+  sew ear[2].R4 flat to head.R4[14]
+  tie ear[1].R1[1] to ear[2].R1[1] 6cm
+  view 0 15

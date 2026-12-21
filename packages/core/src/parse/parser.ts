@@ -1,0 +1,696 @@
+import { FORMAT, NAME } from "../brand.js";
+import { HABITS, UNSUPPORTED, UNSUPPORTED_CUES } from "../data/unsupported.js";
+import { LOOPS, POPS, POSTS, STITCH_DEFS, SUGAR } from "../data/stitches.js";
+import type { Diagnostic, Mode, Span, StuffLevel } from "../types.js";
+import { closest, diagnostic, DiagnosticError, fail, joinSpans } from "../validate/diagnostics.js";
+import type { CueAst, Item, PartAst, PartRef, PatternAst, Ref, RowAst, StitchItem, Target } from "./ast.js";
+import { lexLine, type Token } from "./lexer.js";
+
+export interface ParseResult { ast?: PatternAst; diagnostics: Diagnostic[] }
+
+const MAX_INT = 100_000;
+const CUES = ["stuff", "sew", "tie", "pin", "stiff", "lay", "up", "view", "eye", "bead", "cut", "glue", "embroider"];
+const HEADER = ["pattern", "yarn", "hook", "gauge", "part", "shape"];
+
+/** Recursive descent over one statement per line. A bad line is reported and skipped. */
+export function parse(source: string): ParseResult {
+  const diagnostics: Diagnostic[] = [];
+  const lines = source.split("\n");
+  const ast: PatternAst = {
+    name: "", meta: {}, yarns: [], hookMm: 0, gauge: { stitches: 0, rows: 0, cm: 0 }, parts: [], cues: [],
+  };
+  const seen: Record<string, boolean> = {};
+  let section: "header" | "part" | "shape" = "header";
+  let part: PartAst | undefined;
+  let firstPart: Span | undefined;
+  let lastSpan: Span = { line: 1, col: 1, endLine: 1, endCol: 1 };
+
+  for (let n = 0; n < lines.length; n++) {
+    const tokens = lexLine(lines[n], n + 1);
+    if (tokens.length === 0) continue;
+    const p = new Line(tokens, lines[n]);
+    lastSpan = p.whole();
+    try {
+      const bad = tokens.find((t) => t.type === "bad");
+      statement(p, bad);
+    } catch (e) {
+      if (!(e instanceof DiagnosticError)) throw e;
+      const d = e.diagnostic;
+      if (d.code === "E_VERSION") return { diagnostics: [d] };
+      if (part && (section as string) === "part" && d.part === undefined) d.part = part.id;
+      diagnostics.push(d);
+    }
+  }
+
+  const at = firstPart ?? lastSpan;
+  const missing = (key: string, example: string) => {
+    if (seen[key]) return;
+    const typo = Object.keys(ast.meta).find((m) => closest(m, [key]) === key);
+    diagnostics.push(diagnostic("E_SYNTAX", at, `The header has no \`${key}\` line.`, {
+      hint: typo ? `Did you mean \`${key}\` where the header says \`${typo}\`?` : `Add a line such as: ${example}`,
+    }));
+  };
+  if (!diagnostics.some((d) => d.span.line <= at.line && !d.part)) {
+    missing("pattern", `pattern "My pattern"`);
+    missing("yarn", "yarn main: worsted #d9c7a3");
+    missing("hook", "hook 3.5mm");
+    missing("gauge", "gauge 20 sc x 22 rows = 10cm");
+  }
+  if (ast.parts.length === 0 && diagnostics.length === 0)
+    diagnostics.push(diagnostic("E_SYNTAX", at, "The file has no parts.", { hint: "Add a part such as: part ball (rounds spiral):" }));
+  for (const q of ast.parts)
+    if (q.rows.length === 0 && !q.damaged)
+      diagnostics.push(diagnostic("E_SYNTAX", q.span, `Part "${q.id}" has no rows.`, { part: q.id, hint: "Add a first row such as: R1: mr 6 (6)" }));
+  return { ast, diagnostics };
+
+  function statement(p: Line, bad: Token | undefined) {
+    const head = p.peek()!;
+    const word = head.type === "id" ? head.text : "";
+    const next = p.peek(1);
+
+    if (word === "part" && next?.type === "id") {
+      section = "part";
+      firstPart ??= p.whole();
+      part = undefined;
+      part = parsePart(p, bad);
+      ast.parts.push(part);
+      return;
+    }
+    if (word === "shape" && (next === undefined || next.text === ":")) {
+      section = "shape";
+      p.next(); p.expect(":", "`:` after `shape`"); p.end();
+      return;
+    }
+    if (section === "header") return header(p, word, bad);
+    if (section === "shape") {
+      rejectBad(bad);
+      ast.cues.push(parseCue(p, word));
+      return;
+    }
+    // Inside a part. `part` is undefined when its own header line was unreadable.
+    if (/^R\d+$/.test(word)) {
+      const row = parseRow(p, bad, part?.id);
+      part?.rows.push(row.row);
+      if (row.error) throw new DiagnosticError(row.error);
+      if (part?.endingSpan)
+        fail("E_SYNTAX", p.whole(), `Row ${row.row.from} comes after the part was finished.`, { hint: "Move `close` or `fasten off` to the end of the part." });
+      return;
+    }
+    if (word === "close" || word === "fasten") {
+      p.next();
+      if (word === "fasten") p.expect("off", "`off` after `fasten`");
+      p.end();
+      if (!part) return;
+      if (part.endingSpan) fail("E_SYNTAX", p.whole(), "The part already has an ending.", { hint: "Keep one of `close` and `fasten off`." });
+      part.ending = word === "close" ? "close" : "fasten-off";
+      part.endingSpan = p.whole();
+      return;
+    }
+    if (word === "note") {
+      rejectBad(bad);
+      p.next();
+      const t = p.next();
+      if (t?.type !== "str") p.expected("text in double quotes after `note`", t, "For example: note \"Place the eyes now.\"");
+      p.end();
+      const text = t!.text.slice(1, -1).trim();
+      if (!text) fail("E_SYNTAX", t!.span, "The note is empty.", { hint: "Write something in it, or remove the line." });
+      part?.notes.push({ text, after: part.endingSpan ? Infinity : part.rows[part.rows.length - 1]?.to ?? -1, span: p.whole() });
+      return;
+    }
+    if (part) part.damaged = true;
+    if (UNSUPPORTED[word]) unsupported(word, head.span);
+    if (CUES.includes(word))
+      fail("E_SYNTAX", head.span, `\`${word}\` is a shaping cue and belongs in the shape block.`, { hint: "Put a line `shape:` before the cues." });
+    fail("E_SYNTAX", head.span, `Expected a row, an ending, a part or \`shape:\`, but found \`${head.text}\`.`, {
+      hint: /^(r|rnd|round|row)\d*$/i.test(word) ? "Rows are written with a capital R and a number, for example `R3: sc 12 (12)`." : "A row looks like `R3: [sc, inc] x6 (18)`.",
+    });
+  }
+
+  function header(p: Line, word: string, bad: Token | undefined) {
+    const once = (key: string) => {
+      if (seen[key]) fail("E_DUPLICATE", p.whole(), `The header has more than one \`${key}\` line.`, { hint: "Keep one of them." });
+      seen[key] = true;
+    };
+    const head = p.peek()!;
+    if (word === NAME && p.peek(1)?.type === "num") {
+      p.next();
+      const v = p.int("a version number");
+      if (v.value > FORMAT)
+        fail("E_VERSION", p.whole(), `This file uses format ${v.value}, but this tool only understands up to ${FORMAT}.`, { hint: `Update ${NAME}, or remove the line if the file does not need the newer format.` });
+      return p.end();
+    }
+    if (HEADER.includes(word)) rejectBad(bad);
+    switch (word) {
+      case "pattern": {
+        once("pattern"); p.next();
+        const t = p.next();
+        if (t?.type !== "str") p.expected("a name in double quotes", t);
+        ast.name = t!.text.slice(1, -1);
+        return p.end();
+      }
+      case "yarn": {
+        seen.yarn = true; p.next();
+        const id = p.id("a yarn name");
+        p.expect(":", "`:` after the yarn name");
+        const words: Token[] = [];
+        while (p.peek() && p.peek()!.type !== "color") words.push(p.next()!);
+        if (words.length === 0) p.expected("a yarn weight such as `worsted`", p.peek());
+        const color = p.next();
+        if (!color) p.expected("a colour such as `#8a5a3c`", undefined);
+        p.end();
+        if (ast.yarns.some((y) => y.id === id.text))
+          fail("E_DUPLICATE", id.span, `Yarn "${id.text}" is defined twice.`, { hint: "Give each yarn its own name." });
+        const hex = color!.text.toLowerCase();
+        ast.yarns.push({
+          id: id.text, span: p.whole(),
+          yarn: {
+            weight: p.source(words[0].span, words[words.length - 1].span),
+            color: longColor(hex),
+          },
+        });
+        return;
+      }
+      case "hook": {
+        once("hook"); p.next();
+        ast.hookMm = p.number("a hook size").value;
+        p.expect("mm", "`mm` after the hook size");
+        if (ast.hookMm <= 0) fail("E_SYNTAX", p.whole(), "The hook size must be more than 0.", { hint: "For example: hook 3.5mm" });
+        return p.end();
+      }
+      case "gauge": {
+        once("gauge"); p.next();
+        const stitches = p.int("a number of stitches").value;
+        p.expect("sc", "`sc`, because the gauge is given in single crochet");
+        p.expect("x", "`x`");
+        const rows = p.int("a number of rows").value;
+        p.expect("rows", "`rows`"); p.expect("=", "`=`");
+        const cm = p.number("a length").value;
+        p.expect("cm", "`cm`"); p.end();
+        if (!(stitches > 0 && rows > 0 && cm > 0)) fail("E_SYNTAX", p.whole(), "Every number in the gauge must be more than 0.", { hint: "For example: gauge 20 sc x 22 rows = 10cm" });
+        ast.gauge = { stitches, rows, cm };
+        return;
+      }
+    }
+    if (/^R\d+$/.test(word) || word === "part")
+      fail("E_SYNTAX", head.span, word === "part" ? "Expected a part name after `part`." : "This row is not inside a part.", { hint: "Start a part first, for example: part head (rounds spiral):" });
+    if (word === "" || word === "shape") p.expected("a header line such as `pattern`, `yarn`, `hook` or `gauge`", head);
+    // Unknown fields are kept as they are, so that newer files and personal notes survive.
+    if (word in ast.meta) fail("E_DUPLICATE", head.span, `The header field \`${word}\` is given twice.`, { hint: "Keep one of them." });
+    p.next();
+    if (p.peek()?.text === ":") p.next();
+    const rest = p.rest();
+    ast.meta[word] = /^".*"$/.test(rest) ? rest.slice(1, -1) : rest;
+  }
+}
+
+function rejectBad(bad: Token | undefined) {
+  if (bad) fail("E_SYNTAX", bad.span, `Unexpected character \`${bad.text}\`.`, {
+    hint: bad.text === "*" ? "Repeats are written with square brackets: `[sc, inc] x6`."
+      : bad.text === "×" ? "Use the letter x: `[sc, inc] x6`."
+      : bad.text === "–" || bad.text === "—" ? "Use a plain hyphen: `R6-R11`."
+      : bad.text === '"' ? "Close the quoted text with another double quote." : "Remove it, or start a comment with `#`.",
+  });
+}
+
+function unsupported(name: string, span: Span): never {
+  return fail("E_UNSUPPORTED", span, `\`${name}\` belongs to a technique that is not supported yet: ${UNSUPPORTED[name] ?? UNSUPPORTED_CUES[name]}.`, {
+    hint: "Use ch, slst, sc, hdc, dc, tr and dtr with increases, decreases, `blo` and `flo` instead.",
+  });
+}
+
+function parsePart(p: Line, bad: Token | undefined): PartAst {
+  rejectBad(bad);
+  p.next();
+  const id = p.id("a part name");
+  const times = p.times();
+  if (times && times.value < 1) fail("E_SYNTAX", times.span, "A part must be made at least once.", { hint: "For example: part ear x2 (rounds spiral):" });
+  const modes = "`(rounds spiral)`, `(rounds joined)` or `(rows)`";
+  p.expect("(", modes);
+  const kind = p.next();
+  let mode: Mode;
+  if (kind?.text === "rows") mode = "rows";
+  else if (kind?.text === "rounds") {
+    const how = p.next();
+    if (how?.text !== "spiral" && how?.text !== "joined") p.expected("`spiral` or `joined` after `rounds`", how);
+    mode = how!.text === "spiral" ? "rounds-spiral" : "rounds-joined";
+  } else p.expected(modes, kind);
+  p.expect(")", "`)`"); p.expect(":", "`:` at the end of the part line"); p.end();
+  return {
+    id: id.text, copies: times?.value ?? 1, indexed: times !== undefined, mode: mode!, rows: [], notes: [], ending: "fasten-off", span: p.whole(), damaged: false,
+  };
+}
+
+/** Always returns a row, so that a broken line does not upset the numbering of the ones after it. */
+function parseRow(p: Line, bad: Token | undefined, part: string | undefined): { row: RowAst; error?: Diagnostic } {
+  const row: RowAst = { from: Number(p.next()!.text.slice(1)), to: 0, items: [], span: p.whole(), broken: false };
+  row.to = row.from;
+  try {
+    if (p.accept("-")) {
+      const to = p.next();
+      if (!to || !/^R\d+$/.test(to.text)) p.expected("a row such as `R11` after `-`", to);
+      row.to = Number(to!.text.slice(1));
+      if (row.to < row.from) fail("E_ROW_NUMBER", joinSpans(p.whole(), to!.span), `The range R${row.from}-R${row.to} runs backwards.`, { hint: `Write R${row.to}-R${row.from}.` });
+      if (row.to - row.from > MAX_INT) fail("E_LIMIT", p.whole(), "The row range is too long.", { hint: "Check the row numbers." });
+    }
+    rejectBad(bad);
+    p.expect(":", "`:` after the row number");
+    row.items = sequence(p, false);
+    if (p.peek()?.text === "(") {
+      const open = p.next()!;
+      const n = p.int("a stitch count");
+      const close = p.expect(")", "`)` after the stitch count");
+      row.count = n.value; row.countSpan = joinSpans(open.span, close.span);
+    }
+    p.end();
+    return { row };
+  } catch (e) {
+    if (!(e instanceof DiagnosticError)) throw e;
+    const count = /\(\s*(\d+)\s*\)\s*(?:#.*)?$/.exec(p.text);
+    if (count) row.count = Number(count[1]);
+    row.broken = true; row.items = [];
+    return { row, error: { ...e.diagnostic, part, row: row.from } };
+  }
+}
+
+function sequence(p: Line, inGroup: boolean): Item[] {
+  const items = [item(p, inGroup)];
+  while (p.accept(",")) items.push(item(p, inGroup));
+  return items;
+}
+
+function item(p: Line, inGroup: boolean): Item {
+  const t = p.peek();
+  if (!t) p.expected("a stitch", t);
+  const start = t!.span;
+  const outside = (what: string) => {
+    if (inGroup) fail("E_SYNTAX", start, `${what} cannot be used inside a group.`, { hint: "A group holds only stitches and chains, for example `(sc, ch 2, sc) in sp`." });
+  };
+
+  if (t!.text === "[") {
+    p.next();
+    const items = sequence(p, inGroup);
+    p.expect("]", "`,` or `]`");
+    const times = repeatCount(p);
+    if (!times) p.expected("`x` and a number, or `around`, after `]`", p.peek());
+    if (times!.value === "around") outside("`around`");
+    return { type: "repeat", items, times: times!.value, timesSpan: times!.span, bracketed: true, span: joinSpans(start, p.last()) };
+  }
+  if (t!.text === "(") {
+    outside("Another group");
+    p.next();
+    const items = sequence(p, true);
+    p.expect(")", "`,` or `)`");
+    if (p.peek()?.text !== "in") {
+      const tail = p.peek();
+      p.expected("`in` after the group, for example `(dc 5) in next`", tail, tail && /^x\d*$/.test(tail.text) ? "Repeats use square brackets: `[sc, inc] x6`. Round brackets put several stitches into one place." : undefined);
+    }
+    return shorthand(p, { type: "group", items, target: target(p)!, span: joinSpans(start, p.last()) }, inGroup);
+  }
+  if (t!.type !== "id") p.expected("a stitch, `[`, `(`, `skip`, `leave`, `tch`, `join` or `color`", t);
+
+  switch (t!.text) {
+    case "skip": {
+      outside("`skip`"); p.next();
+      const n = p.peek()?.type === "num" ? p.int("a number").value : 1;
+      return { type: "skip", n, span: joinSpans(start, p.last()) };
+    }
+    case "on": {
+      outside("`on`"); p.next();
+      const opposite = p.peek()?.text === "other" && p.peek(1)?.text === "side";
+      if (!opposite && !(p.peek()?.text === "side" && p.peek(1)?.text === "of")) {
+        const ref = parseRef(p);
+        return { type: "on", ref, span: joinSpans(start, ref.span) };
+      }
+      if (opposite) p.next();
+      p.next(); p.expect("of", "`of` and a part, for example `on side of body`");
+      const side = opposite ? "other side" : "side", bare = parsePartRef(p);
+      if (!p.accept(".")) return { type: "on", ref: bare, side, span: joinSpans(start, bare.span) };
+      const row = () => {
+        const r = p.id("a row such as `R4`");
+        if (!/^R\d+$/.test(r.text)) fail("E_SYNTAX", r.span, `\`${r.text}\` is not a row.`, { hint: "Name rows, for example `on side of body.R1..R12`." });
+        return Number(r.text.slice(1));
+      };
+      const from = row(), to = p.accept("..") ? row() : from, span = joinSpans(bare.span, p.last());
+      return { type: "on", ref: { ...bare, row: Math.min(from, to), span }, side, toRow: Math.max(from, to), span: joinSpans(start, span) };
+    }
+    case "leave": outside("`leave`"); p.next(); return { type: "leave", span: start };
+    case "join": outside("`join`"); p.next(); return { type: "join", span: start };
+    case "color": {
+      outside("`color`"); p.next();
+      return { type: "color", yarn: p.id("a yarn name").text, span: joinSpans(start, p.last()) };
+    }
+    case "tch": {
+      p.next();
+      const n = p.int("a number of chains after `tch`");
+      if (n.value < 1) fail("E_SYNTAX", n.span, "A turning chain needs at least one chain.", { hint: "Remove it, or write `tch 1`." });
+      let as: Token | undefined;
+      if (p.accept("as")) {
+        as = p.id("a stitch after `as`");
+        if (!STITCH_DEFS[as.text] || STITCH_DEFS[as.text].bases === 0) unknownStitch(as);
+      }
+      return { type: "tch", n: n.value, as: as?.text, asSpan: as?.span, span: joinSpans(start, p.last()) };
+    }
+  }
+  return shorthand(p, stitch(p), inGroup);
+}
+
+/** `inc x6` is short for `[inc] x6`. */
+function shorthand(p: Line, inner: Item, inGroup: boolean): Item {
+  const times = repeatCount(p);
+  if (!times) return inner;
+  if (inGroup && times.value === "around") fail("E_SYNTAX", times.span, "`around` cannot be used inside a group.", { hint: "Give a number of repeats." });
+  return { type: "repeat", items: [inner], times: times.value, timesSpan: times.span, bracketed: false, span: joinSpans(inner.span, times.span) };
+}
+
+function repeatCount(p: Line): { value: number | "around"; span: Span } | undefined {
+  const t = p.peek();
+  if (t?.text === "around") { p.next(); return { value: "around", span: t.span }; }
+  const times = p.times();
+  if (times && times.value < 1) fail("E_SYNTAX", times.span, "A repeat needs at least one time.", { hint: "Remove the repeat, or give a number from 1." });
+  return times;
+}
+
+function stitch(p: Line): StitchItem {
+  let t = p.next()!;
+  const start = t.span;
+  let loop: string | undefined;
+  if (LOOPS[t.text]) { loop = t.text; t = p.id(`a stitch after \`${loop}\``); }
+  if (t.text !== "mr" && !resolveStitch(t.text)) unknownStitch(t);
+  if (loop && resolveStitch(t.text)?.site) fail("E_SYNTAX", joinSpans(start, t.span), "A post stitch goes around the stitch below, so it has no loop to choose.", { hint: `Write \`${t.text}\` without \`${loop}\`.` });
+  const s: StitchItem = { type: "stitch", name: t.text, nameSpan: t.span, loop, span: start };
+  if (p.peek()?.type === "num") {
+    const n = p.int("a number");
+    if (n.value < 1) fail("E_SYNTAX", n.span, "A stitch needs a number from 1.", { hint: "Remove the stitch, or give a number from 1." });
+    s.n = n.value; s.nSpan = n.span;
+  }
+  if (p.peek()?.text === "in") s.target = target(p);
+  const at = p.peek();
+  if (at?.text === "@") {
+    p.next();
+    const label = p.id("a label after `@`");
+    if (/^R\d+$/.test(label.text)) fail("E_SYNTAX", label.span, `\`${label.text}\` looks like a row and cannot be a label.`, { hint: "Use a word, such as `@tip`." });
+    s.label = label.text; s.labelSpan = joinSpans(at.span, label.span);
+  }
+  s.span = joinSpans(start, p.last());
+  return s;
+}
+
+function target(p: Line): Target {
+  const start = p.next()!.span;
+  const t = p.peek();
+  if (t?.type === "id") {
+    if (p.peek(1)?.text === "." || p.peek(1)?.text === "[") {
+      const ref = parseRef(p);
+      return { type: "ref", ref, span: joinSpans(start, ref.span) };
+    }
+    if (t.text === "next" || t.text === "sp" || t.text === "ring") {
+      p.next();
+      return { type: t.text, span: joinSpans(start, t.span) };
+    }
+    if (t.text === "ch") {
+      p.next();
+      const n = p.int("a number after `in ch`, counted from the hook");
+      if (n.value < 1) fail("E_SYNTAX", n.span, "Chains are counted from 1, which is the one next to the hook.", { hint: "For example: `ch 3, hdc in ch 3`." });
+      return { type: "chain", n: n.value, span: joinSpans(start, n.span) };
+    }
+    if (UNSUPPORTED[t.text]) unsupported(t.text, t.span);
+  }
+  return p.expected("`next`, `sp`, `ring`, `ch 3` or a reference such as `head.R2[3]` after `in`", t, t?.text === "same" || t?.text === "st" ? "To put several stitches into one, write `(sc 3) in next`." : undefined);
+}
+
+export interface StitchForm {
+  kind: string; make: number; over: number;
+  /** Where in its base, if not the top. */
+  site?: string;
+  /** Legs in one place that stand out of the fabric, and the name of such a stitch. */
+  legs?: number; pop?: string;
+}
+
+export function resolveStitch(name: string): StitchForm | undefined {
+  if (Object.hasOwn(SUGAR, name)) return SUGAR[name];
+  if (Object.hasOwn(STITCH_DEFS, name)) return { kind: name, make: 1, over: 1 };
+  if (Object.hasOwn(POPS, name)) return { ...POPS[name], make: 1, over: 1, pop: name };
+  const pop = /^([a-z]+?)(\d+)([a-z]+)$/.exec(name);
+  if (pop && Object.hasOwn(POPS, pop[3]) && Object.hasOwn(STITCH_DEFS, pop[1]) && STITCH_DEFS[pop[1]].bases === "any" && Number(pop[2]) >= 2 && Number(pop[2]) <= 20)
+    return { kind: pop[1], make: 1, over: 1, legs: Number(pop[2]), pop: pop[3] };
+  const tog = /^([a-z]+?)(\d+)tog$/.exec(name);
+  if (tog && Object.hasOwn(STITCH_DEFS, tog[1]) && STITCH_DEFS[tog[1]].bases === "any") {
+    const over = Number(tog[2]);
+    if (over >= 2 && over <= 100) return { kind: tog[1], make: 1, over };
+  }
+  const site = Object.hasOwn(POSTS, name.slice(0, 2)) ? POSTS[name.slice(0, 2)] : undefined;
+  if (site && !Object.hasOwn(SUGAR, name.slice(2))) {
+    const plain = resolveStitch(name.slice(2));
+    if (plain && !plain.site && !plain.pop && plain.kind !== "slst" && STITCH_DEFS[plain.kind].bases !== 0) return { ...plain, site };
+  }
+  return undefined;
+}
+
+function unknownStitch(t: Token): never {
+  const name = t.text;
+  const extra: Partial<Diagnostic> = {};
+  if (Object.hasOwn(UNSUPPORTED, name)) unsupported(name, t.span);
+  if (Object.hasOwn(HABITS, name)) extra.hint = HABITS[name];
+  else {
+    // Terms of the other conventions, read from the stitch table.
+    for (const [kind, def] of Object.entries(STITCH_DEFS))
+      for (const [terms, term] of Object.entries(def.terms))
+        if (!extra.hint && terms !== "us" && term === name) {
+          extra.hint = `${terms.toUpperCase()} ${name} is \`${kind}\` in US terms.`;
+          extra.fix = { span: t.span, replacement: kind };
+        }
+    const near = extra.hint ? undefined : closest(name, [...Object.keys(STITCH_DEFS), ...Object.keys(SUGAR), ...Object.keys(POPS), "skip", "leave", "join", "on", "tch", "color", "mr"]);
+    if (near) { extra.hint = `Did you mean \`${near}\`?`; extra.fix = { span: t.span, replacement: near }; }
+    extra.hint ??= `Known stitches are ${Object.keys(STITCH_DEFS).join(", ")}, plus inc, dec and forms such as sc2tog, fpdc and bobble. Stitches are named in US terms.`;
+  }
+  return fail("E_UNKNOWN_STITCH", t.span, `\`${name}\` is not a known stitch.`, extra);
+}
+
+export function parsePartRef(p: Line): PartRef {
+  const id = p.id("a part name");
+  let copy: number | undefined;
+  if (p.accept("[")) { copy = p.int("a part number").value; p.expect("]", "`]`"); }
+  return { part: id.text, copy, span: joinSpans(id.span, p.last()) };
+}
+
+export function parseRef(p: Line): Ref {
+  const ref: Ref = parsePartRef(p);
+  p.expect(".", "`.` and a row or label, for example `head.R4[2]`");
+  const t = p.id("a row such as `R4` or a label");
+  if (/^R\d+$/.test(t.text)) {
+    ref.row = Number(t.text.slice(1));
+    if (p.accept("[")) {
+      ref.first = p.int("a stitch number").value;
+      ref.last = p.accept("..") ? p.int("a stitch number").value : ref.first;
+      p.expect("]", "`]`");
+    }
+  } else ref.label = t.text;
+  ref.span = joinSpans(ref.span, p.last());
+  return ref;
+}
+
+function parseCue(p: Line, word: string): CueAst {
+  const head = p.next()!;
+  const span = p.whole();
+  const done = (cue: CueAst) => { p.end(); return cue; };
+  switch (word) {
+    case "stuff": {
+      const part = parsePartRef(p);
+      const level = p.next();
+      if (level?.text !== "light" && level?.text !== "medium" && level?.text !== "firm") p.expected("`light`, `medium` or `firm`", level);
+      return done({ type: "stuff", part, level: level!.text as StuffLevel, span });
+    }
+    case "sew": {
+      const from = parseRef(p);
+      const flat = p.accept("flat");
+      p.expect("to", flat ? "`to`" : "`flat` or `to`");
+      const to = parseRef(p);
+      return done({ type: "sew", from, flat, to, turn: p.accept("turn") ? angle(p, "degrees around the joint", 360) : 0, span });
+    }
+    case "tie": {
+      const from = parseRef(p);
+      p.expect("to", "`to`");
+      const to = parseRef(p);
+      const lengthMm = p.peek()?.type === "num" ? p.length() : 0;
+      return done({ type: "tie", from, to, lengthMm, strength: strength(p), span });
+    }
+    case "pin": {
+      const ref = parseRef(p);
+      p.expect("at", "`at`");
+      const atMm: [number, number, number] = [p.length(true), p.length(true), p.length(true)];
+      return done({ type: "pin", ref, atMm, strength: strength(p), span });
+    }
+    case "stiff": {
+      const part = parsePartRef(p);
+      return done({ type: "stiff", part, value: p.number("a number, where 1 is the default").value, span });
+    }
+    case "lay": return done({ type: "lay", part: parsePartRef(p), span });
+    case "up": {
+      const from = parseRef(p);
+      p.expect("to", "`to`");
+      return done({ type: "up", from, to: parseRef(p), span });
+    }
+    case "view": {
+      return done({ type: "view", around: angle(p, "degrees around the model from the front", 360), above: angle(p, "degrees above the model", 90), span });
+    }
+    case "eye": {
+      const sizeMm = size(p), googly = p.accept("googly"), color = p.peek()?.type === "color" ? longColor(p.next()!.text) : undefined;
+      p.expect("on", googly || color ? "`on` and a stitch" : "`googly`, a colour, or `on` and a stitch");
+      return done({ type: "eye", sizeMm, googly, color, ref: parseRef(p), span });
+    }
+    case "bead": {
+      const sizeMm = size(p), color = colorOf(p);
+      p.expect("on", "`on` and a stitch");
+      return done({ type: "bead", sizeMm, color, ref: parseRef(p), span });
+    }
+    case "cut": {
+      const name = p.id("a name for the shape"), color = colorOf(p);
+      const thickMm = p.peek()?.type === "num" ? size(p) : 2;
+      p.expect(":", "`:` and the outline");
+      const points: [number, number][] = [];
+      const value = () => (p.accept("-") ? -1 : 1) * p.number("a point of the outline in mm, such as `4 -2.5`").value + 0;
+      do points.push([value(), value()]); while (p.accept(","));
+      if (points.length < 3 || points.length > 200) fail("E_SYNTAX", span, `The outline has ${points.length} points, but it needs 3 to 200.`, { hint: "List its corners in mm, for example `cut nose #333333: -4 0, 4 0, 0 6`." });
+      return done({ type: "cut", name: name.text, nameSpan: name.span, color, thickMm, points, span });
+    }
+    case "glue": {
+      const name = p.id("the name of a `cut` shape");
+      p.expect("to", "`to` and a stitch");
+      const cue = { type: "glue" as const, name: name.text, nameSpan: name.span, ref: parseRef(p), standing: false, mirrored: false, turn: 0, lean: 0, span };
+      for (let t = p.peek(); t; t = p.peek()) {
+        if (p.accept("standing")) cue.standing = true;
+        else if (p.accept("mirrored")) cue.mirrored = true;
+        else if (p.accept("turn")) cue.turn = angle(p, "degrees", 360);
+        else if (p.accept("lean")) {
+          cue.lean = angle(p, "degrees", 180);
+          if (!cue.standing) fail("E_SYNTAX", t.span, "Only a standing shape can lean.", { hint: "Write `standing lean 20`." });
+        } else p.expected("`standing`, `mirrored`, `turn 90` or `lean 20`", t);
+      }
+      return done(cue);
+    }
+    case "embroider": {
+      const yarn = p.id("the name of a yarn"), refs = [parseRef(p)];
+      do { p.expect("to", "`to` and the next stitch"); refs.push(parseRef(p)); } while (p.peek());
+      return done({ type: "embroider", yarn: yarn.text, yarnSpan: yarn.span, refs, span });
+    }
+  }
+  if (Object.hasOwn(UNSUPPORTED_CUES, word))
+    fail("E_UNSUPPORTED", head.span, `\`${word}\` is not supported yet: ${UNSUPPORTED_CUES[word]}.`, { hint: `The shaping cues are ${CUES.join(", ")}.` });
+  const near = closest(word, CUES);
+  return fail("E_SYNTAX", head.span, `Expected a shaping cue, but found \`${head.text}\`.`, {
+    hint: near ? `Did you mean \`${near}\`?` : `The shaping cues are ${CUES.join(", ")}.`,
+  });
+}
+
+function angle(p: Line, what: string, most: number): number {
+  const sign = p.accept("-") ? -1 : 1;
+  const n = p.number(what);
+  if (n.value > most) fail("E_SYNTAX", n.span, `This angle goes from -${most} to ${most} degrees.`, { hint: most === 90 ? "The first angle goes around the model from the front, and the second above it: `view 30 20`." : "Use a smaller number." });
+  return sign * n.value + 0;
+}
+
+function size(p: Line): number {
+  const start = p.peek()?.span, mm = p.length();
+  if (!(mm > 0 && mm <= 1000)) fail("E_SYNTAX", joinSpans(start!, p.last()), "This size must be more than 0 and at most 1 m.", { hint: "For example: `eye 9mm on head.R9[4]`." });
+  return mm;
+}
+
+function colorOf(p: Line): string {
+  const t = p.next();
+  if (t?.type !== "color") p.expected("a colour such as `#f0c419`", t);
+  return longColor(t!.text);
+}
+
+function longColor(text: string): string {
+  const hex = text.toLowerCase();
+  return hex.length === 4 ? "#" + [...hex.slice(1)].map((c) => c + c).join("") : hex;
+}
+
+function strength(p: Line): number {
+  if (!p.accept("strength")) return 1;
+  const n = p.number("a number from 0 to 1");
+  if (n.value > 1) fail("E_SYNTAX", n.span, "Strength goes from 0 to 1.", { hint: "1 is the default and the strongest." });
+  return n.value;
+}
+
+/** A cursor over the tokens of one line. */
+export class Line {
+  private i = 0;
+  constructor(private tokens: Token[], readonly text: string) {}
+
+  peek(ahead = 0): Token | undefined { return this.tokens[this.i + ahead]; }
+  next(): Token | undefined { return this.tokens[this.i++]; }
+  last(): Span { return this.tokens[Math.min(this.i, this.tokens.length) - 1].span; }
+  whole(): Span { return joinSpans(this.tokens[0].span, this.tokens[this.tokens.length - 1].span); }
+  source(from: Span, to: Span): string { return this.text.slice(from.col - 1, to.endCol - 1); }
+
+  rest(): string {
+    if (!this.peek()) return "";
+    const s = this.source(this.peek()!.span, this.tokens[this.tokens.length - 1].span);
+    this.i = this.tokens.length;
+    return s;
+  }
+  accept(text: string): boolean {
+    if (this.peek()?.text !== text) return false;
+    this.i++;
+    return true;
+  }
+  expected(what: string, found: Token | undefined, hint?: string): never {
+    const end = this.whole();
+    const span = found?.span ?? { line: end.line, col: end.endCol, endLine: end.line, endCol: end.endCol + 1 };
+    return fail("E_SYNTAX", span, `Expected ${what}, but ${found ? `found \`${found.text}\`` : "the line ends"}.`, {
+      hint: hint ?? "Compare the line with the examples in the language reference.",
+    });
+  }
+  expect(text: string, what: string): Token {
+    const t = this.next();
+    if (t?.text !== text) this.expected(what, t);
+    return t!;
+  }
+  id(what: string): Token {
+    const t = this.next();
+    if (t?.type !== "id") this.expected(what, t);
+    return t!;
+  }
+  number(what: string): { value: number; span: Span } {
+    const t = this.next();
+    if (t?.type !== "num") this.expected(what, t);
+    const value = Number(t!.text);
+    if (value > MAX_INT) fail("E_LIMIT", t!.span, `${t!.text} is too large.`, { hint: `Numbers go up to ${MAX_INT}.` });
+    return { value, span: t!.span };
+  }
+  int(what: string): { value: number; span: Span } {
+    const n = this.number(what);
+    if (!Number.isInteger(n.value)) fail("E_SYNTAX", n.span, `Expected ${what} without a decimal point.`, { hint: "Use a whole number." });
+    return n;
+  }
+  /** `x6` or `x 6`. */
+  times(): { value: number; span: Span } | undefined {
+    const t = this.peek();
+    if (t?.type !== "id") return undefined;
+    const m = /^x(\d+)$/.exec(t.text);
+    if (m) {
+      this.i++;
+      if (Number(m[1]) > MAX_INT) fail("E_LIMIT", t.span, `${m[1]} repeats are too many.`, { hint: `Numbers go up to ${MAX_INT}.` });
+      return { value: Number(m[1]), span: t.span };
+    }
+    if (t.text !== "x") return undefined;
+    this.i++;
+    const n = this.int("a number after `x`");
+    return { value: n.value, span: joinSpans(t.span, n.span) };
+  }
+  /** A length in millimetres. */
+  length(signed = false): number {
+    const minus = signed && this.accept("-");
+    const n = this.number("a length such as `6cm`").value;
+    const unit = this.next();
+    if (unit?.text !== "cm" && unit?.text !== "mm") this.expected("`cm` or `mm`", unit);
+    const mm = unit!.text === "cm" ? Math.round(n * 1e6) / 1e5 : n;
+    return minus ? -mm : mm;
+  }
+  end(): void {
+    const t = this.peek();
+    if (!t) return;
+    this.expected("the end of the line", t, t.type === "id" || t.text === "[" || t.text === "(" ? "Separate items with commas, for example `sc 3, inc`." : undefined);
+  }
+}

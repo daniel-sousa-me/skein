@@ -1,0 +1,102 @@
+/**
+ * Terms and phrases of the written export. Adding a language means adding an entry here
+ * and a column of abbreviations to the stitch table. `{x}` marks a value filled in by the exporter.
+ */
+export interface Convention {
+  id: string;
+  title: string;
+  /** Spelled-out names for the abbreviations key. Missing ones fall back to the canonical kind. */
+  names: Record<string, string>;
+  phrases: Record<PhraseKey, string>;
+}
+
+export type PhraseKey =
+  | "materials" | "abbreviations" | "finishing" | "yarn" | "yarnNeed" | "hook" | "gauge" | "make" | "copyOf"
+  | "round" | "rounds" | "row" | "rows" | "roundWord" | "rowWord"
+  | "stitch" | "inc" | "incName" | "dec" | "decName" | "tog" | "togMany" | "togName"
+  | "inMagicRing" | "inNext" | "toSpace" | "inSpace" | "inRing" | "inStitch" | "inLabel"
+  | "bobble" | "bobbleName" | "popcorn" | "popcornName" | "puff" | "puffName" | "frontPost" | "backPost" | "frontPostName" | "backPostName" | "backLoop" | "frontLoop" | "repeat" | "aroundRound" | "aroundRow"
+  | "skip" | "leave" | "join" | "color" | "startColor" | "turn" | "countsAs" | "close" | "fastenOff"
+  | "stuffLight" | "stuffMedium" | "stuffFirm" | "sew" | "sewFlat"
+  | "placeRow" | "placeStitch" | "placeRange" | "placeLabel"
+  | "placeSide" | "placeOtherSide" | "placeEnds" | "placeUnder" | "onto" | "ontoOne" | "ontoRow" | "ontoStart" | "ontoBack" | "inChain"
+  | "eyes" | "googlyEyes" | "beads" | "cuts" | "fixEye" | "fixBead" | "glue" | "embroider"
+  | "stKey" | "stName" | "roundKey" | "roundName" | "spaceKey" | "spaceName" | "loopKeyBack" | "loopNameBack" | "loopKeyFront" | "loopNameFront";
+
+const english = {
+  materials: "Materials", abbreviations: "Abbreviations", finishing: "Finishing",
+  yarn: "Yarn: {name}, {weight}, colour {color}", yarnNeed: ", about {m} m ({yd} yd)", hook: "Hook: {mm} mm", make: "{part} (make {n})", copyOf: "{part} {i} of {n}",
+  round: "Rnd {n}", rounds: "Rnds {a}-{b}", row: "Row {n}", rows: "Rows {a}-{b}", roundWord: "round", rowWord: "row",
+  stitch: "{st} {n}", inc: "inc", dec: "dec", tog: "{st}{n}tog", togMany: "{tog} {n}",
+  inMagicRing: "{items} in magic ring", inNext: "{items} in next st", toSpace: "{st} to the next ch-sp", inSpace: "{items} in next ch-sp", inRing: "{items} in ring",
+  inStitch: "{items} in st {i} of {row}", inLabel: "{items} in marked st \"{label}\"",
+  bobble: "{n}-{st} bobble", bobbleName: "{n} {st} into one stitch, closed together as one", popcorn: "{n}-{st} popcorn", popcornName: "{n} {st} into one stitch, then take out the hook and pull the last loop through the first of them",
+  puff: "{n}-{st} puff", puffName: "{n} half-made {st} with long loops into one stitch, closed together as one",
+  frontPost: "fp{st}", backPost: "bp{st}", frontPostName: "{name} around the post, from the front", backPostName: "{name} around the post, from the back",
+  backLoop: "{item} blo", frontLoop: "{item} flo", repeat: "{items} x{n}", aroundRound: "{items} around", aroundRow: "{items} across",
+  leave: "leave remaining sts unworked", color: "change to {yarn}", startColor: "with {yarn}", turn: "turn", countsAs: "{chains} (counts as {st})",
+  close: "Cut the yarn, thread it through the last round and pull tight to close.", fastenOff: "Fasten off.",
+  stuffLight: "{part}: stuff lightly.", stuffMedium: "{part}: stuff.", stuffFirm: "{part}: stuff firmly.",
+  sew: "Sew {part} to {place}.", sewFlat: "Sew {part}, flattened, to {place}.",
+  placeRow: "{word} {n} of the {part}", placeStitch: "{word} {n} of the {part} at stitch {i}",
+  placeRange: "{word} {n} of the {part} from stitch {i} to {j}", placeLabel: "the {part} at marked stitch \"{label}\"",
+  placeSide: "the row ends along the side of the {part}", placeOtherSide: "the row ends along the other side of the {part}", placeEnds: "{place}, rows {a} to {b}", placeUnder: "the other side of the {ch} at the start of the {part}",
+  onto: "{label}: join the pieces. The next round goes around {items} ({count})", ontoOne: "{label}: join the yarn. The next round goes around {items} ({count})", ontoRow: "{label}: join the yarn. The next row goes across {items} ({count})", ontoStart: "{word} {n} of the {part}, starting at stitch {i}", ontoBack: "the other side of the {ch}", inChain: "{items} in ch {n} from hook",
+  eyes: "Safety eyes: {n} x {mm} mm{color}", googlyEyes: "Googly eyes: {n} x {mm} mm{color}", beads: "Beads or buttons: {n} x {mm} mm{color}",
+  cuts: "Felt or foam for the {name}: {n} x, {mm} mm thick{color}", fixEye: "Fix one {mm} mm eye to {place}.", fixBead: "Fix one {mm} mm bead or button to {place}.",
+  glue: "Glue the {name} to {place}.", embroider: "Embroider with {yarn}: {place}.",
+  stKey: "st(s)", stName: "stitch(es)", roundKey: "Rnd", roundName: "round", spaceKey: "ch-sp", spaceName: "chain space",
+  loopKeyBack: "blo", loopNameBack: "back loop only", loopKeyFront: "flo", loopNameFront: "front loop only",
+} as const;
+
+export const CONVENTIONS: Record<string, Convention> = {
+  us: {
+    id: "us", title: "US",
+    names: { ch: "chain", slst: "slip stitch", sc: "single crochet", hdc: "half double crochet", dc: "double crochet", tr: "treble crochet", dtr: "double treble crochet" },
+    phrases: {
+      ...english, yarn: "Yarn: {name}, {weight}, color {color}", gauge: "Gauge: {st} {n} x {rows} rows = {cm} cm",
+      incName: "increase ({st} 2 in same st)", decName: "decrease ({st}2tog)", togName: "{st} {n} together",
+      skip: "skip {n}", join: "join with {st} in first st",
+    },
+  },
+  uk: {
+    id: "uk", title: "UK",
+    names: { ch: "chain", slst: "slip stitch", sc: "double crochet", hdc: "half treble crochet", dc: "treble crochet", tr: "double treble crochet", dtr: "triple treble crochet" },
+    phrases: {
+      ...english, gauge: "Tension: {st} {n} x {rows} rows = {cm} cm",
+      incName: "increase ({st} 2 in same st)", decName: "decrease ({st}2tog)", togName: "{st} {n} together",
+      skip: "miss {n}", join: "join with {st} in first st",
+    },
+  },
+  // European Portuguese. Needs a native review before release.
+  pt: {
+    id: "pt", title: "Português",
+    names: { ch: "corrente", slst: "ponto baixíssimo", sc: "ponto baixo", hdc: "meio ponto alto", dc: "ponto alto", tr: "ponto alto duplo", dtr: "ponto alto triplo" },
+    phrases: {
+      materials: "Materiais", abbreviations: "Abreviaturas", finishing: "Acabamentos",
+      yarn: "Fio: {name}, {weight}, cor {color}", yarnNeed: ", cerca de {m} m", hook: "Agulha: {mm} mm", gauge: "Amostra: {n} {st} x {rows} carreiras = {cm} cm", make: "{part} (fazer {n})", copyOf: "{part} {i} de {n}",
+      round: "Volta {n}", rounds: "Voltas {a}-{b}", row: "Carreira {n}", rows: "Carreiras {a}-{b}", roundWord: "volta", rowWord: "carreira",
+      stitch: "{n} {st}", inc: "aum", incName: "aumento (2 {st} no mesmo ponto)", dec: "dim", decName: "diminuição (2 {st} fechados juntos)",
+      tog: "{n} {st} juntos", togMany: "{n} vezes {tog}", togName: "{n} {st} fechados juntos",
+      inMagicRing: "{items} no anel mágico", inNext: "{items} no próximo pt", toSpace: "{st} até ao próximo esp de corr", inSpace: "{items} no próximo esp de corr", inRing: "{items} no anel",
+      inStitch: "{items} no pt {i} da {row}", inLabel: "{items} no pt marcado \"{label}\"",
+      bobble: "bolha de {n} {st}", bobbleName: "{n} {st} no mesmo ponto, fechados juntos", popcorn: "pipoca de {n} {st}", popcornName: "{n} {st} no mesmo ponto; tirar a agulha e puxar a última laçada pelo primeiro",
+      puff: "puff de {n} {st}", puffName: "{n} {st} por acabar, com laçadas compridas, no mesmo ponto, fechados juntos",
+      frontPost: "{st} em relevo à frente", backPost: "{st} em relevo atrás", frontPostName: "{name} à volta do ponto de baixo, pela frente", backPostName: "{name} à volta do ponto de baixo, por trás",
+      backLoop: "{item} na alça de trás", frontLoop: "{item} na alça da frente", repeat: "{items} x{n}", aroundRound: "{items} até ao fim da volta", aroundRow: "{items} até ao fim da carreira",
+      skip: "saltar {n}", leave: "deixar os restantes pts por trabalhar", join: "unir com {st} no primeiro pt", color: "mudar para {yarn}", startColor: "com {yarn}",
+      turn: "virar", countsAs: "{chains} (conta como {st})",
+      close: "Cortar o fio, passá-lo pela última volta e puxar para fechar.", fastenOff: "Rematar.",
+      stuffLight: "{part}: encher com pouco enchimento.", stuffMedium: "{part}: encher.", stuffFirm: "{part}: encher com firmeza.",
+      sew: "Coser {part} a: {place}.", sewFlat: "Coser {part}, em plano, a: {place}.",
+      placeRow: "{part}, {word} {n}", placeStitch: "{part}, {word} {n}, ponto {i}", placeRange: "{part}, {word} {n}, do ponto {i} ao {j}", placeLabel: "{part}, ponto marcado \"{label}\"",
+      placeSide: "{part}, pontas das carreiras ao longo do lado", placeOtherSide: "{part}, pontas das carreiras ao longo do outro lado", placeEnds: "{place}, carreiras {a} a {b}", placeUnder: "{part}, o outro lado das {ch} iniciais",
+      onto: "{label}: unir as peças. A volta seguinte trabalha-se sobre: {items} ({count})", ontoOne: "{label}: unir o fio. A volta seguinte trabalha-se sobre: {items} ({count})", ontoRow: "{label}: unir o fio. A carreira seguinte trabalha-se sobre: {items} ({count})", ontoStart: "{part}, {word} {n}, a começar no ponto {i}", ontoBack: "o outro lado das {ch}", inChain: "{items} na {n}.ª corr a contar da agulha",
+      eyes: "Olhos de segurança: {n} x {mm} mm{color}", googlyEyes: "Olhos móveis: {n} x {mm} mm{color}", beads: "Contas ou botões: {n} x {mm} mm{color}",
+      cuts: "Feltro ou espuma para {name}: {n} x, {mm} mm de espessura{color}", fixEye: "Fixar um olho de {mm} mm em: {place}.", fixBead: "Fixar uma conta ou botão de {mm} mm em: {place}.",
+      glue: "Colar {name} em: {place}.", embroider: "Bordar com {yarn}: {place}.",
+      stKey: "pt(s)", stName: "ponto(s)", roundKey: "Volta", roundName: "volta", spaceKey: "esp de corr", spaceName: "espaço de correntes",
+      loopKeyBack: "alça de trás", loopNameBack: "trabalhar só na alça de trás", loopKeyFront: "alça da frente", loopNameFront: "trabalhar só na alça da frente",
+    },
+  },
+};

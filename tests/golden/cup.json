@@ -1,0 +1,110 @@
+{
+  "steps": 141,
+  "measurements": {
+    "boundsCm": {
+      "x": 3.869,
+      "y": 4.063,
+      "z": 3.873
+    },
+    "parts": [
+      {
+        "id": "cup",
+        "boundsCm": {
+          "x": 3.869,
+          "y": 4.063,
+          "z": 3.873
+        },
+        "stitches": 252
+      }
+    ],
+    "rows": [
+      {
+        "part": "cup",
+        "row": 1,
+        "stitches": 6,
+        "circumferenceCm": 2.777
+      },
+      {
+        "part": "cup",
+        "row": 2,
+        "stitches": 12,
+        "circumferenceCm": 5.416
+      },
+      {
+        "part": "cup",
+        "row": 3,
+        "stitches": 18,
+        "circumferenceCm": 8.027
+      },
+      {
+        "part": "cup",
+        "row": 4,
+        "stitches": 24,
+        "circumferenceCm": 10.307
+      },
+      {
+        "part": "cup",
+        "row": 5,
+        "stitches": 24,
+        "circumferenceCm": 11.672
+      },
+      {
+        "part": "cup",
+        "row": 6,
+        "stitches": 24,
+        "circumferenceCm": 12.04
+      },
+      {
+        "part": "cup",
+        "row": 7,
+        "stitches": 24,
+        "circumferenceCm": 12.035
+      },
+      {
+        "part": "cup",
+        "row": 8,
+        "stitches": 24,
+        "circumferenceCm": 12.006
+      },
+      {
+        "part": "cup",
+        "row": 9,
+        "stitches": 24,
+        "circumferenceCm": 11.997
+      },
+      {
+        "part": "cup",
+        "row": 10,
+        "stitches": 24,
+        "circumferenceCm": 11.997
+      },
+      {
+        "part": "cup",
+        "row": 11,
+        "stitches": 24,
+        "circumferenceCm": 11.997
+      },
+      {
+        "part": "cup",
+        "row": 12,
+        "stitches": 24,
+        "circumferenceCm": 11.997
+      }
+    ],
+    "strainMax": 0.0059,
+    "strainP95": 0.0047,
+    "hotSpots": []
+  },
+  "sha256": {
+    "positions": "3a4a830cec184dc970f5f304429000d0498e1c1ff99f780709c15221dfc66e43",
+    "strain": "317c456ba0a2e0cdb189542adbe80179ec87bce9fef5c9cfd206e791474a0a8e",
+    "svg": {
+      "model": "3f79d98596ca02665ec9cda3fd834143e1ef78ca71eeea896435dade5f319c92",
+      "preview": "ee28f2fb56bedc6e700f603a58281ceea71e396a524a1b0f91d6f23b24c037aa",
+      "front": "c613d73c7025ae6f697e4f6b32f382ce41f8f979068f255e93f77b8d9ad71be0",
+      "side": "0922bdd4ba600883bef830afab92f6e28dfa52371505bb64e3bb80aab35d5c6b",
+      "top": "49d178a9d4d36933f85c082604f2c3f295e949936e0ea93cc7223d23de82fe85",
+      "iso": "780d64297e93cf852b83e35e1b3f62c442afc560167d47aad004fad09c4548a6"
+    }
+  }
+}

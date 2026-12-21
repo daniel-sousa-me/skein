@@ -1,0 +1,43 @@
+# A little cat worked in one piece from the feet up, with felt ears and a stitched face.
+pattern "Little cat"
+yarn grey: worsted #8f98a3
+yarn pink: worsted #d9607a
+hook 3.5mm
+gauge 20 sc x 22 rows = 10cm
+
+part leg x2 (rounds spiral):
+  R1: mr 6 (6)
+  R2: inc x6 (12)
+  R3-R5: sc 12 (12)
+
+part body (rounds spiral):
+  R0: on leg[1].R5, ch 3, on leg[2].R5 (30)
+  R1-R7: sc 30 (30)
+  R8: [sc 3, dec] around (24)
+  R9: [sc 2, dec] around (18)
+  R10: [sc 2, inc] around (24)
+  R11: [sc 3, inc] around (30)
+  R12-R17: sc 30 (30)
+  R18: [sc 3, dec] around (24)
+  R19: [sc 2, dec] around (18)
+  R20: [sc, dec] around (12)
+  R21: dec around (6)
+  close
+
+part tail (rounds spiral):
+  R1: mr 6 (6)
+  R2-R12: sc 6 (6)
+
+shape:
+  stuff leg firm
+  stuff body firm
+  sew tail.R12 to body.R6[14]
+  up body.R1 to body.R20
+  view 80 12
+  eye 8mm on body.R15[26]
+  eye 8mm on body.R15[4]
+  bead 6mm #d9607a on body.R14[30]
+  embroider pink body.R13[27] to body.R12[30] to body.R13[3]
+  cut ear #8f98a3 2mm: -7 0, 7 0, 1 13, -1 13
+  glue ear to body.R19[16] standing
+  glue ear to body.R19[3] standing

@@ -1,0 +1,19 @@
+# A small stuffed ball: magic ring, increases, decreases and a closed end.
+pattern "Ball"
+yarn main: worsted #c8553d
+hook 3.5mm
+gauge 20 sc x 22 rows = 10cm
+
+part ball (rounds spiral):
+  R1: mr 6 (6)
+  R2: inc x6 (12)
+  R3: [sc, inc] x6 (18)
+  R4: [sc 2, inc] x6 (24)
+  R5-R8: sc 24 (24)
+  R9: [sc 2, dec] x6 (18)
+  R10: [sc, dec] x6 (12)
+  R11: dec x6 (6)
+  close
+
+shape:
+  stuff ball firm

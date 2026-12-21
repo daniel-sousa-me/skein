@@ -1,0 +1,13 @@
+# Tall stitches: each turning chain of 3 stands in for the first dc of its row.
+pattern "Swatch in dc"
+yarn main: worsted #b48ead
+hook 4mm
+gauge 20 sc x 22 rows = 10cm
+
+part swatch (rows):
+  R0: ch 20 (20)
+  R1-R10: tch 3 as dc, dc 19 (20)
+  fasten off
+
+shape:
+  view 20 10

@@ -1,0 +1,11 @@
+# expect: E_UNKNOWN_STITCH line 10
+# A UK term: htr is hdc in US terms.
+pattern "Broken"
+yarn main: worsted #c8553d
+hook 3.5mm
+gauge 20 sc x 22 rows = 10cm
+
+part ball (rounds spiral):
+  R1: mr 6 (6)
+  R2: [htr 2 in next] x6 (12)
+  fasten off

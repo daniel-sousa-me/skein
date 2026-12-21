@@ -1,0 +1,14 @@
+# expect: E_UNKNOWN_REF line 14
+# A cue names a row that does not exist. The stitches are still valid.
+pattern "Broken"
+yarn main: worsted #c8553d
+hook 3.5mm
+gauge 20 sc x 22 rows = 10cm
+
+part ball (rounds spiral):
+  R1: mr 6 (6)
+  R2-R4: sc 6 (6)
+  close
+
+shape:
+  pin ball.R9[1] at 1cm 0cm 0cm

@@ -1,0 +1,12 @@
+# expect: E_NO_TARGET line 11
+# The round before has no chain space.
+pattern "Broken"
+yarn main: worsted #c8553d
+hook 3.5mm
+gauge 20 sc x 22 rows = 10cm
+
+part ball (rounds spiral):
+  R1: mr 6 (6)
+  R2: inc x6 (12)
+  R3: sc 11, (sc, ch 2, sc) in sp (15)
+  fasten off

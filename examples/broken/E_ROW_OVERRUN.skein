@@ -1,0 +1,11 @@
+# expect: E_ROW_OVERRUN line 10
+# Seven increases need seven stitches, and the round before has six.
+pattern "Broken"
+yarn main: worsted #c8553d
+hook 3.5mm
+gauge 20 sc x 22 rows = 10cm
+
+part ball (rounds spiral):
+  R1: mr 6 (6)
+  R2: inc x7 (14)
+  fasten off

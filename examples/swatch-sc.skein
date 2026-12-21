@@ -1,0 +1,14 @@
+# A flat square in single crochet, turned after every row.
+pattern "Swatch in sc"
+yarn main: worsted #d9c7a3
+hook 4mm
+gauge 20 sc x 22 rows = 10cm
+
+part swatch (rows):
+  R0: ch 21 (21)
+  R1: skip 1, sc 20 (20)
+  R2-R20: tch 1, sc 20 (20)
+  fasten off
+
+shape:
+  view 20 10

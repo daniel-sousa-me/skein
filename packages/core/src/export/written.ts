@@ -1,0 +1,403 @@
+import type { CompileResult } from "../compile/compile.js";
+import { CONVENTIONS, type Convention, type PhraseKey } from "../data/conventions.js";
+import { STITCH_DEFS, SUGAR, VIRTUAL_KINDS } from "../data/stitches.js";
+import type { Item, OnItem, PartAst, PartRef, Ref, RowAst, StitchItem, Target } from "../parse/ast.js";
+import { resolveStitch } from "../parse/parser.js";
+import type { Pattern } from "../types.js";
+import { yarnNeeds } from "./yarn.js";
+
+export type Terms = "us" | "uk" | "pt";
+
+/** One line of the written pattern. `source` is the line of the pattern file it comes from. */
+export interface WrittenLine { text: string; source?: number }
+
+export function exportWritten(result: CompileResult, opts: { terms: Terms }): string {
+  return writtenLines(result, opts).map((l) => l.text).join("\n") + "\n";
+}
+
+export function writtenLines(result: CompileResult, opts: { terms: Terms }): WrittenLine[] {
+  if (!result.pattern || !result.ast) throw new Error("Only a compiled pattern can be exported.");
+  const convention = CONVENTIONS[opts.terms];
+  if (!convention) throw new Error(`Unknown terms "${opts.terms}". Use one of ${Object.keys(CONVENTIONS).join(", ")}.`);
+  return new Writer(convention, result.pattern).write(result.ast);
+}
+
+/** One thing to do at a time, for following the pattern with the hook in hand. */
+export interface WorkStep {
+  /** Stays the same when other rows change: `ear[2].R3`, `ear[2].end`, or the text of a finishing step. */
+  id: string;
+  /** The piece it belongs to, or the finishing. */
+  heading: string;
+  text: string;
+  source?: number;
+  /** The stitches it makes. */
+  stitches: number[];
+  /** Stitches from this one on are not made yet. */
+  madeTo: number;
+  /** The part in hand and the pieces it stands on. Missing in the finishing, which needs them all. */
+  parts?: string[];
+  /** What to do stitch by stitch, for counting through the row. */
+  moves: Move[];
+}
+
+/** One thing the hook does: a stitch, an increase, a group into one place, or a turning chain. */
+export interface Move {
+  text: string;
+  stitches: number[];
+  /** Its place in a run of equal stitches, such as the third of `sc 5`. */
+  run?: { at: number; of: number };
+  /** Its place in a repeat. */
+  repeat?: { at: number; of: number };
+}
+
+/** Every row of every copy, in the order of work. */
+export function workSteps(result: CompileResult, opts: { terms: Terms }): WorkStep[] {
+  if (!result.pattern || !result.ast) throw new Error("Only a compiled pattern can be followed.");
+  return new Writer(CONVENTIONS[opts.terms], result.pattern).steps(result.ast);
+}
+
+type Ast = NonNullable<CompileResult["ast"]>;
+
+class Writer {
+  /** Abbreviations met while writing, in order of the stitch table and then of appearance. */
+  private readonly key = new Map<string, string>();
+  constructor(private readonly c: Convention, private readonly pattern: Pattern) {}
+
+  write(ast: Ast): WrittenLine[] {
+    const parts: WrittenLine[] = [];
+    for (const p of ast.parts) parts.push(...this.part(p, ast));
+    const finishing = this.finishing(ast);
+    const gauge = ast.gauge;
+    const sc = this.term("sc");
+
+    const out: WrittenLine[] = [{ text: `# ${ast.name}` }, { text: "" }];
+    const meta = Object.entries(ast.meta);
+    if (meta.length) out.push(...meta.map(([k, v]) => ({ text: `- ${capital(k)}: ${v}` })), { text: "" });
+    out.push({ text: `## ${this.say("materials")}` }, { text: "" });
+    const needs = new Map(yarnNeeds(this.pattern).map((n) => [n.yarn, n.metres]));
+    for (const y of ast.yarns) {
+      const m = needs.get(y.id), much = m === undefined ? "" : this.say("yarnNeed", { m, yd: Math.round(m * 1.0936) });
+      out.push({ text: `- ${this.say("yarn", { name: display(y.id), weight: y.yarn.weight, color: y.yarn.color })}${much}`, source: y.span.line });
+    }
+    out.push({ text: `- ${this.say("hook", { mm: ast.hookMm })}` });
+    out.push(...this.accessories());
+    out.push({ text: `- ${this.say("gauge", { n: gauge.stitches, st: sc, rows: gauge.rows, cm: gauge.cm })}` }, { text: "" });
+    out.push({ text: `## ${this.say("abbreviations")}` }, { text: "" });
+    const order = Object.keys(STITCH_DEFS).map((k) => this.termOf(k));
+    const rank = (t: string) => (order.includes(t) ? order.indexOf(t) : order.length);
+    const entries = [...this.key].map((e, i) => ({ e, i })).sort((a, b) => rank(a.e[0]) - rank(b.e[0]) || a.i - b.i);
+    out.push(...entries.map(({ e }) => ({ text: `- ${e[0]}: ${e[1]}` })), { text: "" });
+    out.push(...parts);
+    if (finishing.length) out.push({ text: `## ${this.say("finishing")}` }, { text: "" }, ...finishing, { text: "" });
+    out.pop();
+    return out;
+  }
+
+  steps(ast: Ast): WorkStep[] {
+    const { stitches, parts } = this.pattern, out: WorkStep[] = [];
+    let madeTo = 0;
+    const bare = (l: WrittenLine) => ({ text: l.text.replace(/^- /, ""), source: l.source });
+    for (const p of ast.parts) for (let copy = 1; copy <= p.copies; copy++) {
+      const graph = parts.find((q) => q.id === (p.copies > 1 ? `${p.id}[${copy}]` : p.id))!;
+      const name = capital(display(p.id)), heading = p.copies > 1 ? this.say("copyOf", { part: name, i: copy, n: p.copies }) : name;
+      const inHand = this.standsOn(graph.id);
+      const notes = (after: number) => p.notes.filter((n) => n.after === after).forEach((n, i) => out.push({
+        id: `${graph.id}.${after === Infinity ? "end" : after < 0 ? "start" : `R${after}`}.note${i + 1}`, heading, text: n.text, source: n.span.line, stitches: [], madeTo, parts: inHand, moves: [],
+      }));
+      notes(-1);
+      p.rows.forEach((row, index) => {
+        for (let n = row.from; n <= row.to; n++) {
+          const made = graph.rows.find((r) => r.number === n)!.stitches;
+          for (const id of made) madeTo = Math.max(madeTo, id + 1);
+          out.push({
+            id: `${graph.id}.R${n}`, heading, text: this.row({ ...row, from: n, to: n }, index, p.mode !== "rows", graph.rows), source: row.span.line,
+            stitches: made, madeTo, parts: inHand, moves: this.moves(row, made, p.mode !== "rows"),
+          });
+        }
+        notes(row.to);
+      });
+      for (const l of this.beforeClosing(p, ast).map(bare)) out.push({ id: `${graph.id} ${l.text}`, heading, ...l, stitches: [], madeTo, parts: inHand, moves: [] });
+      for (const s of stitches) if (s.part === graph.id) madeTo = Math.max(madeTo, s.id + 1);
+      out.push({ id: `${graph.id}.end`, heading, text: this.say(p.ending === "close" ? "close" : "fastenOff"), source: p.endingSpan?.line, stitches: [], madeTo, parts: inHand, moves: [] });
+      notes(Infinity);
+    }
+    for (const l of this.finishing(ast).map(bare)) out.push({ id: l.text, heading: this.say("finishing"), ...l, stitches: [], madeTo: stitches.length, moves: [] });
+    return out;
+  }
+
+  private standsOn(id: string): string[] {
+    const { stitches } = this.pattern, found = new Set([id]);
+    for (const part of found) for (const s of stitches) if (s.part === part) for (const a of s.anchors) found.add(stitches[a.stitch].part);
+    return [...found];
+  }
+
+  /** Takes a row apart into moves, and hands each the stitches it made. */
+  private moves(row: RowAst, made: number[], rounds: boolean): Move[] {
+    const real = made.filter((id) => !VIRTUAL_KINDS.includes(this.pattern.stitches[id].kind));
+    type Plan = Omit<Move, "stitches"> & { makes: number };
+    /** What a list of items makes. `around` is worked out from what the rest of the row leaves for it. */
+    const plan = (items: Item[], around: number): Plan[] => {
+      const out: Plan[] = [];
+      let before = "";
+      const add = (text: string, makes: number, more: Partial<Plan> = {}) => { out.push({ text: before + text, makes, ...more }); before = ""; };
+      for (const it of items) switch (it.type) {
+        case "tch": add(this.item(it, rounds), it.as ? 1 : it.n); break;
+        case "join": add(this.item(it, rounds), 1); break;
+        case "skip": case "color": before += `${this.item(it, rounds)}, `; break;
+        case "group": add(this.item(it, rounds), total(plan(it.items, 0))); break;
+        case "repeat": {
+          const times = it.times === "around" ? around : it.times;
+          for (let i = 1; i <= times; i++) for (const m of plan(it.items, 0)) {
+            const { text, makes, ...more } = m;
+            add(text, makes, { ...more, ...(times > 1 && { repeat: { at: i, of: times } }) });
+          }
+          break;
+        }
+        case "stitch": {
+          const n = it.n ?? 1, each = it.name === "mr" ? 1 : SUGAR[it.name]?.make ?? 1;
+          // Stitches that share a place are one move. So are a few chains.
+          if ((it.target && it.target.type !== "ring") || (it.name === "ch" && n <= 5)) { add(this.item(it, rounds), n * each); break; }
+          const text = it.name === "mr" ? this.say("inMagicRing", { items: this.term("sc") }) : this.item({ ...it, n: undefined }, rounds);
+          for (let i = 1; i <= n; i++) add(text, each, n > 1 ? { run: { at: i, of: n } } : {});
+        }
+      }
+      return out;
+    };
+    const total = (moves: Plan[]) => moves.reduce((n, m) => n + m.makes, 0);
+    const once = row.items.find((i) => i.type === "repeat" && i.times === "around");
+    const each = once?.type === "repeat" ? total(plan(once.items, 0)) : 0;
+    const planned = plan(row.items, each ? (real.length - total(plan(row.items, 0))) / each : 0);
+    if (total(planned) !== real.length) return real.map((id) => ({ text: this.term(this.pattern.stitches[id].kind), stitches: [id] }));
+    let from = 0;
+    return planned.map(({ makes, ...m }) => ({ ...m, stitches: real.slice(from, (from += makes)) }));
+  }
+
+  /** The part whose closing shuts this one, if any: itself, or one that is worked onto it. */
+  private shutBy(id: string, ast: Ast): string | undefined {
+    const p = ast.parts.find((q) => q.id === id);
+    if (p?.ending === "close") return id;
+    const next = ast.parts.find((q) => q.id !== id && q.rows.some((r) => r.items.some((i) => i.type === "on" && i.ref.part === id)));
+    return next && this.shutBy(next.id, ast);
+  }
+
+  /** Eyes are fastened from the inside, and stuffing goes in, while there is still a way in. */
+  private beforeClosing(p: PartAst, ast: Ast): WrittenLine[] {
+    const mine = (c: Ast["cues"][number]) => (c.type === "stuff" ? c.part.part : inside(c) ? c.ref.part : undefined);
+    const cues = ast.cues.filter((c) => { const part = mine(c); return part !== undefined && this.shutBy(part, ast) === p.id; });
+    return this.cueLines([...cues.filter((c) => c.type !== "stuff"), ...cues.filter((c) => c.type === "stuff")]);
+  }
+
+  private part(p: PartAst, ast: Ast): WrittenLine[] {
+    const name = capital(display(p.id));
+    const out: WrittenLine[] = [
+      { text: `## ${p.copies > 1 ? this.say("make", { part: name, n: p.copies }) : name}`, source: p.span.line }, { text: "" },
+    ];
+    const rounds = p.mode !== "rows";
+    if (rounds) this.note("roundKey", "roundName");
+    const graph = this.pattern.parts.find((q) => q.id === p.id || q.id === `${p.id}[1]`)!;
+    const notes = (after: number) => p.notes.filter((n) => n.after === after).map((n) => ({ text: `- ${n.text}`, source: n.span.line }));
+    out.push(...notes(-1));
+    p.rows.forEach((row, index) => out.push({ text: `- ${this.row(row, index, rounds, graph.rows)}`, source: row.span.line }, ...notes(row.to)));
+    out.push(...this.beforeClosing(p, ast));
+    out.push({ text: "" }, { text: this.say(p.ending === "close" ? "close" : "fastenOff"), source: p.endingSpan?.line }, { text: "" });
+    const last = notes(Infinity);
+    if (last.length) out.push(...last, { text: "" });
+    return out;
+  }
+
+  private row(row: RowAst, index: number, rounds: boolean, graph: Pattern["parts"][number]["rows"]): string {
+    const counts: number[] = [];
+    for (let n = row.from; n <= row.to; n++)
+      counts.push(graph.find((r) => r.number === n)!.stitches.filter((id) => this.pattern.stitches[id].counted).length);
+    const same = counts.every((c) => c === counts[0]);
+    const label = row.to > row.from ? this.say(rounds ? "rounds" : "rows", { a: row.from, b: row.to }) : this.say(rounds ? "round" : "row", { n: row.from });
+    if (row.items.some((i) => i.type === "on")) return this.onto(row, label, graph, rounds);
+    const items: string[] = [];
+    // The turn at the end of a row is written at the start of the next one, after its chain.
+    // After a foundation chain it goes without saying.
+    let turn = !rounds && index > 0;
+    // With several yarns, every part says which one it begins with.
+    const [head] = row.items;
+    if (index === 0 && this.pattern.contexts.length > 1) {
+      const yarn = head?.type === "color" ? head.yarn : Object.keys(this.pattern.yarns)[0];
+      items.push(this.say("startColor", { yarn: display(yarn) }));
+    }
+    for (const it of row.items) {
+      if (index === 0 && it === head && it.type === "color") continue;
+      if (turn && it.type !== "tch" && it.type !== "color") { if (index > 1) items.push(this.say("turn")); turn = false; }
+      items.push(this.item(it, rounds));
+      if (turn && it.type === "tch") { items.push(this.say("turn")); turn = false; }
+    }
+    return `${label}: ${items.join(", ")} (${same ? counts[0] : counts.join(", ")})`;
+  }
+
+  /** The row or round that lies on finished pieces. */
+  private onto(row: RowAst, label: string, graph: Pattern["parts"][number]["rows"], rounds: boolean): string {
+    const items = row.items.map((it) => {
+      if (it.type !== "on") return this.item(it, true);
+      if (it.side || !rounds || it.ref.first === undefined || it.ref.first !== it.ref.last) return this.onPlace(it);
+      return this.say("ontoStart", { part: refName(it.ref), word: this.say("roundWord"), n: it.ref.row!, i: it.ref.first });
+    });
+    const last = row.items[row.items.length - 1];
+    if (rounds && last.type === "on" && row.items.some((i) => i.type === "stitch")) items.push(this.say("ontoBack", { ch: this.term("ch") }));
+    return this.say(!rounds ? "ontoRow" : row.items.some((i) => i.type === "on" && i.side) ? "ontoOne" : "onto", { label, items: items.join(", "), count: graph.find((r) => r.number === row.from)!.offers! });
+  }
+
+  private item(it: Item, rounds: boolean): string {
+    switch (it.type) {
+      case "on": return this.onPlace(it);
+      case "skip": return this.say("skip", { n: it.n });
+      case "leave": this.note("stKey", "stName"); return this.say("leave");
+      case "join": this.note("stKey", "stName"); return this.say("join", { st: this.term("slst") });
+      case "color": return this.say("color", { yarn: display(it.yarn) });
+      case "tch": {
+        const chains = this.many(this.term("ch"), it.n);
+        return it.as ? this.say("countsAs", { chains, st: this.term(it.as) }) : chains;
+      }
+      case "repeat": {
+        const inner = it.items.map((i) => this.item(i, rounds)).join(", ");
+        const items = it.bracketed || inner.includes(" ") ? `[${inner}]` : inner;
+        return it.times === "around" ? this.say(rounds ? "aroundRound" : "aroundRow", { items }) : this.say("repeat", { items, n: it.times });
+      }
+      case "group": {
+        const inner = it.items.map((i) => this.item(i, rounds)).join(", ");
+        const text = this.into(it.items.length > 1 ? `(${inner})` : inner, it.target, rounds);
+        // The join leaves the hook at the first stitch, and the space may be further on.
+        return rounds && it.items[0].type === "tch" && it.target.type === "sp" ? `${this.say("toSpace", { st: this.term("slst") })}, ${text}` : text;
+      }
+      case "stitch": return this.stitch(it, rounds);
+    }
+  }
+
+  private stitch(it: StitchItem, rounds: boolean): string {
+    if (it.name === "mr") return this.say("inMagicRing", { items: this.many(this.term("sc"), it.n ?? 1) });
+    let text: string;
+    if (Object.hasOwn(SUGAR, it.name)) {
+      const sugar = SUGAR[it.name];
+      const st = this.termOf(sugar.kind);
+      const short = this.say(it.name as PhraseKey);
+      this.term(sugar.kind);
+      this.note(short, this.say(`${it.name}Name` as PhraseKey, { st }), true);
+      text = it.n === undefined ? short : this.many(short, it.n);
+    } else {
+      const s = resolveStitch(it.name)!;
+      if (s.pop) {
+        const values = { st: this.term(s.kind), n: s.legs! }, short = this.say(s.pop as PhraseKey, values);
+        this.note(short, this.say(`${s.pop}Name` as PhraseKey, values), true);
+        text = it.n === undefined ? short : this.say("togMany", { tog: short, n: it.n });
+      } else if (s.over > 1) {
+        const st = this.termAt(s.kind, s.site);
+        const tog = this.say("tog", { st, n: s.over });
+        this.note(tog, this.say("togName", { st, n: s.over }), true);
+        text = it.n === undefined ? tog : this.say("togMany", { tog, n: it.n });
+      } else text = it.n === undefined ? this.termAt(s.kind, s.site) : this.many(this.termAt(s.kind, s.site), it.n);
+    }
+    if (it.loop) {
+      const back = it.loop === "blo";
+      this.note(back ? "loopKeyBack" : "loopKeyFront", back ? "loopNameBack" : "loopNameFront");
+      text = this.say(back ? "backLoop" : "frontLoop", { item: text });
+    }
+    return it.target ? this.into(text, it.target, rounds) : text;
+  }
+
+  private into(items: string, t: Target, rounds: boolean): string {
+    switch (t.type) {
+      case "next": this.note("stKey", "stName"); return this.say("inNext", { items });
+      case "sp": this.note("spaceKey", "spaceName"); return this.say("inSpace", { items });
+      case "ring": return this.say("inRing", { items });
+      case "chain": return this.say("inChain", { items, n: t.n });
+      case "ref":
+        this.note("stKey", "stName");
+        if (t.ref.label !== undefined) return this.say("inLabel", { items, label: t.ref.label });
+        return this.say("inStitch", { items, i: t.ref.first ?? 1, row: this.say(rounds ? "round" : "row", { n: t.ref.row! }) });
+    }
+  }
+
+  /** What to have ready besides yarn, with equal things counted together. */
+  private accessories(): WrittenLine[] {
+    const found = new Map<string, { n: number; text: (n: number) => string }>();
+    const count = (key: PhraseKey, mm: number, color: string | undefined, name = "") => {
+      const id = `${key} ${mm} ${color} ${name}`, seen = found.get(id);
+      if (seen) seen.n++;
+      else found.set(id, { n: 1, text: (n) => this.say(key, { n, mm, color: color ? `, ${color}` : "", name: display(name) }) });
+    };
+    for (const c of this.pattern.cues) {
+      if (c.type === "eye") count(c.googly ? "googlyEyes" : "eyes", c.sizeMm, c.color);
+      if (c.type === "bead") count("beads", c.sizeMm, c.color);
+      if (c.type === "glue") count("cuts", c.cut.thickMm, c.cut.color, c.cut.name);
+    }
+    return [...found.values()].map((f) => ({ text: `- ${f.text(f.n)}` }));
+  }
+
+  private finishing(ast: Ast): WrittenLine[] {
+    return this.cueLines(ast.cues.filter((c) => !(c.type === "stuff" || inside(c)) || !this.shutBy(c.type === "stuff" ? c.part.part : c.ref.part, ast)));
+  }
+
+  private cueLines(cues: Ast["cues"]): WrittenLine[] {
+    const kept = new Set(this.pattern.cues.map((c) => c.line));
+    const out: WrittenLine[] = [];
+    for (const cue of cues) {
+      if (!kept.has(cue.span.line)) continue;
+      if (cue.type === "stuff")
+        out.push({ text: `- ${this.say(`stuff${capital(cue.level)}` as PhraseKey, { part: capital(refName(cue.part)) })}`, source: cue.span.line });
+      const source = cue.span.line;
+      if (cue.type === "eye" || cue.type === "bead") out.push({ text: `- ${this.say(cue.type === "eye" ? "fixEye" : "fixBead", { mm: cue.sizeMm, place: this.place(cue.ref) })}`, source });
+      if (cue.type === "glue") out.push({ text: `- ${this.say("glue", { name: display(cue.name), place: this.place(cue.ref) })}`, source });
+      if (cue.type === "embroider") out.push({ text: `- ${this.say("embroider", { yarn: display(cue.yarn), place: cue.refs.map((r) => this.place(r)).join(" → ") })}`, source });
+      if (cue.type === "sew")
+        out.push({ text: `- ${this.say(cue.flat ? "sewFlat" : "sew", { part: refName(cue.from), place: this.place(cue.to) })}`, source: cue.span.line });
+    }
+    return out;
+  }
+
+  /** Where a row on a finished piece goes: a row of it, the ends of its rows, or the far side of its chain. */
+  private onPlace(it: OnItem): string {
+    const part = refName(it.ref);
+    if (it.side) {
+      const place = this.say(it.side === "side" ? "placeSide" : "placeOtherSide", { part });
+      return it.ref.row === undefined ? place : this.say("placeEnds", { place, a: it.ref.row, b: it.toRow! });
+    }
+    const piece = this.pattern.parts.find((p) => p.id === it.ref.part || p.id === `${it.ref.part}[${it.ref.copy}]`)!;
+    const chain = piece.mode === "rows" && it.ref.first === undefined && piece.rows[0].number === it.ref.row && piece.rows.length > 1 && piece.rows[0].stitches.every((id) => this.pattern.stitches[id].kind === "ch");
+    return chain ? this.say("placeUnder", { part, ch: this.term("ch") }) : this.place(it.ref);
+  }
+
+  private place(r: Ref): string {
+    const part = refName(r);
+    if (r.label !== undefined) return this.say("placeLabel", { part, label: r.label });
+    const rounds = this.pattern.parts.find((p) => p.id === r.part || p.id.startsWith(`${r.part}[`))!.mode !== "rows";
+    const word = this.say(rounds ? "roundWord" : "rowWord");
+    if (r.first === undefined) return this.say("placeRow", { word, n: r.row!, part });
+    return this.say(r.first === r.last ? "placeStitch" : "placeRange", { word, n: r.row!, part, i: r.first, j: r.last! });
+  }
+
+  private termOf(kind: string): string { return this.pattern.stitchDefs[kind]?.terms[this.c.id] ?? kind; }
+  /** The abbreviation of a kind, which also enters it in the key. */
+  private term(kind: string): string {
+    const t = this.termOf(kind);
+    this.key.set(t, this.c.names[kind] ?? kind);
+    return t;
+  }
+  /** The abbreviation of a kind, worked around a post if `site` says so. */
+  private termAt(kind: string, site: string | undefined): string {
+    if (site === undefined) return this.term(kind);
+    const st = this.say(site === "front-post" ? "frontPost" : "backPost", { st: this.termOf(kind) });
+    this.note(st, this.say(site === "front-post" ? "frontPostName" : "backPostName", { name: this.c.names[kind] ?? kind }), true);
+    return st;
+  }
+  private note(key: string, name: string, literal = false): void {
+    const k = literal ? key : this.say(key as PhraseKey);
+    if (!this.key.has(k)) this.key.set(k, literal ? name : this.say(name as PhraseKey));
+  }
+  private many(st: string, n: number): string { return this.say("stitch", { st, n }); }
+  private say(key: PhraseKey, values: Record<string, string | number> = {}): string {
+    return this.c.phrases[key].replace(/\{(\w+)\}/g, (_, name: string) => String(values[name] ?? ""));
+  }
+}
+
+/** A safety eye has a washer on the inside. Googly eyes are glued on. */
+function inside<C extends { type: string }>(c: C): c is Extract<C, { type: "eye" }> { return c.type === "eye" && !("googly" in c && c.googly); }
+
+function display(id: string): string { return id.replace(/_/g, " "); }
+function capital(s: string): string { return s.charAt(0).toUpperCase() + s.slice(1); }
+function refName(r: PartRef): string { return display(r.part) + (r.copy === undefined ? "" : ` ${r.copy}`); }

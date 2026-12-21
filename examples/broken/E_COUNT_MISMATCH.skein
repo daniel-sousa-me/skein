@@ -1,0 +1,11 @@
+# expect: E_COUNT_MISMATCH line 10
+# The row makes 12 stitches, not 18.
+pattern "Broken"
+yarn main: worsted #c8553d
+hook 3.5mm
+gauge 20 sc x 22 rows = 10cm
+
+part ball (rounds spiral):
+  R1: mr 6 (6)
+  R2: inc x6 (18)
+  fasten off

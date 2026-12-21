@@ -1,0 +1,6 @@
+{
+  "name": "@skein/cli", "version": "0.1.0", "type": "module", "license": "AGPL-3.0-only",
+  "bin": { "skein": "./dist/main.js" }, "files": ["dist"],
+  "scripts": { "build": "tsc -p tsconfig.json" },
+  "dependencies": { "@skein/core": "workspace:*", "@skein/mcp": "workspace:*", "@skein/viewer": "workspace:*", "ws": "^8.23.4" }
+}

@@ -1,0 +1,13 @@
+# expect: E_UNSUPPORTED line 11
+# A technique the engine knows of but cannot do yet.
+pattern "Broken"
+yarn main: worsted #c8553d
+hook 3.5mm
+gauge 20 sc x 22 rows = 10cm
+
+part ball (rounds spiral):
+  R1: mr 6 (6)
+  R2: inc x6 (12)
+  R3: rsc 12 (12)
+  R4: sc 12 (12)
+  fasten off

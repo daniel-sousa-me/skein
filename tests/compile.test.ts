@@ -1,0 +1,590 @@
+import { describe, expect, it } from "vitest";
+import { cameraFor, compile, excerpt, missingText, simulateOp, renderOp, salvage, exportWritten, pageOp, workSteps, workView, yarnNeeds, simulate, accessories, renderSvg } from "@skein/core";
+import { codes, HEAD, into, names, problems, read, rows } from "./util.js";
+
+describe("examples", () => {
+  it.each(names("examples"))("%s compiles without diagnostics", (n) => expect(compile(read(`examples/${n}.skein`)).diagnostics).toEqual([]));
+  it("reads Windows line ends the same way", () => {
+    const text = read("examples/bear.skein");
+    expect(compile(text.replace(/\r?\n/g, "\r\n")).pattern).toEqual(compile(text).pattern);
+  });
+});
+
+describe("broken examples", () => {
+  it.each(names("examples/broken"))("%s gives one diagnostic, where and what it promises", async (n) => {
+    const { simulate, CODES } = await import("@skein/core");
+    const text = read(`examples/broken/${n}.skein`);
+    const [, code, line] = /# expect: (\w+) line (\d+)/.exec(text)!;
+    const steps = /# max-steps: (\d+)/.exec(text)?.[1];
+    const r = compile(text);
+    const all = r.pattern ? [...r.diagnostics, ...simulate(r.pattern, { maxSteps: steps ? Number(steps) : undefined }).diagnostics] : r.diagnostics;
+    expect(code).toBe(n);
+    expect(Object.keys(CODES)).toContain(code);
+    expect(all.map((d) => [d.code, d.span.line])).toEqual([[code, Number(line)]]);
+    expect(all[0].hint).toBeTruthy();
+  });
+  it("covers every code that a pattern can raise", async () => {
+    const { CODES } = await import("@skein/core");
+    // The language has no way to name an unknown site yet.
+    expect(names("examples/broken")).toEqual(Object.keys(CODES).filter((c) => c !== "W_UNKNOWN_SITE").sort());
+  });
+});
+
+describe("target rules", () => {
+  it("works rounds in order and rows in reverse", () => {
+    const round = rows("rounds spiral", "R1: mr 6", "R2: sc 6");
+    expect([1, 2, 6].map((i) => into(round, 2, i))).toEqual([[1], [2], [6]]);
+    const flat = rows("rows", "R0: ch 6", "R1: skip 1, sc 5", "R2: tch 1, sc 5");
+    expect([1, 5].map((i) => into(flat, 1, i))).toEqual([[5], [1]]);
+    expect([1, 5].map((i) => into(flat, 2, i))).toEqual([[5], [1]]);
+  });
+  it("increases, decreases and skips", () => {
+    const p = rows("rounds spiral", "R1: mr 6", "R2: inc, sc2tog, skip 1, (sc, ch 2, sc) in next, leave", "R3: sc 3, (sc 2) in sp, sc");
+    expect([1, 2, 3, 4, 5, 6, 7].map((i) => into(p, 2, i))).toEqual([[1], [1], [2, 3], [5], [], [], [5]]);
+    expect([1, 2, 3, 4, 5, 6].map((i) => into(p, 3, i))).toEqual([[1], [2], [3], [5], [6], [7]]);
+  });
+  it("jumps to the next run of chains with `in sp`, dropping what lies before it", () => {
+    const p = rows("rounds spiral", "R1: mr 6", "R2: sc 5, ch 1, sc", "R3: (sc 2) in sp, sc");
+    expect([1, 2, 3].map((i) => into(p, 3, i))).toEqual([[6], [6], [7]]);
+  });
+  it("leaves `tch` out of the count, and `tch as` in it", () => {
+    const p = rows("rows", "R0: ch 4", "R1-R2: tch 3 as dc, dc 3 (4)", "R3: tch 1, sc 4 (4)");
+    expect(p.stitches.filter((s) => s.row === 3 && !s.counted).map((s) => s.kind)).toEqual(["ch"]);
+    expect(p.stitches.filter((s) => s.row === 2 && s.counted)).toHaveLength(4);
+  });
+  it("takes `in <ref>` and `in ring` without using up a target", () => {
+    const p = rows("rounds spiral", "R1: mr 6", "R2: sc 6, sc in p.R1[1]");
+    expect(into(p, 2, 7)).toEqual([1]);
+  });
+  it("repeats around, nested", () => {
+    const p = rows("rounds spiral", "R1: mr 6", "R2: [[inc] x2, sc] around");
+    expect(p.parts[0].rows[1].stitches).toHaveLength(10);
+  });
+  it("records loops as sites", () => {
+    const p = rows("rounds spiral", "R1: mr 6", "R2: blo sc 3, flo sc 3");
+    expect(p.stitches.filter((s) => s.row === 2).map((s) => s.anchors[0].site)).toEqual(["back-loop", "back-loop", "back-loop", "front-loop", "front-loop", "front-loop"]);
+  });
+  it("starts a part in another yarn, and says so in the export", () => {
+    const r = compile(`${HEAD.replace("hook", "yarn green: worsted #00ff00\nhook")}part a (rounds spiral):\nR1: mr 6\npart b (rounds spiral):\nR1: color green, mr 6\nshape:\nsew b.R1 to a.R1\n`);
+    expect(r.diagnostics).toEqual([]);
+    expect(r.pattern!.stitches.filter((s) => s.counted && s.part === "b").every((s) => r.pattern!.contexts[s.context].yarns[0] === "green")).toBe(true);
+    const text = exportWritten(r, { terms: "us" });
+    expect(text).toContain("- Rnd 1: with main, sc 6 in magic ring (6)");
+    expect(text).toContain("- Rnd 1: with green, sc 6 in magic ring (6)");
+  });
+  it("closes with a cinch through the whole last round", () => {
+    const p = rows("rounds spiral", "R1: mr 6", "R2: sc 6", "close");
+    expect(p.stitches.at(-1)).toMatchObject({ kind: "cinch", anchors: { length: 6 } });
+  });
+});
+
+describe("diagnostics", () => {
+  it("states the arithmetic as the standard asks", () => {
+    const [d, ...more] = problems("rounds spiral", "R1: mr 6 (6)", "R2: inc x6 (12)", "R3: [sc, inc] x5 (18)", "R4: sc 18");
+    expect(more).toEqual([]);
+    expect(d).toMatchObject({
+      code: "E_ROW_UNDERRUN", part: "p", row: 3, expected: 12, actual: 10,
+      message: "Row 3 works into 10 stitches, but row 2 has 12. 2 stitches are left unworked.",
+      hint: "each repeat of [sc, inc] uses 2 stitches and makes 3. 6 repeats would use all 12 and make 18.",
+    });
+  });
+  it("reports every problem in one pass", () =>
+    expect(codes(`${HEAD}part p (rounds spiral):\nR1: mr 6 (6)\nR2: inc x5 (12)\nR3: foo 12 (12)\nR4: sc 13 (12)\n`)).toEqual(["E_ROW_UNDERRUN:7", "E_UNKNOWN_STITCH:8", "E_ROW_OVERRUN:9"]));
+  it("offers US names for UK terms", () => {
+    const [d] = problems("rounds spiral", "R1: mr 6", "R2: htr 6");
+    expect(d).toMatchObject({ hint: "UK htr is `hdc` in US terms.", fix: { replacement: "hdc", span: { col: 5, endCol: 8 } } });
+  });
+  it("applies its own fixes cleanly", () => {
+    const text = `${HEAD}part p (rounds spiral):\nR1: mr 6\nR2: htr 6\n`;
+    const { span, replacement } = compile(text).diagnostics[0].fix!;
+    const lines = text.split("\n");
+    lines[span.line - 1] = lines[span.line - 1].slice(0, span.col - 1) + replacement + lines[span.line - 1].slice(span.endCol - 1);
+    expect(compile(lines.join("\n")).diagnostics).toEqual([]);
+  });
+  it("keeps the pattern valid when a cue goes stale", () => {
+    const r = compile(`${HEAD}part p (rounds spiral):\nR1: mr 6\nshape:\npin p.R7[1] at 0cm 0cm 0cm\nstuff p firm\n`);
+    expect(r.ok).toBe(true);
+    expect(r.diagnostics.map((d) => [d.code, d.severity])).toEqual([["E_UNKNOWN_REF", "warning"]]);
+    expect(r.pattern!.cues.map((c) => c.type)).toEqual(["stuff"]);
+  });
+  it.each(["", "   \n\n", "#", "pattern", 'pattern "', "part", "shape:", "R1: mr 6", `${HEAD}`, `${HEAD}part p (rows):`, `${HEAD}part p (rows):\nR0:`, `${HEAD}part p (rounds spiral):\nR1: [[[(`, "\u0000\uffff🧶", `${HEAD}part p (rows):\nR0-R99999999: ch 1`, `${HEAD}part p (rows):\nR0: ch 99999999999999999999`])(
+    "never throws and always explains itself: %j", (text) => {
+      const r = compile(text);
+      expect(r.ok).toBe(false);
+      expect(r.diagnostics.length).toBeGreaterThan(0);
+    });
+  it("survives random damage to the examples", () => {
+    let seed = 7;
+    const next = (n: number) => (seed = (seed * 48271) % 2147483647) % n;
+    for (const n of names("examples")) for (let k = 0; k < 150; k++) {
+      let t = read(`examples/${n}.skein`);
+      for (let j = 0; j <= next(3); j++) {
+        const at = next(t.length);
+        t = t.slice(0, at) + ["", "(", "]", "9", ",", "x", " in ", "\n", "@a", ".."][next(10)] + t.slice(at + next(4));
+      }
+      const r = compile(t);
+      expect(r.ok).toBe(!r.diagnostics.some((d) => d.severity === "error"));
+      const lines = t.split("\n").length;
+      for (const d of r.diagnostics) expect(d.span.line >= 1 && d.span.line <= lines + 1, `${d.code} ${d.span.line}`).toBe(true);
+    }
+  });
+});
+
+describe("format", () => {
+  it("accepts `skein 1` and keeps unknown header fields", () => {
+    const r = compile(`skein 1\n${HEAD.replace("hook", 'author "Ana"\nhook')}part p (rounds spiral):\nR1: mr 6\n`);
+    expect(r.diagnostics).toEqual([]);
+    expect(Object.values(r.pattern!.meta)).toEqual(["Ana"]);
+  });
+  it("serialises to JSON without loss", () => {
+    const p = compile(read("examples/bear.skein")).pattern!;
+    expect(JSON.parse(JSON.stringify(p))).toEqual(p);
+  });
+});
+
+describe("picture cues", () => {
+  const tube = `${HEAD}part t (rounds spiral):\nR1: mr 6\nR2-R6: sc 6\nshape:\n`;
+  const x = Float64Array.from({ length: 200 }, (_, i) => (i % 3 === 1 ? -i : 0));
+  const near = (v: readonly number[], to: number[]) => v.forEach((n, k) => expect(n).toBeCloseTo(to[k], 9));
+  it("`view` turns the model and the preview only", () => {
+    const p = compile(tube + "view -90 0\n").pattern!;
+    for (const v of ["model", "preview"] as const) near(cameraFor(p, x, v).eye, [-1, 0, 0]);
+    near(cameraFor(p, x, "front").eye, [0, 0, 1]);
+  });
+  it("`up` turns every picture, even upside down", () => {
+    // The rows run down, so up from the first to the last turns the model over.
+    const p = compile(tube + "up t.R1 to t.R6\n").pattern!, c = cameraFor(p, x, "front");
+    near(c.up, [0, -1, 0]); near(c.sky, [0, -1, 0]);
+    near(cross(c.right, c.up), [...c.eye]);
+  });
+  it.each(["view 30", "view 400 10", "view 10 95", "up t.R1", "lay t flat"])("reports `%s`", (cue) => {
+    expect(compile(`${tube}${cue}\n`).diagnostics.map((d) => d.code)).toEqual(["E_SYNTAX"]);
+  });
+  it("leave the model alone", () => {
+    const at = (cues: string) => Buffer.from(simulate(compile(tube + cues).pattern!).positions.buffer).toString("hex");
+    expect(at("view 10 10\nup t.R1 to t.R6\n")).toBe(at("stiff t 1\n"));
+  });
+});
+const cross = (a: readonly number[], b: readonly number[]) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+
+describe("joined pieces", () => {
+  const LEGS = `${HEAD}part leg x2 (rounds spiral):\nR1: mr 6\nR2: inc x6\nR3: sc 12\n`;
+  const body = (...lines: string[]) => compile(`${LEGS}part body (rounds spiral):\n${lines.join("\n")}\n`);
+  const bases = (lines: string[]) => { const p = body(...lines).pattern!; return p.stitches.filter((s) => s.part === "body" && s.row === 1).map((s) => `${p.stitches[s.anchors[0].stitch].part}.${p.stitches[s.anchors[0].stitch].indexInRow}${s.anchors[0].site === "underside" ? "u" : ""}`); };
+
+  it("goes round both legs and along both sides of the chains", () => {
+    const r = body("R0: on leg[1].R3, ch 3, on leg[2].R3 (30)", "R1: [sc 4, inc] around (36)");
+    expect(r.diagnostics).toEqual([]);
+    const all = bases(["R0: on leg[1].R3[1..2], ch 2, on leg[2].R3[5..6] (8)", "R1: sc 8"]);
+    expect(all).toEqual(["leg[1].1", "leg[1].2", "body.1", "body.2", "leg[2].5", "leg[2].6", "body.2u", "body.1u"]);
+  });
+  it("starts at a stitch and goes all the way round", () =>
+    expect(bases(["R0: on leg[1].R3[11], on leg[2].R3 (24)", "R1: sc 24"]).slice(0, 4)).toEqual(["leg[1].11", "leg[1].12", "leg[1].1", "leg[1].2"]));
+  it("works chains once when they also close the round", () =>
+    expect(bases(["R0: on leg[1].R3[1..2], ch 1, on leg[2].R3[1..2], ch 1 (6)", "R1: sc 6"])).toEqual(["leg[1].1", "leg[1].2", "body.1", "leg[2].1", "leg[2].2", "body.2"]));
+  it.each([
+    ["E_COUNT_MISMATCH", "R0: on leg[1].R3, ch 3, on leg[2].R3 (27)"],
+    ["E_NO_TARGET", "R0: on leg[1].R2, on leg[2].R3"],
+    ["E_UNKNOWN_REF", "R0: on leg.R3"],
+    ["E_UNKNOWN_REF", "R0: on arm.R3"],
+    ["E_NO_TARGET", "R0: on leg[1].R3, on leg[1].R3[4..6]"],
+    ["E_MODE", "R0: ch 3, on leg[1].R3"],
+    ["E_MODE", "R0: on leg[1].R3, sc 3"],
+  ])("reports %s for `%s`", (code, line) => expect(body(line).diagnostics.filter((d) => d.code !== "W_UNSEWN_PART").map((d) => d.code)).toEqual([code]));
+  it("asks for the right order of parts", () => {
+    const d = compile(`${HEAD}part body (rounds spiral):\nR0: on leg.R1\nR1: sc 6\npart leg (rounds spiral):\nR1: mr 6\n`).diagnostics.find((q) => q.code !== "W_UNSEWN_PART");
+    expect(d).toMatchObject({ code: "E_UNKNOWN_REF", hint: 'Move it above part "body".' });
+  });
+  it("is written out in every language", () => {
+    const r = body("R0: on leg[1].R3, ch 3, on leg[2].R3 (30)", "R1: sc 30");
+    expect(exportWritten(r, { terms: "us" })).toContain("- Rnd 0: join the pieces. The next round goes around round 3 of the leg 1, ch 3, round 3 of the leg 2, the other side of the ch (30)");
+    expect(exportWritten(r, { terms: "pt" })).toContain("- Volta 0: unir as peças.");
+  });
+});
+
+describe("rows on finished pieces", () => {
+  const flat = (...lines: string[]) => compile(`${HEAD}part a (rows):\nR0: ch 11\nR1: skip 1, sc 10\nR2: tch 1, sc 10\nR3: tch 1, sc 4, leave\npart b (rows):\n${lines.join("\n")}\n`);
+  it("goes back over the free stitches of a row", () => {
+    const r = flat("R0: on a.R2[1..6] (6)", "R1: tch 1, sc 6", "R2: tch 1, sc 6"), p = r.pattern!;
+    expect(r.diagnostics).toEqual([]);
+    expect(p.stitches.filter((s) => s.part === "b" && s.row === 1 && s.counted).map((s) => p.stitches[s.anchors[0].stitch].indexInRow)).toEqual([6, 5, 4, 3, 2, 1]);
+    // The other half of the same row shows the same side.
+    const side = (part: string, n: number) => p.parts.find((q) => q.id === part)!.rows.find((q) => q.number === n)!.direction;
+    expect([side("b", 1), side("b", 2)]).toEqual([side("a", 3), -side("a", 3)]);
+    expect(exportWritten(r, { terms: "uk" })).toContain("- Row 0: join the yarn. The next row goes across row 2 of the a from stitch 1 to 6 (6)");
+  });
+  it("says which stitches are free", () => {
+    const [d] = flat("R0: on a.R2[5..8]", "R1: tch 1, sc 4").diagnostics;
+    expect(d).toMatchObject({ code: "E_NO_TARGET", message: "2 stitches of `a.R2[5..8]` have already been worked into.", hint: "Stitches 1..6 of that row are free." });
+  });
+  it("continues in the same way on a round", () => {
+    const p = compile(`${HEAD}part a (rounds spiral):\nR1: mr 6\nR2: inc x6\npart b (rows):\nR0: on a.R2[2..5]\nR1: tch 1, sc 4\n`).pattern!;
+    expect(p.stitches.filter((s) => s.part === "b" && s.counted).map((s) => p.stitches[s.anchors[0].stitch].indexInRow)).toEqual([2, 3, 4, 5]);
+  });
+});
+
+describe("the sides of a piece", () => {
+  const body = `${HEAD}part p (rows):\nR0: ch 9\nR1: skip 1, sc 8\nR2-R6: tch 1, sc 8\n`;
+  const with_ = (rest: string) => compile(body + rest);
+  const places = (r: ReturnType<typeof compile>, part: string) => { const p = r.pattern!; return p.stitches.filter((s) => s.part === part && s.row === 1 && s.counted).map((s) => { const b = p.stitches[s.anchors[0].stitch]; return `${b.row}.${b.indexInRow} ${s.anchors[0].site}`; }); };
+  const border = "part b (rounds joined):\nR0: on p.R6, on side of p, on p.R0, on side of p (28)\nR1: tch 1, [(sc 3) in next, sc 7, (sc 3) in next, sc 5] x2, join\n";
+  it("go on from where the last row ended, one place for each row", () => {
+    const r = with_("part b (rows):\nR0: on side of p\nR1: tch 1, sc 6\npart c (rows):\nR0: on other side of p.R2..R4\nR1: tch 1, sc 3\n");
+    expect(r.diagnostics).toEqual([]);
+    expect(places(r, "b")).toEqual(["6.8 row-end", "5.1 row-start", "4.8 row-end", "3.1 row-start", "2.8 row-end", "1.1 row-start"]);
+    expect(places(r, "c")).toEqual(["2.1 row-start", "3.8 row-end", "4.1 row-start"]);
+    expect(exportWritten(r, { terms: "us" })).toContain("across the row ends along the other side of the p, rows 2 to 4 (3)");
+  });
+  it("let a round go all the way around, always on to the nearest corner", () => {
+    const r = with_(border);
+    expect(r.diagnostics).toEqual([]);
+    const at = places(r, "b").filter((q, i, all) => q !== all[i - 1]);
+    expect(at).toHaveLength(28);
+    expect([at[0], at[7], at[8], at[13], at[14], at[21], at[22], at[27]]).toEqual(["6.8 top", "6.1 top", "6.1 row-start", "1.8 row-end", "0.1 underside", "0.8 underside", "1.1 row-start", "6.8 row-end"]);
+  });
+  it("carry a border that lies flat outside the piece", () => {
+    const r = with_(border), p = r.pattern!, { positions: x, diagnostics } = simulate(p);
+    expect(diagnostics).toEqual([]);
+    const box = (part: string, k: number) => { const v = p.stitches.filter((s) => s.part === part && s.counted).map((s) => x[3 * s.id + k]); return [Math.min(...v), Math.max(...v)]; };
+    for (const k of [0, 1]) { expect(box("b", k)[0]).toBeLessThan(box("p", k)[0] - 2); expect(box("b", k)[1]).toBeGreaterThan(box("p", k)[1] + 2); }
+    for (const part of ["b", "p"]) expect(box(part, 2)[1] - box(part, 2)[0]).toBeLessThan(6);
+  });
+  it("close into a ring under a round, or where they are sewn", () => {
+    const band = `${HEAD}part p (rows):\nR0: ch 7\nR1: skip 1, sc 6\nR2-R24: tch 1, blo sc 6\n`;
+    const hat = "part h (rounds spiral):\nR0: on side of p (24)\nR1-R5: sc 24\n", seam = "shape:\nsew p.R24 to p.R0\n";
+    const { stitchMm, rowMm } = compile(band).pattern!.contexts[0];
+    for (const source of [band + hat + seam, band + hat, band + seam]) {
+      const r = compile(source), p = r.pattern!, { positions: x, diagnostics } = simulate(p);
+      expect([...r.diagnostics, ...diagnostics]).toEqual([]);
+      const at = (i: number) => [0, 1, 2].map((k) => x[3 * i + k]), gap = (a: number, b: number) => Math.hypot(...at(a).map((v, k) => v - at(b)[k]));
+      // Rows on opposite sides of the ring are a diameter apart.
+      const mid = (n: number) => p.stitches.find((s) => s.part === "p" && s.row === n && s.indexInRow === 3)!.id;
+      const across = (24 * rowMm) / Math.PI;
+      expect(gap(mid(6), mid(18))).toBeGreaterThan(0.75 * across);
+      expect(gap(mid(6), mid(18))).toBeLessThan(1.25 * across);
+      if (source.includes("sew")) expect(gap(mid(24), mid(1))).toBeLessThan(3 * stitchMm);
+    }
+  });
+  it("say once what is wrong", () => {
+    for (const [rest, code, text] of [
+      ["part b (rounds joined):\nR0: on p.R6, on side of p\nR1: tch 1, sc 14, join\n", "E_UNSUPPORTED", "on p.R6, on side of p"],
+      ["part b (rows):\nR0: on side of p.R0..R5\nR1: tch 1, sc 5\n", "E_NO_TARGET", "Begin at R1"],
+      ["part b (rows):\nR0: on side of p\nR1: tch 2, fpdc 6\n", "E_NO_TARGET", "plain stitch"],
+      ["part b (rows):\nR0: on side of p, on side of p, on side of p\nR1: tch 1, sc 18\n", "E_NO_TARGET", "other side"],
+    ]) {
+      const errors = with_(rest).diagnostics.filter((d) => d.severity === "error");
+      expect(errors.map((d) => d.code)).toEqual([code]);
+      expect(errors[0].hint).toContain(text);
+    }
+  });
+});
+
+describe("the order of work", () => {
+  const eyes = `${HEAD}part leg x2 (rounds spiral):\nR1: mr 6\nR2-R3: sc 6\npart body (rounds spiral):\nR0: on leg[1].R3, on leg[2].R3\nR1: sc 12\nR2: [sc, dec] x4\nR3: dec x4\nclose\npart hat (rounds spiral):\nR1: mr 6\nshape:\nstuff leg firm\nstuff body firm\nstuff hat light\neye 8mm on body.R1[2]\neye 8mm googly on body.R1[4]\nsew hat.R1 to body.R2\n`;
+  it("stuffs and fastens eyes before the last way in is closed", () => {
+    const r = compile(eyes);
+    expect(r.diagnostics).toEqual([]);
+    const text = exportWritten(r, { terms: "us" });
+    expect(text).toContain("(4)\n- Fix one 8 mm eye to round 1 of the body at stitch 2.\n- Leg: stuff firmly.\n- Body: stuff firmly.\n\nCut the yarn");
+    expect(text).toContain("## Finishing\n\n- Hat: stuff lightly.\n- Fix one 8 mm eye to round 1 of the body at stitch 4.\n- Sew hat");
+  });
+  it("can be followed one row at a time", () => {
+    const r = compile(eyes), steps = workSteps(r, { terms: "us" }), n = r.pattern!.stitches.length;
+    expect(steps.map((s) => s.id).slice(0, 9)).toEqual(["leg[1].R1", "leg[1].R2", "leg[1].R3", "leg[1].end", "leg[2].R1", "leg[2].R2", "leg[2].R3", "leg[2].end", "body.R0"]);
+    expect(steps[6]).toMatchObject({ heading: "Leg 2 of 2", text: "Rnd 3: sc 6 (6)" });
+    expect(new Set(steps.map((s) => s.id)).size).toBe(steps.length);
+    expect(steps.every((s, i) => i === 0 || s.madeTo >= steps[i - 1].madeTo)).toBe(true);
+    expect(steps.every((s) => s.stitches.every((id) => id < s.madeTo))).toBe(true);
+    expect(steps[steps.length - 1].madeTo).toBe(n);
+  });
+});
+
+describe("counting through a row", () => {
+  const moves = (source: string, id: string) => workSteps(compile(source), { terms: "us" }).find((s) => s.id === id)!.moves;
+  const ball = (row: string) => moves(`${HEAD}part p (rounds spiral):\nR1: mr 6\nR2: inc x6\nR3: ${row}\n`, "p.R3");
+  it("takes repeats and increases one at a time", () => {
+    const m = ball("[sc 2, inc] around");
+    expect(m.map((x) => x.text).slice(0, 4)).toEqual(["sc", "sc", "inc", "sc"]);
+    expect(m.map((x) => x.stitches.length).slice(0, 4)).toEqual([1, 1, 2, 1]);
+    expect(m[4]).toMatchObject({ run: { at: 2, of: 2 }, repeat: { at: 2, of: 4 } });
+    expect(ball("sc 3, dec, skip 1, (dc 2, ch 1, dc 2) in next, sc 5").map((x) => x.text)).toEqual(["sc", "sc", "sc", "dec", "skip 1, (dc 2, ch 1, dc 2) in next st", "sc", "sc", "sc", "sc", "sc"]);
+  });
+  it("gives every stitch of every example to one move", () => {
+    for (const n of names("examples")) for (const s of workSteps(compile(read(`examples/${n}.skein`)), { terms: "us" })) {
+      const p = compile(read(`examples/${n}.skein`)).pattern!;
+      expect(s.moves.flatMap((m) => m.stitches), `${n} ${s.id}`).toEqual(s.stitches.filter((id) => !["ring", "cinch"].includes(p.stitches[id].kind)));
+      // Falling back to bare stitches would lose the repeats.
+      if (/\] x| around \(/.test(s.text) && s.moves.length) expect(s.moves.some((m) => m.repeat), `${n} ${s.id}`).toBe(true);
+    }
+  });
+});
+
+describe("holding the work", () => {
+  const dot = (a: number[], b: number[]) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  it("keeps the row in hand on top and works from right to left", () => {
+    for (const n of ["ball", "disc", "cup", "swatch-sc", "granny"]) {
+      const p = compile(read(`examples/${n}.skein`)).pattern!, x = simulate(p).positions;
+      const at = (i: number) => [x[3 * i], x[3 * i + 1], x[3 * i + 2]];
+      for (const s of p.stitches) {
+        if (!s.counted || s.kind === "ch" || s.row < 2 || !s.anchors.length) continue;
+        const v = workView(p, x, s.id), base = at(s.anchors[0].stitch);
+        expect(dot(v.right, v.up)).toBeCloseTo(0);
+        expect(dot(v.up, v.eye)).toBeCloseTo(0);
+        if (["cup", "disc", "swatch-sc"].includes(n)) expect(dot(at(s.id).map((c, k) => c - base[k]), v.sky), `${n} ${s.row}.${s.indexInRow}`).toBeGreaterThan(0);
+        const next = p.stitches[s.id + 1];
+        if (next?.counted && next.row === s.row) expect(dot(at(next.id).map((c, k) => c - at(s.id)[k]), v.right), `${n} ${s.row}.${s.indexInRow}`).toBeLessThan(0);
+      }
+    }
+  });
+  it("keeps the finished fabric below the row, also while closing", () => {
+    const p = compile(read("examples/ball.skein")).pattern!, x = simulate(p).positions, last = p.parts[0].rows.length;
+    for (const r of p.parts[0].rows.filter((q) => q.number > 3)) for (const id of r.stitches.filter((i) => p.stitches[i].counted)) {
+      const { sky } = workView(p, x, id), height = (i: number) => dot([x[3 * i], x[3 * i + 1], x[3 * i + 2]], sky);
+      const under = p.stitches.filter((s) => s.row < r.number), mean = under.reduce((n, s) => n + height(s.id), 0) / under.length;
+      expect(height(id), `${r.number} of ${last}`).toBeGreaterThan(mean);
+    }
+  });
+  it("looks at a wall from above, never from below", () => {
+    for (const [n, part, from] of [["cup", "cup", 6], ["bear", "head", 7], ["cat", "body", 1], ["cat", "tail", 2], ["ball", "ball", 6]] as const) {
+      const p = compile(read(`examples/${n}.skein`)).pattern!, x = simulate(p).positions, at = (i: number) => [x[3 * i], x[3 * i + 1], x[3 * i + 2]];
+      for (const r of p.parts.find((q) => q.id === part)!.rows.filter((q) => q.number >= from)) {
+        const line = r.stitches.filter((i) => p.stitches[i].counted);
+        for (const [i, id] of line.entries()) {
+          // The far side of the round shows above the near side.
+          const { up } = workView(p, x, id), far = line[(i + Math.floor(line.length / 2)) % line.length];
+          expect(dot(at(far), up), `${n} ${part} ${r.number}.${i + 1}`).toBeGreaterThan(dot(at(id), up));
+        }
+      }
+    }
+  });
+  it("turns the piece over between rows, but not between rounds", () => {
+    const eye = (n: string, row: number) => { const p = compile(read(`examples/${n}.skein`)).pattern!, x = simulate(p).positions; return workView(p, x, p.stitches.find((s) => s.row === row && s.indexInRow === 9)!.id).eye; };
+    expect(dot(eye("swatch-sc", 6), eye("swatch-sc", 7))).toBeLessThan(0);
+    expect(dot(eye("disc", 5), eye("disc", 6))).toBeGreaterThan(0.5);
+  });
+});
+
+describe("yarn", () => {
+  const swatch = (st: string, rows: number, more = "") => yarnNeeds(compile(`${HEAD}yarn b: worsted #000000\n${more}part p (rows):\nR0: ch 41\nR1: skip 1, ${st} 40\nR2-R${rows}: tch 1, ${st} 40\n`).pattern!);
+  it("covers an area with less yarn in dc than in sc, as measured", () => {
+    const [sc] = swatch("sc", 80), [dc] = swatch("dc", 40);
+    expect(dc.metres / sc.metres).toBeGreaterThan(0.74);
+    expect(dc.metres / sc.metres).toBeLessThan(0.84);
+  });
+  it("is told per colour, and leaves out a yarn that is not crocheted with", () => {
+    expect(swatch("sc", 2).map((y) => y.yarn)).toHaveLength(1);
+    const two = yarnNeeds(compile(`${HEAD}yarn b: worsted #000000\npart p (rounds spiral):\nR1: mr 6\nR2: color b, inc x6\n`).pattern!);
+    expect(two).toHaveLength(2);
+    expect(two[1].yarn).toBe("b");
+  });
+});
+
+describe("patterns with errors", () => {
+  const src = (head: string, extra = "") => `${HEAD}part head (rounds spiral):\nR1: mr 6\nR2: inc x6\n${head}\nclose\npart leg x2 (rounds spiral):\nR1: mr 6\nR2-R4: sc 6\nfasten off\npart body (rounds spiral):\nR0: on leg[1].R4, ch 2, on leg[2].R4\nR1: sc around\n${extra}shape:\nstuff head firm\nsew leg[1].R4 to head.R2\n`;
+  const of = (source: string) => { const s = salvage(compile(source)); return s && { text: missingText(s.missing), rows: s.result.pattern!.parts.map((p) => `${p.id} ${p.rows.length}`) }; };
+  it("show each part up to its first mistake", () => {
+    expect(of(src("R3: sc 12"))).toBeUndefined();
+    expect(of(src("R3: sc 13\nR4: sc 12"))).toEqual({ text: "head from R3", rows: ["head 2", "leg[1] 4", "leg[2] 4", "body 2"] });
+    expect(of(src("R3: sc 12\nR4: scc 12\nR5: sc 12", "R2: sc 5\n"))).toEqual({ text: "head from R4 and body from R2", rows: ["head 3", "leg[1] 4", "leg[2] 4", "body 2"] });
+    expect(of(src("Rnd 3: sc 12"))!.text).toBe("head from R3");
+  });
+  it("leave out parts that stand on what is missing", () => {
+    expect(of(src("R3: sc 12").replace("R2-R4: sc 6", "R2-R3: sc 6\nR4: sc 7"))).toEqual({ text: "leg from R4 and body", rows: ["head 3", "leg[1] 3", "leg[2] 3"] });
+  });
+  it("can be read and followed as far as they go", () => {
+    for (const s of [src("R3: sc 13\nR4: sc 12"), src("R3: sc 12").replace("R2-R4: sc 6", "R2-R3: sc 6\nR4: sc 7")]) {
+      const { result } = salvage(compile(s))!;
+      expect(exportWritten(result, { terms: "us" })).toMatch(/Rnd 2: inc x6 \(12\)/);
+      expect(workSteps(result, { terms: "us" }).length).toBeGreaterThan(5);
+    }
+  });
+  it("are still drawn when the mistake is in the header or a cue", () => {
+    expect(of(src("R3: sc 12").replace(/hook.*\n/, ""))).toMatchObject({ text: "" });
+    expect(of(src("R3: sc 12") + "stuff head very\n")).toMatchObject({ text: "" });
+    expect(of("nonsense")).toBeUndefined();
+    expect(of(src("R3: sc 12\nR4: (sc 300000) in next, sc 11"))).toBeUndefined();
+    expect(renderOp(src("R3: sc 13"))).toMatchObject({ ok: false, missing: "head from R3", images: [{ view: "model" }] });
+  });
+});
+
+describe("notes between rows", () => {
+  const src = `${HEAD}part p (rounds spiral):\n  note "Leave a long tail."\n  R1: mr 6\n  R2-R3: sc 6\n  note "Place the eyes now."  # as in the photo\n  note "Fill it."\n  R4: sc 6\n  close\n  note "Weave in the end."\n`;
+  it("are steps of their own, and make nothing", () => {
+    const r = compile(src);
+    expect(r.diagnostics).toEqual([]);
+    const steps = workSteps(r, { terms: "us" });
+    expect(steps.map((s) => s.id)).toEqual(["p.start.note1", "p.R1", "p.R2", "p.R3", "p.R3.note1", "p.R3.note2", "p.R4", "p.end", "p.end.note1"]);
+    expect(steps[4]).toMatchObject({ text: "Place the eyes now.", stitches: [], moves: [], madeTo: steps[3].madeTo });
+  });
+  it("are in the written pattern, at their place", () => {
+    const lines = exportWritten(compile(src), { terms: "us" }).split("\n"), at = (t: string) => lines.findIndex((l) => l.includes(t));
+    const order = ["Leave a long tail.", "Rnd 1:", "Rnds 2-3:", "Place the eyes now.", "Fill it.", "Rnd 4:", "Cut the yarn", "Weave in the end."].map(at);
+    expect(order).not.toContain(-1);
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+  });
+  it("stay with the rows that are drawn", () => {
+    expect(workSteps(excerpt(compile(src), "p.R2"), { terms: "us" }).map((s) => s.id)).toEqual(["p.start.note1", "p.R1", "p.R2", "p.end"]);
+  });
+  it("need text in quotes", () => {
+    for (const bad of ["note", "note hello", 'note ""', 'note "a" b', 'note "a'])
+      expect(codes(`${HEAD}part p (rounds spiral):\nR1: mr 6\n${bad}\nR2: sc 6\n`), bad).toEqual(["E_SYNTAX:7"]);
+  });
+});
+
+describe("one part by itself", () => {
+  const whole = (name: string) => compile(read(`examples/${name}.skein`));
+  const rows_ = (r: ReturnType<typeof compile>) => r.pattern!.parts.map((p) => `${p.id} ${p.rows.length}`);
+  it("comes without the others, up to the row that is named", () => {
+    const r = whole("bear");
+    expect(rows_(excerpt(r, "ear[2]"))).toEqual(["ear[1] 4"]);
+    expect(rows_(excerpt(r, "head.R7"))).toEqual(["head 7"]);
+    expect(excerpt(r, "head.R7").pattern!.cues.map((c) => c.type)).toEqual(["view"]);
+    expect(excerpt(r, "head").pattern!.cues.map((c) => c.type)).toEqual(["stuff", "view"]);
+    expect(rows_(r)).toEqual(["head 15", "ear[1] 4", "ear[2] 4"]);
+  });
+  it("brings the pieces it stands on", () => {
+    expect(rows_(excerpt(whole("cat"), "body.R2")).slice(0, 2).map((t) => t.split(" ")[0])).toEqual(["leg[1]", "leg[2]"]);
+  });
+  it("is open while it is worked", () => {
+    const src = read("examples/ball.skein"), size = (of?: string) => simulateOp(src, { of }).measurements!.boundsCm;
+    expect(size("ball.R4").y).toBeLessThan(size().y / 2);
+  });
+  it("needs a part or a row", () => {
+    const src = read("examples/bear.skein");
+    for (const of of ["", "nose", "head.R99", "head.R4[2]", "head.R4 x"]) expect(renderOp(src, { of }), of).toMatchObject({ ok: false, images: [] });
+  });
+});
+
+describe("the page to print", () => {
+  it("has the picture, a box for each step, and no markup from the file", () => {
+    const page = pageOp(`${HEAD.replace(/pattern "[^"]*"/, 'pattern "<img src=x> & co"')}part p (rounds spiral):\nR1: mr 6\nR2: inc x6\n`).text!;
+    expect(page).toContain("<h1>&lt;img src=x&gt; &amp; co</h1>");
+    expect(page).not.toContain("<img");
+    expect(page.match(/<svg/g)).toHaveLength(1);
+    expect(page.match(/<li class="do">/g)).toHaveLength(2);
+    expect(page).toContain('<li class="do">Rnd 2: inc x6 (12)</li>');
+  });
+});
+
+describe("post stitches", () => {
+  const rib = (row: string) => compile(`${HEAD}part p (rows):\nR0: ch 14\nR1: skip 2, dc 12\nR2: ${row}\n`);
+  it("go around the stitch below, from the front or the back", () => {
+    const r = rib("tch 2, [fpdc 2, bpdc] x3, fpdc2tog, (fpdc, dc) in next"), p = r.pattern!;
+    expect(r.diagnostics).toEqual([]);
+    const made = p.stitches.filter((s) => s.row === 2 && s.counted);
+    expect(made.map((s) => s.anchors[0].site[0])).toEqual([..."ffbffbffbfft"]);
+    expect(made[9].anchors.map((a) => a.site)).toEqual(["front-post", "front-post"]);
+    expect(exportWritten(r, { terms: "uk" })).toContain("[fptr 2, bptr] x3, fptr2tog, (fptr, tr) in next st");
+    expect(exportWritten(r, { terms: "us" })).toContain("- fpdc: double crochet around the post, from the front");
+  });
+  it("need a post, and take no loop", () => {
+    expect(rib("tch 2, blo fpdc 12").diagnostics[0]).toMatchObject({ code: "E_SYNTAX", hint: "Write `fpdc` without `blo`." });
+    expect(compile(`${HEAD}part p (rows):\nR0: ch 13\nR1: skip 1, [sc, ch 1, skip 1] x6\nR2: tch 1, fpdc 12\n`).diagnostics[0].code).toBe("E_NO_TARGET");
+    expect(rib("tch 2, fpslst 12").diagnostics[0].code).toBe("E_UNKNOWN_STITCH");
+  });
+  it("stand out of the fabric on the same side in every row", () => {
+    const p = compile(`${HEAD}part p (rows):\nR0: ch 26\nR1: skip 2, dc 24\nR2-R11: tch 2, [fpdc 2, bpdc 2] x6\n`).pattern!, { positions: x } = simulate(p);
+    const depth = (row: number, at: number[]) => { const ids = p.stitches.filter((s) => s.row === row && at.includes((s.indexInRow - 1) % 4)); return ids.reduce((n, s) => n + x[3 * s.id + 2], 0) / ids.length; };
+    const relief = (row: number) => depth(row, [0, 1]) - depth(row, [2, 3]);
+    // Turned work: the front of one row is the back of the next, and the columns swap with it.
+    for (const row of [5, 6, 7, 8]) expect(Math.abs(relief(row)), `${row}`).toBeGreaterThan(1);
+    expect(relief(5) * relief(7)).toBeGreaterThan(0);
+    expect(relief(5) * relief(6)).toBeLessThan(0);
+  });
+});
+
+describe("a round that starts in a space", () => {
+  const granny = (r2: string, mode = "rounds joined") => compile(`${HEAD}part p (${mode}):\nR0: ch 4, join\nR1: tch 3 as dc, dc 2 in ring, ch 2, [dc 3 in ring, ch 2] x3, join (20)\nR2: ${r2}\nshape:\nlay p\n`);
+  const corners = "[(dc 3, ch 2, dc 3) in sp, ch 1] x3, join";
+  it("puts the turning chain in the group, as a classic granny square does", () => {
+    const r = granny(`(tch 3 as dc, dc 2, ch 2, dc 3) in sp, ch 1, ${corners} (36)`), p = r.pattern!;
+    expect(r.diagnostics).toEqual([]);
+    const made = p.stitches.filter((s) => s.row === 2 && s.counted && s.anchors.length);
+    expect(made.slice(0, 7).map((s) => p.stitches[s.anchors[0].stitch].indexInRow)).toEqual([4, 4, 4, 5, 5, 5, 9]);
+    expect(exportWritten(r, { terms: "us" })).toContain("sl st to the next ch-sp, (ch 3 (counts as dc), dc 2, ch 2, dc 3) in next ch-sp, ch 1, [(dc 3, ch 2, dc 3) in next ch-sp, ch 1] x3");
+    const step = workSteps(r, { terms: "us" }).find((s) => s.text.startsWith("Rnd 2"))!;
+    expect(step.moves[0].stitches).toHaveLength(8);
+    const { measurements, diagnostics } = simulate(p);
+    expect(diagnostics).toEqual([]);
+    expect(measurements.strainMax).toBeLessThan(0.1);
+    expect(Math.abs(measurements.boundsCm.x / measurements.boundsCm.z - 1)).toBeLessThan(0.15);
+  });
+  it("takes chains that do not count as well", () => {
+    const made = granny(`(tch 1, sc, ch 2, sc) in sp, [(sc, ch 2, sc) in sp] x3, join (16)`);
+    expect(made.diagnostics).toEqual([]);
+  });
+  it("only has it at the very start", () => {
+    for (const row of [`(dc, tch 3 as dc) in sp, ${corners}`, `dc 3, (tch 3 as dc, dc) in sp, ${corners}`, `[(tch 3 as dc, dc) in sp] x4, join`])
+      expect(granny(row).diagnostics[0], row).toMatchObject({ code: "E_MODE" });
+  });
+});
+
+describe("bobbles", () => {
+  it("are one stitch that stands out, on the side its kind goes to", () => {
+    const of = (mode: string, start: string, row: string) => compile(`${HEAD}part p (${mode}):\n${start}\n${row}\n`);
+    const r = of("rows", "R0: ch 9", "R1: skip 1, [bobble, sc] x2, dc4popcorn, hdc4puff, (popcorn, ch 1, sc) in next, sc"), made = r.pattern!.stitches.filter((s) => s.row === 1 && s.legs);
+    expect(r.diagnostics).toEqual([]);
+    expect(made.map((s) => [s.kind, s.legs, s.pops])).toEqual([["dc", 5, -1], ["dc", 5, -1], ["dc", 4, 1], ["hdc", 4, 0], ["dc", 5, 1]]);
+    expect(of("rounds spiral", "R1: mr 6", "R2: bobble 6").pattern!.stitches.at(-1)!.pops).toBe(1);
+    const us = exportWritten(r, { terms: "us" });
+    expect(us).toContain("[5-dc bobble, sc] x2, 4-dc popcorn, 4-hdc puff, (5-dc popcorn, ch 1, sc) in next st, sc");
+    expect(us).toContain("- 5-dc bobble: 5 dc into one stitch, closed together as one");
+    expect(of("rows", "R0: ch 9", "R1: skip 1, bo 8").diagnostics[0].hint).toContain("`bobble`");
+  });
+  it("leave the row they are in as tall as it is", () => {
+    const size = (row: string) => { const p = compile(`${HEAD}part p (rows):\nR0: ch 13\nR1-R9: ${row}\n`.replace("R1-R9", "R1: skip 1, sc 12\nR2-R9")).pattern!; return simulate(p).measurements; };
+    const plain = size("tch 1, sc 12"), dotted = size("tch 1, [sc 2, bobble] x4");
+    for (const k of ["x", "y"] as const) expect(Math.abs(dotted.boundsCm[k] / plain.boundsCm[k] - 1)).toBeLessThan(0.05);
+  });
+});
+
+describe("clusters", () => {
+  it("are one stitch with several legs in one place", () => {
+    const r = compile(`${HEAD}part p (rounds spiral):\nR1: mr 6\nR2: [dc3tog in next, ch 1] x5, (dc2tog, ch 2, dc2tog) in next\n`), p = r.pattern!;
+    expect(r.diagnostics).toEqual([]);
+    const made = p.stitches.filter((s) => s.row === 2 && s.kind === "dc");
+    expect(made.map((s) => [s.legs, s.anchors.length])).toEqual([...Array(5).fill([3, 1]), [2, 1], [2, 1]]);
+    expect(exportWritten(r, { terms: "us" })).toContain("[dc3tog in next st, ch 1] x5");
+  });
+});
+
+describe("picots", () => {
+  it("counts chains back from the hook", () => {
+    const p = rows("rows", "R0: [ch 3, hdc in ch 3] x2 (8)");
+    expect([into(p, 0, 4), into(p, 0, 8)]).toEqual([[1], [5]]);
+  });
+  it.each(["R0: ch 2, hdc in ch 3", "R0: ch 3, hdc in ch 3, sc in ch 1"])("needs a chain there: %s", (line) => expect(problems("rows", line).map((d) => d.code)).toEqual(["E_NO_TARGET"]));
+});
+
+describe("accessories", () => {
+  const dressed = (...cues: string[]) => compile(`${HEAD}yarn red: worsted #ff0000\n`.replace("hook 3.5mm\n", "").replace("yarn red", "hook 3.5mm\nyarn red") + `part p (rounds spiral):\nR1: mr 6\nR2: inc x6\nR3-R4: sc 12\nshape:\n${cues.join("\n")}\n`);
+  const all = ["eye 9mm on p.R4[1]", "eye 9mm googly on p.R4[4]", "eye 9mm #5b8a3c on p.R4[7]", "bead 6mm #ff0000 on p.R1[1]", "cut ear #ffcc00: -4 0, 4 0, 0 9", "glue ear to p.R2[3] standing turn -30 lean 20 mirrored", "embroider red p.R3[1] to p.R3[4]"];
+
+  it("reads every kind, and none changes the model", () => {
+    const r = dressed(...all), plain = dressed();
+    expect(r.diagnostics).toEqual([]);
+    expect(r.pattern!.cues.map((c) => c.type)).toEqual(["eye", "eye", "eye", "bead", "glue", "embroider"]);
+    expect(simulate(r.pattern!).positions).toEqual(simulate(plain.pattern!).positions);
+  });
+  it("makes closed shapes that face outward", () => {
+    for (const cue of ["glue ear to p.R4[3]", "glue ear to p.R4[3] standing lean 30", "glue ear to p.R4[3] mirrored"]) {
+      const p = dressed("cut ear #ffcc00 2mm: 0 0, 10 0, 10 4, 3 4, 3 12, 0 12", cue).pattern!, m = accessories(p, simulate(p).positions, [0, 1, 0]).positions;
+      let volume = 0;
+      for (let t = 0; t < m.length; t += 9) {
+        const [a, b, c] = [m.slice(t, t + 3), m.slice(t + 3, t + 6), m.slice(t + 6, t + 9)];
+        volume += (a[0] * (b[1] * c[2] - b[2] * c[1]) + a[1] * (b[2] * c[0] - b[0] * c[2]) + a[2] * (b[0] * c[1] - b[1] * c[0])) / 6;
+      }
+      expect(volume, cue).toBeCloseTo((10 * 4 + 3 * 8) * 2, 6);
+    }
+  });
+  it("lists them in the written pattern", () => {
+    const text = exportWritten(dressed("eye 9mm on p.R4[1]", ...all), { terms: "us" });
+    for (const line of ["- Safety eyes: 2 x 9 mm\n", "- Googly eyes: 1 x 9 mm\n", "- Beads or buttons: 1 x 6 mm, #ff0000\n", "- Felt or foam for the ear: 1 x, 2 mm thick, #ffcc00\n", "- Glue the ear to round 2 of the p at stitch 3.\n"]) expect(text).toContain(line);
+  });
+  it.each([["E_UNKNOWN_REF", "glue horn to p.R1[1]"], ["E_UNKNOWN_REF", "embroider blue p.R1[1] to p.R1[2]"], ["E_UNKNOWN_REF", "eye 9mm on p.R4"], ["E_SYNTAX", "cut ear #ffcc00: 0 0, 1 1"], ["E_SYNTAX", "eye 0mm on p.R4[1]"], ["E_SYNTAX", "bead 5mm on p.R4[1]"]])(
+    "reports %s for `%s`", (code, cue) => expect(dressed(cue).diagnostics.map((d) => d.code)).toEqual([code]));
+  it("survives an outline that crosses itself", () => {
+    const p = dressed("cut bow #ffcc00: 0 0, 10 10, 10 0, 0 10", "glue bow to p.R4[1]").pattern!;
+    expect(renderSvg(p, simulate(p), { view: "model" })).not.toContain("NaN");
+  });
+});

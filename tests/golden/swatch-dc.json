@@ -1,0 +1,104 @@
+{
+  "steps": 6,
+  "measurements": {
+    "boundsCm": {
+      "x": 9.998,
+      "y": 9.093,
+      "z": 0.005
+    },
+    "parts": [
+      {
+        "id": "swatch",
+        "boundsCm": {
+          "x": 9.998,
+          "y": 9.093,
+          "z": 0.005
+        },
+        "stitches": 220
+      }
+    ],
+    "rows": [
+      {
+        "part": "swatch",
+        "row": 0,
+        "stitches": 20,
+        "circumferenceCm": 9.997
+      },
+      {
+        "part": "swatch",
+        "row": 1,
+        "stitches": 20,
+        "circumferenceCm": 9.997
+      },
+      {
+        "part": "swatch",
+        "row": 2,
+        "stitches": 20,
+        "circumferenceCm": 9.996
+      },
+      {
+        "part": "swatch",
+        "row": 3,
+        "stitches": 20,
+        "circumferenceCm": 9.996
+      },
+      {
+        "part": "swatch",
+        "row": 4,
+        "stitches": 20,
+        "circumferenceCm": 9.996
+      },
+      {
+        "part": "swatch",
+        "row": 5,
+        "stitches": 20,
+        "circumferenceCm": 9.995
+      },
+      {
+        "part": "swatch",
+        "row": 6,
+        "stitches": 20,
+        "circumferenceCm": 9.996
+      },
+      {
+        "part": "swatch",
+        "row": 7,
+        "stitches": 20,
+        "circumferenceCm": 9.996
+      },
+      {
+        "part": "swatch",
+        "row": 8,
+        "stitches": 20,
+        "circumferenceCm": 9.996
+      },
+      {
+        "part": "swatch",
+        "row": 9,
+        "stitches": 20,
+        "circumferenceCm": 9.994
+      },
+      {
+        "part": "swatch",
+        "row": 10,
+        "stitches": 20,
+        "circumferenceCm": 9.994
+      }
+    ],
+    "strainMax": 0,
+    "strainP95": 0,
+    "hotSpots": []
+  },
+  "sha256": {
+    "positions": "f1b01d7f30926285ade08c45b3669892ddab3774b31b926cde19bb2195087e35",
+    "strain": "c62dccd58ee9d274e2f4a829ecfc21c3987754b769bdb1b246541c4084794696",
+    "svg": {
+      "model": "2db2f0107eeaff27b71c321e91bc3cdd1ed2771d96354e86a65ffe1dca9fabc8",
+      "preview": "073495a7a175e9c2c93893c359e6cc4fe39cfb3446a5c49fd690b5c940698d51",
+      "front": "d6d04fa6a0d0698bc49715603cb87dd7a0566e288393cb3793f646fe45b5d0a1",
+      "side": "e2bad84a3a6eaa43f707638890f57d7cccc23ce2aa91d54b5e9dbecc75e3d738",
+      "top": "5677fb397e6e7f0436f85f242bd95e27817a4ce0d596bd67a3fa1ceb972cd761",
+      "iso": "9574485fd8e4a16b3a8158d5030790045a099bb1f1c0f49032c409ba0c378b43"
+    }
+  }
+}
