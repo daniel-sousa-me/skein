@@ -3,16 +3,16 @@
   "measurements": {
     "boundsCm": {
       "x": 8.515,
-      "y": 0.002,
-      "z": 8.515
+      "y": 0,
+      "z": 8.514
     },
     "parts": [
       {
         "id": "square",
         "boundsCm": {
           "x": 8.515,
-          "y": 0.002,
-          "z": 8.515
+          "y": 0,
+          "z": 8.514
         },
         "stitches": 112
       }
@@ -34,13 +34,13 @@
         "part": "square",
         "row": 2,
         "stitches": 36,
-        "circumferenceCm": 17.437
+        "circumferenceCm": 17.438
       },
       {
         "part": "square",
         "row": 3,
         "stitches": 52,
-        "circumferenceCm": 26.089
+        "circumferenceCm": 26.088
       }
     ],
     "strainMax": 0.097,
@@ -48,15 +48,15 @@
     "hotSpots": []
   },
   "sha256": {
-    "positions": "d2af98c98b5f721e9d76b7bcb8dbde8a48d50edd6d6df5cf525daed24e2c3dba",
-    "strain": "8372ca736bd3173c5b80c8cda0533e110dff215bd6be873d516765a55cc68014",
+    "positions": "2810231444dcd48f41dd51942f8dbd5678d5906cf1bf06af64fb3896fdeda6b1",
+    "strain": "85f47cb67d0dcab4c1c11ac200af3f4cd96d4d29b4d8c057c53e60fd2d199210",
     "svg": {
-      "model": "f73346e096b080ac1e185dfafdcd467bdbd1b85bfe97586fdb7198fff3d847fb",
-      "preview": "e5ce03ddea2d411b0c04fc747ff7e1aad48cea417f3a35d7eb175d3db6ecad91",
-      "front": "712eb9b7430be5fea02c5bf7b4c149773f656be0d7ed0a5e4d176b66f1650e27",
-      "side": "97be5391a1525323d00245cf7ccd02ecf7fb57fa8ba93483e9cea76ba09b3754",
-      "top": "177e95abc23c8783b41518a05ab6e55b6d591343d8bbe86906163320190d9e9d",
-      "iso": "d35c9aed29c1bbab9020bea704d6f25635e54cddcd81ad47c567d1ee3c6d91da"
+      "model": "6038d4375fc6555b1b3cfe3123a199acb39836d3d7ae2a68260ba3f15524a5d0",
+      "preview": "fcca0f42fdc2c25949e55d44ef34ddaff58a219d949ab54122068b9d945cddcd",
+      "front": "0a0ab40b6b08b16c03847ebb430fc56d81e09ea45263cbccd48fe58175c34348",
+      "side": "36191d623b1f739f6097a1925062a7b02faa33d2ef8f614c21b346a2f53186e7",
+      "top": "fd0f5239960f0316675e3b51ae7f0772ff9204a37b9cc8b3c2162d7da381e706",
+      "iso": "4c44509bf12b6deda7a964215e2aef84b6967173772a2691f356ad6a1b82348e"
     }
   }
 }

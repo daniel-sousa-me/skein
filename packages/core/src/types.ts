@@ -51,7 +51,7 @@ export type Mode = "rounds-spiral" | "rounds-joined" | "rows";
 
 export interface PartRow {
   number: number; stitches: number[]; direction: 1 | -1;
-  /** On a round that joins finished pieces: how many stitches it gives the next round to work into. */
+  /** On a row or round that lies on finished pieces: how many stitches it gives the next one to work into. */
   offers?: number;
 }
 
@@ -76,6 +76,8 @@ export interface Stitch {
   /** 1-based; 0 for stitches that are not counted. */
   indexInRow: number;
   counted: boolean;
+  /** Unfinished stitches worked into the same place and closed together, as in a cluster. */
+  legs?: number;
   span: { line: number; col: number; endCol: number };
   ext?: Record<string, unknown>;
 }

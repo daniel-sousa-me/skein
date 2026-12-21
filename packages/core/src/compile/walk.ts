@@ -11,8 +11,8 @@ export interface Builder {
   stitches: Stitch[];
   contextOf(yarn: string | undefined, span: Span): number;
   resolve(ref: Ref, within: Part): number[];
-  /** The stitches of a finished round in the order they are worked, or undefined if an error there hides them. */
-  pick(ref: Ref, within: Part): number[] | undefined;
+  /** Free stitches of a finished piece in the order they are worked, and the side of the row on them. No stitches if an error hides them. */
+  pick(ref: Ref, within: Part): { ids?: number[]; direction: 1 | -1 };
   /** Gives chains that bridge two pieces a strand of their own. */
   bridge(chains: number[], within: Part): void;
 }
@@ -70,6 +70,8 @@ export class PartWalker {
   private intoRing = false;
   /** What a round that joins pieces gives the next one to work into. */
   private offer: Slot[] | undefined;
+  /** The side that the first row on another piece shows. */
+  private lead: 1 | -1 | undefined;
   private context = 0;
   private current: number[] = [];
   private counted = 0;
@@ -110,7 +112,6 @@ export class PartWalker {
   }
 
   private oneRow(row: RowAst, n: number, index: number, report: (d: Diagnostic) => void): void {
-    const direction = !this.rounds && index % 2 === 1 ? -1 : 1;
     const start = this.b.stitches.length;
     this.row = n; this.current = []; this.counted = 0; this.pos = 0; this.intoRing = false; this.offer = undefined;
     let error: Diagnostic | undefined;
@@ -129,6 +130,8 @@ export class PartWalker {
       }
     }
     if (row.broken || error) this.recover(row, start);
+    const turned = this.lead === undefined ? index % 2 === 1 : (index % 2 === 0) === (this.lead === 1);
+    const direction = !this.rounds && turned ? -1 : 1;
     const offer = this.offer as Slot[] | undefined;
     this.part.rows.push({ number: n, stitches: this.current, direction, ...(offer && { offers: offer.length }) });
     if (offer) { this.queue = offer; return; }
@@ -153,15 +156,16 @@ export class PartWalker {
   }
 
   /**
-   * Sets up a round over finished pieces, such as two legs. With one run of chains between two
-   * pieces, the round goes along one side of it and comes back along the other.
+   * Sets up a row or round over finished pieces, such as two legs. With one run of chains between
+   * two pieces, a round goes along one side of it and comes back along the other.
    */
   private joinPieces(row: RowAst): void {
     const offer: Slot[] = [], runs: number[][] = [];
     let pieces = 0, open: number[] | undefined, hidden = false;
     for (const it of row.items) {
       if (it.type === "on") {
-        const ids = this.b.pick(it.ref, this.part);
+        const { ids, direction } = this.b.pick(it.ref, this.part);
+        this.lead ??= direction;
         if (!ids) hidden = true;
         else offer.push(...ids.map((id) => ({ id, kind: this.b.stitches[id].kind })));
         pieces++; open = undefined;
@@ -175,7 +179,7 @@ export class PartWalker {
       open.push(...made);
       offer.push(...made.map((id) => ({ id, kind: "ch" })));
     }
-    if (runs.length && !open) {
+    if (this.rounds && runs.length && !open) {
       if (pieces !== 2) fail("E_MODE", row.span, "With more than two pieces, the round must say how it gets back to the first one.", { hint: "End with chains, for example `on a.R4, ch 2, on b.R4, ch 2, on c.R4, ch 2`, or join the pieces without chains." });
       offer.push(...runs[0].slice().reverse().map((id) => ({ id, kind: "ch", site: "underside" })));
     }
@@ -189,8 +193,8 @@ export class PartWalker {
       const have = this.offer.length;
       if (this.unknown) { this.unknownRows.add(this.row); return; }
       if (row.count !== undefined && row.count !== have)
-        fail("E_COUNT_MISMATCH", row.countSpan ?? row.span, `Row ${this.row} gives the next round ${plural(have, "stitch")} to work into, but the count says ${row.count}.`,
-          { expected: row.count, actual: have, hint: `Write (${have}). Chains between two pieces count twice, because both of their sides are worked.`, fix: row.countSpan ? { span: row.countSpan, replacement: `(${have})` } : undefined });
+        fail("E_COUNT_MISMATCH", row.countSpan ?? row.span, `Row ${this.row} gives the next ${this.rounds ? "round" : "row"} ${plural(have, "stitch")} to work into, but the count says ${row.count}.`,
+          { expected: row.count, actual: have, hint: `Write (${have}).${this.rounds ? " Chains between two pieces count twice, because both of their sides are worked." : ""}`, fix: row.countSpan ? { span: row.countSpan, replacement: `(${have})` } : undefined });
       return;
     }
     const left = this.queue.length - this.pos;
@@ -299,7 +303,6 @@ export class PartWalker {
       return;
     }
     if (it.target) {
-      if (s.over > 1) fail("E_SYNTAX", it.span, `\`${it.name}\` goes over ${s.over} stitches, so it cannot be worked into one place.`, { hint: "Remove the target." });
       this.group([it], it.target, it.span, row);
       return;
     }
@@ -341,17 +344,17 @@ export class PartWalker {
     }
   }
 
-  private flatten(items: Item[]): { kind: string; loop?: string; label?: string; labelSpan?: Span; span: Span }[] {
+  private flatten(items: Item[]): { kind: string; legs?: number; loop?: string; label?: string; labelSpan?: Span; span: Span }[] {
     const out: ReturnType<PartWalker["flatten"]> = [];
     for (const it of items) {
       if (it.type === "repeat") {
         for (let i = 0; i < (it.times as number); i++) { out.push(...this.flatten(it.items)); if (out.length > MAX_STITCHES) tooLarge(it.span); }
       } else if (it.type === "stitch") {
         const s = it.name === "mr" ? undefined : resolveStitch(it.name)!;
-        if (!s || s.over > 1 || (it.target && items.length > 1)) fail("E_SYNTAX", it.span, `\`${it.name}${it.target ? " in" : ""}\` cannot be used inside a group.`, { hint: "A group holds plain stitches and chains, for example `(sc, ch 2, sc) in sp`." });
+        if (!s || (it.target && items.length > 1)) fail("E_SYNTAX", it.span, `\`${it.name}${it.target ? " in" : ""}\` cannot be used inside a group.`, { hint: "A group holds plain stitches and chains, for example `(sc, ch 2, sc) in sp`." });
         const n = (it.n ?? 1) * s!.make;
         if (it.label !== undefined && n > 1) fail("E_SYNTAX", it.labelSpan!, `The label @${it.label} would name ${n} stitches at once.`, { hint: "Label a single stitch, for example `(sc 2, sc @tip) in next`." });
-        for (let i = 0; i < n; i++) out.push({ kind: s!.kind, loop: it.loop, label: it.label, labelSpan: it.labelSpan, span: it.span });
+        for (let i = 0; i < n; i++) out.push({ kind: s!.kind, legs: s!.over > 1 ? s!.over : undefined, loop: it.loop, label: it.label, labelSpan: it.labelSpan, span: it.span });
         if (out.length > MAX_STITCHES) tooLarge(it.span);
       }
     }
@@ -435,10 +438,11 @@ export class PartWalker {
 
   private top(slot: Slot): Anchor { return { stitch: slot.id, site: slot.site ?? "top" }; }
 
-  private emit(kind: string, anchors: Anchor[], span: Span, opts: { counted?: boolean; label?: string; labelSpan?: Span } = {}): number {
+  private emit(kind: string, anchors: Anchor[], span: Span, opts: { counted?: boolean; legs?: number; label?: string; labelSpan?: Span } = {}): number {
     const counted = opts.counted ?? true;
     const id = this.push(kind, anchors, span, counted, counted ? ++this.counted : 0);
     this.current.push(id);
+    if (opts.legs) this.b.stitches[id].legs = opts.legs;
     if (opts.label !== undefined) {
       if (Object.hasOwn(this.part.labels, opts.label))
         fail("E_DUPLICATE", opts.labelSpan ?? span, `The label @${opts.label} is already used in part "${this.part.id}".`, { hint: "Labels are unique within a part, and cannot sit inside a repeat or a row range." });
@@ -477,12 +481,11 @@ export class PartWalker {
     let worked = false;
     const on = items.find((i) => i.type === "on");
     if (on) {
-      if (mode === "rows") fail("E_MODE", on.span, "Only a part in rounds can stand on other parts.", { hint: "Make the part `(rounds spiral)` or `(rounds joined)`." });
-      if (!first) fail("E_MODE", on.span, "`on` can only come in the first round of a part.", { hint: "Start a new part with it: `R0: on leg[1].R4, on leg[2].R4`." });
+      if (!first) fail("E_MODE", on.span, "`on` can only come in the first row or round of a part.", { hint: "Start a new part with it: `R0: on leg[1].R4, on leg[2].R4`." });
       if (this.ast.copies > 1) fail("E_UNSUPPORTED", on.span, "A part made several times cannot stand on other parts yet.", { hint: "Write one part for each copy." });
       const odd = items.find((i) => i.type !== "on" && i.type !== "color" && !(i.type === "stitch" && i.name === "ch"));
-      if (odd) fail("E_MODE", odd.span, "This round only joins the pieces, so it holds nothing but `on`, `ch` and `color`.", { hint: "Work the stitches in the next round: `R0: on leg[1].R4, ch 3, on leg[2].R4`, then `R1: sc around`." });
-      if (items.find((i) => i.type !== "color")!.type !== "on") fail("E_MODE", items[0].span, "A round that joins pieces starts on one of them.", { hint: "Begin with `on`, and put the chains after it." });
+      if (odd) fail("E_MODE", odd.span, "A row with `on` only says what the next one is worked into, so it holds nothing but `on`, `ch` and `color`.", { hint: "Work the stitches in the next row: `R0: on leg[1].R4, ch 3, on leg[2].R4`, then `R1: sc around`." });
+      if (items.find((i) => i.type !== "color")!.type !== "on") fail("E_MODE", items[0].span, "A row on other pieces starts on one of them.", { hint: "Begin with `on`, and put the chains after it." });
       return;
     }
     items.forEach((it, i) => {

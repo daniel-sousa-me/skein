@@ -31,6 +31,15 @@ export function plumpStrands(pattern: Pattern, x: ArrayLike<number>): Strand[] {
       };
       const d = sub(beside(next), beside(y[p - 1])), l = length(d);
       const side = scale(d, l > 1e-6 ? w / l : 0);
+      if (s.legs) {
+        // The legs of a cluster leave one place and meet again at the top, and are fullest between.
+        const foot = at(s.anchors[0].stitch), middle = scale(add(foot, here), 0.5);
+        for (let k = 0; k < s.legs; k++) {
+          const belly = add(middle, scale(side, 0.8 * ((2 * k + 1) / s.legs - 1)));
+          out.push({ stitch: id, from: foot, to: belly, r: 0.27 * w, under: false }, { stitch: id, from: belly, to: here, r: 0.27 * w, under: false });
+        }
+        return;
+      }
       // Stitches worked together have a leg in each stitch they close.
       for (const a of s.anchors.slice(1, -1)) out.push({ stitch: id, from: at(a.stitch), to: here, r: 0.27 * w, under: false });
       const first = at(s.anchors[0].stitch), last = at(s.anchors[s.anchors.length - 1].stitch);

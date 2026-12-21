@@ -1,9 +1,9 @@
 {
-  "steps": 106,
+  "steps": 105,
   "measurements": {
     "boundsCm": {
       "x": 5.247,
-      "y": 0.004,
+      "y": 0.005,
       "z": 5.432
     },
     "parts": [
@@ -11,7 +11,7 @@
         "id": "disc",
         "boundsCm": {
           "x": 5.247,
-          "y": 0.004,
+          "y": 0.005,
           "z": 5.432
         },
         "stitches": 126
@@ -60,15 +60,15 @@
     "hotSpots": []
   },
   "sha256": {
-    "positions": "835f434eb947a702566a5633508ec8be5308b70a8e3a67c79dd7112427f719c2",
-    "strain": "45a752941f62f6b9592e70884b60d6595f0f17b008695e15fc0858ef1b65ee9c",
+    "positions": "f4875b7f8a7681c71b2d57fa094c3a9c456c6de496b17134392f1932ad39feee",
+    "strain": "e290677e5de2bb245ab36816ed620f623b8611d4942f537d76baaf99f55b9845",
     "svg": {
-      "model": "99b1b77ea4277bbd70b496f3c9963ccca24d29ec40da7916630dda81c774e7bd",
-      "preview": "08542990420805aff1e07f3c8a02cfa764c1209d8a447fd869e2f8a08f90c4c6",
-      "front": "da36828deaec5186823315928cea8eb98850ff0ac58c9832228d17312f41b883",
-      "side": "d2106d39b58287b4665dcfac856e20cd295a6aab8ff73578fb23a730b73f5980",
-      "top": "e36bb1f635afeef93e8d110c9e704a5481884b8aa31012f788f26bc6ee9dfecf",
-      "iso": "5a98d1f78a8c4cc0cf885104ccc9f074ef87396ce8220041149bafc6f91e5d33"
+      "model": "afbca53cafa1e6d296f9c779f8e0d57b6097de882ad2b6c53806167a21cfbf1e",
+      "preview": "6d5d6a05b59ff5c10d038efd4d07490d8ca2e33da1b1deaf10f62ec828c435ca",
+      "front": "e9dff961e4d93674ce4f4d0c98d0ab5cd3fe50c7dd1dc0db113f91a86f463b0a",
+      "side": "364ff86d95d643490f0cdb522b97e0c37892e40e31de5c1b3235e1d0baf5f8ec",
+      "top": "416904a19abac4b5cf587d3504c4fbe61b97d68c1064addb2eedfc74f157072c",
+      "iso": "612e7b00aaaa2a639514de087159e86675eb414b65e6af8fd150fc4e71b72504"
     }
   }
 }

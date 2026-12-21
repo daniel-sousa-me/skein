@@ -184,7 +184,7 @@ describe("joined pieces", () => {
     expect(bases(["R0: on leg[1].R3[1..2], ch 1, on leg[2].R3[1..2], ch 1 (6)", "R1: sc 6"])).toEqual(["leg[1].1", "leg[1].2", "body.1", "leg[2].1", "leg[2].2", "body.2"]));
   it.each([
     ["E_COUNT_MISMATCH", "R0: on leg[1].R3, ch 3, on leg[2].R3 (27)"],
-    ["E_UNSUPPORTED", "R0: on leg[1].R2, on leg[2].R3"],
+    ["E_NO_TARGET", "R0: on leg[1].R2, on leg[2].R3"],
     ["E_UNKNOWN_REF", "R0: on leg.R3"],
     ["E_UNKNOWN_REF", "R0: on arm.R3"],
     ["E_NO_TARGET", "R0: on leg[1].R3, on leg[1].R3[4..6]"],
@@ -199,6 +199,37 @@ describe("joined pieces", () => {
     const r = body("R0: on leg[1].R3, ch 3, on leg[2].R3 (30)", "R1: sc 30");
     expect(exportWritten(r, { terms: "us" })).toContain("- Rnd 0: join the pieces. The next round goes around round 3 of the leg 1, ch 3, round 3 of the leg 2, the other side of the ch (30)");
     expect(exportWritten(r, { terms: "pt" })).toContain("- Volta 0: unir as peças.");
+  });
+});
+
+describe("rows on finished pieces", () => {
+  const flat = (...lines: string[]) => compile(`${HEAD}part a (rows):\nR0: ch 11\nR1: skip 1, sc 10\nR2: tch 1, sc 10\nR3: tch 1, sc 4, leave\npart b (rows):\n${lines.join("\n")}\n`);
+  it("goes back over the free stitches of a row", () => {
+    const r = flat("R0: on a.R2[1..6] (6)", "R1: tch 1, sc 6", "R2: tch 1, sc 6"), p = r.pattern!;
+    expect(r.diagnostics).toEqual([]);
+    expect(p.stitches.filter((s) => s.part === "b" && s.row === 1 && s.counted).map((s) => p.stitches[s.anchors[0].stitch].indexInRow)).toEqual([6, 5, 4, 3, 2, 1]);
+    // The other half of the same row shows the same side.
+    const side = (part: string, n: number) => p.parts.find((q) => q.id === part)!.rows.find((q) => q.number === n)!.direction;
+    expect([side("b", 1), side("b", 2)]).toEqual([side("a", 3), -side("a", 3)]);
+    expect(exportWritten(r, { terms: "uk" })).toContain("- Row 0: join the yarn. The next row goes across row 2 of the a from stitch 1 to 6 (6)");
+  });
+  it("says which stitches are free", () => {
+    const [d] = flat("R0: on a.R2[5..8]", "R1: tch 1, sc 4").diagnostics;
+    expect(d).toMatchObject({ code: "E_NO_TARGET", message: "2 stitches of `a.R2[5..8]` have already been worked into.", hint: "Stitches 1..6 of that row are free." });
+  });
+  it("continues in the same way on a round", () => {
+    const p = compile(`${HEAD}part a (rounds spiral):\nR1: mr 6\nR2: inc x6\npart b (rows):\nR0: on a.R2[2..5]\nR1: tch 1, sc 4\n`).pattern!;
+    expect(p.stitches.filter((s) => s.part === "b" && s.counted).map((s) => p.stitches[s.anchors[0].stitch].indexInRow)).toEqual([2, 3, 4, 5]);
+  });
+});
+
+describe("clusters", () => {
+  it("are one stitch with several legs in one place", () => {
+    const r = compile(`${HEAD}part p (rounds spiral):\nR1: mr 6\nR2: [dc3tog in next, ch 1] x5, (dc2tog, ch 2, dc2tog) in next\n`), p = r.pattern!;
+    expect(r.diagnostics).toEqual([]);
+    const made = p.stitches.filter((s) => s.row === 2 && s.kind === "dc");
+    expect(made.map((s) => [s.legs, s.anchors.length])).toEqual([...Array(5).fill([3, 1]), [2, 1], [2, 1]]);
+    expect(exportWritten(r, { terms: "us" })).toContain("[dc3tog in next st, ch 1] x5");
   });
 });
 

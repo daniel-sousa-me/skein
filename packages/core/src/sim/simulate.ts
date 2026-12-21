@@ -270,6 +270,8 @@ export class Simulation {
 
   private level(stitches: number[], normal: Vec): number {
     const x = this.positions;
+    // The start node cannot move, so its piece comes to it. Left out of the plane, it would tilt the model frame.
+    for (const i of stitches) if (this.mobility[i] === 0) return x[3 * i] * normal[0] + x[3 * i + 1] * normal[1] + x[3 * i + 2] * normal[2];
     let level = 0;
     for (const i of stitches) level += (x[3 * i] * normal[0] + x[3 * i + 1] * normal[1] + x[3 * i + 2] * normal[2]) / stitches.length;
     return level;

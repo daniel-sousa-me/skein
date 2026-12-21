@@ -31,7 +31,7 @@ export function place(pattern: Pattern, model: Model): Placement {
   /** Parts worked in one piece, such as two legs and the body that stands on them. They move together. */
   const clusters = new Map(parts.map((p) => [p.id, { parts: [p], ids: members.get(p.id)! }]));
   const { floors, strandOf } = findJoints(pattern);
-  for (const p of parts) p.mode === "rows" ? placeRows(p) : placeRounds(p);
+  for (const p of parts) p.mode !== "rows" ? placeRounds(p) : floors.has(p.strands[0]) ? placeOnto(p, floors.get(p.strands[0])!) : placeRows(p);
   for (const { parts: [p], ids } of new Set(clusters.values())) {
     const o = at(startNode(pattern, p));
     translate(ids, [-o[0], -o[1], -o[2]]);
@@ -56,7 +56,12 @@ export function place(pattern: Pattern, model: Model): Placement {
   }
 
   const laid = new Set(pattern.cues.flatMap((c) => (c.type === "lay" ? c.parts : [])));
-  const flat = parts.filter((p) => laid.has(p.id) || spreading.includes(p.id)).map((p) => ({ stitches: members.get(p.id)!, normal: partNormal(p.id), laid: laid.has(p.id) }));
+  const flat: FlatPiece[] = parts.filter((p) => !laid.has(p.id) && spreading.includes(p.id)).map((p) => ({ stitches: members.get(p.id)!, normal: partNormal(p.id), laid: false }));
+  // Parts in one piece lie in one plane.
+  for (const cluster of new Set(clusters.values())) {
+    const lying = cluster.parts.filter((p) => laid.has(p.id));
+    if (lying.length) flat.push({ stitches: lying.flatMap((p) => members.get(p.id)!), normal: partNormal(lying[0].id), laid: true });
+  }
   const sewing = sews.flatMap(sewPairs);
   const start = parts.length ? startNode(pattern, parts[0]) : -1;
   for (let i = 0; i < stitches.length; i++)
@@ -224,6 +229,85 @@ export function place(pattern: Pattern, model: Model): Placement {
         set(id, p);
         previous = p;
       });
+      evenOut(row.stitches, [way, 0, 0]);
+      previous = at(row.stitches[row.stitches.length - 1] ?? 0);
+    }
+  }
+
+  /** Spaces a straight row evenly, with its stitches above their bases on average. Neighbouring increases would overlap otherwise. */
+  function evenOut(row: number[], along: Vec): void {
+    const line = row.filter((id) => stitches[id].counted && !foldsBack(pattern, id));
+    if (row.some((id) => foldsBack(pattern, id)) || !line.some((id) => stitches[id].anchors.length)) return;
+    const goal: number[] = [];
+    let s = 0, miss = 0, n = 0;
+    line.forEach((id, i) => {
+      if (i) s += (model.width[line[i - 1]] + model.width[id]) / 2;
+      goal.push(s);
+      if (stitches[id].anchors.length) { miss += dot(at(id), along) - s; n++; }
+    });
+    line.forEach((id, i) => set(id, add(at(id), scale(along, goal[i] + miss / n - dot(at(id), along)))));
+  }
+
+  /** Rows that go on from finished pieces, such as a strap or an ear: the fabric grows on the way it was going. */
+  function placeOnto(part: Part, floor: { stitch: number; site: string }[]): void {
+    const group = clusters.get(part.id)!, ids = floor.map((f) => f.stitch);
+    const own = (id: number) => stitches[id].part === part.id;
+    const nearby = (i: number, way: 1 | -1) => (ids[i + way] !== undefined && stitches[ids[i + way]].part === stitches[ids[i]].part ? at(ids[i + way]) : at(ids[i]));
+    /** The way of work at a stitch of the floor. */
+    const heading = (i: number): Vec => {
+      const d = sub(nearby(i, 1), nearby(i, -1));
+      return length(d) > 1e-6 ? unit(d, [1, 0, 0]) : scale(rowDirection(ids[i], [0, 0, 1]), parts.find((p) => p.id === stitches[ids[i]].part)!.mode === "rows" ? -1 : 1);
+    };
+    // Pieces that are not joined yet are brought into line, with room for the chains between them.
+    let last = -1;
+    ids.forEach((id, i) => {
+      if (own(id)) return;
+      const other = clusters.get(stitches[id].part)!;
+      if (other !== group) {
+        if (last >= 0) {
+          const way = heading(last), gap = ids.slice(last + 1, i).reduce((sum, c) => sum + model.width[c], model.width[id]);
+          turnAbout(other.ids, at(id), heading(i), way, add(at(ids[last]), scale(way, gap)));
+        }
+        group.parts.push(...other.parts); group.ids = group.ids.concat(other.ids);
+        for (const p of other.parts) clusters.set(p.id, group);
+      }
+      last = i;
+    });
+    group.parts.sort((p, q) => parts.indexOf(p) - parts.indexOf(q));
+    ids.forEach((id, i) => {
+      if (!own(id)) return;
+      let from = i, to = i;
+      while (own(ids[from])) from--;
+      while (to < ids.length && own(ids[to])) to++;
+      const a = at(ids[from]);
+      set(id, to < ids.length ? add(a, scale(sub(at(ids[to]), a), (i - from) / (to - from))) : add(a, scale(heading(from), (i - from) * model.width[id])));
+    });
+    // One direction for the whole piece keeps it from fanning out over a curved edge.
+    let grow: Vec = [0, 0, 0];
+    for (const id of ids) { const base = stitches[id].anchors[0]?.stitch; if (base !== undefined) grow = add(grow, unit(sub(at(id), at(base)), [0, 0, 0])); }
+    grow = unit(grow, [0, -1, 0]);
+    let along = unit(sub(at(ids[ids.length - 1]), at(ids[0])), heading(0)), before = add(at(ids[0]), scale(along, -model.width[ids[0]]));
+    const straight = length(sub(at(ids[ids.length - 1]), at(ids[0]))) > 0.9 * ids.slice(1).reduce((sum, id) => sum + model.width[id], 0);
+    for (const row of part.rows) {
+      if (row.offers !== undefined) continue;
+      const feet = new Map<number, Vec>();
+      for (const id of row.stitches) if (stitches[id].anchors.length && !foldsBack(pattern, id)) feet.set(id, centroid(stitches[id].anchors.map((a) => a.stitch)));
+      const line = [...feet.values()];
+      row.stitches.forEach((id, i) => {
+        const foot = feet.get(id);
+        let p: Vec;
+        if (foot) {
+          const k = line.indexOf(foot), way = unit(reject(sub(line[Math.min(k + 1, line.length - 1)], line[Math.max(k - 1, 0)]), grow), along);
+          p = add(foot, add(scale(grow, model.height[id]), scale(way, stitches[id].anchors.length === 1 ? model.shift[id] : 0)));
+        } else if (!stitches[id].counted) {
+          const next = row.stitches.slice(i).find((k) => feet.has(k));
+          p = add(before, scale(grow, next === undefined ? model.width[id] : model.height[next] / (row.stitches.indexOf(next) + 1)));
+        } else p = add(before, scale(along, model.width[id]));
+        set(id, p);
+        before = p;
+      });
+      if (straight) { evenOut(row.stitches, along); before = at(row.stitches[row.stitches.length - 1]); }
+      along = scale(along, -1);
     }
   }
 

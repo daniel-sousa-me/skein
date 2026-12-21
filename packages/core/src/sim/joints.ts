@@ -4,7 +4,7 @@ import type { Pattern } from "../types.js";
 export interface Joints {
   /** Per strand, the places its first round is worked into, in work order, if they belong to other strands. */
   floors: Map<number, { stitch: number; site: string }[]>;
-  /** Stitches of different strands that lie side by side, because one round runs over both. */
+  /** Stitches of different strands that lie side by side, because one row or round runs over both. */
   links: [number, number][];
   strandOf: Int32Array;
 }
@@ -29,7 +29,9 @@ export function findJoints(pattern: Pattern): Joints {
     }
     if (!floor.length) return;
     floors.set(k, floor);
+    const round = pattern.parts.find((p) => p.id === strand.part)!.mode !== "rows";
     floor.forEach(({ stitch: a }, i) => {
+      if (!round && i === floor.length - 1) return;
       const b = floor[(i + 1) % floor.length].stitch;
       if (strandOf[a] !== strandOf[b] && !links.some(([p, q]) => (p === a && q === b) || (p === b && q === a))) links.push([a, b]);
     });

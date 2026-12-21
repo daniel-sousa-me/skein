@@ -2,20 +2,20 @@ import { findJoints } from "../sim/joints.js";
 import type { Pattern } from "../types.js";
 
 /** A visible length of yarn between two stitches. */
-export interface Segment { a: number; b: number; kind: "yarn" | "post" }
+export interface Segment { a: number; b: number; kind: "yarn" | "post"; /** How much thicker than one strand it looks. */ bulk: number }
 
 /** The yarn path and the posts, which is what both the snapshots and the viewer draw. */
 export function segments(pattern: Pattern): Segment[] {
   const out: Segment[] = [];
-  for (const s of pattern.strands) for (let i = 0; i + 1 < s.stitches.length; i++) out.push({ a: s.stitches[i], b: s.stitches[i + 1], kind: "yarn" });
+  for (const s of pattern.strands) for (let i = 0; i + 1 < s.stitches.length; i++) out.push({ a: s.stitches[i], b: s.stitches[i + 1], kind: "yarn", bulk: 1 });
   // Chains that bridge two pieces are fastened to both.
-  for (const [a, b] of findJoints(pattern).links) out.push({ a, b, kind: "yarn" });
+  for (const [a, b] of findJoints(pattern).links) out.push({ a, b, kind: "yarn", bulk: 1 });
   const seen = new Set<string>();
   for (const s of pattern.stitches) for (const a of s.anchors) {
     const key = `${s.id} ${a.stitch}`;
     if (a.stitch === s.id || seen.has(key)) continue;
     seen.add(key);
-    out.push({ a: s.id, b: a.stitch, kind: "post" });
+    out.push({ a: s.id, b: a.stitch, kind: "post", bulk: 1 + 0.25 * ((s.legs ?? 1) - 1) });
   }
   return out;
 }

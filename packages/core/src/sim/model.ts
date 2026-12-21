@@ -103,6 +103,20 @@ export function buildModel(pattern: Pattern): Model {
       });
   };
 
+  /** Pieces under one row or round are level there, however long each of them is. */
+  const summit = new Map<string, number>();
+  const levelOf = (base: number, id: number): number => {
+    if (strandOf[base] < 0 || strandOf[base] === strandOf[id]) return elevation[base];
+    const key = `${strandOf[id]} ${strandOf[base]}`;
+    let top = summit.get(key);
+    if (top === undefined) {
+      top = -Infinity;
+      for (const f of floors.get(strandOf[id]) ?? []) if (strandOf[f.stitch] === strandOf[base]) top = Math.max(top, elevation[f.stitch]);
+      summit.set(key, top);
+    }
+    return elevation[base] - top;
+  };
+
   for (const s of stitches) {
     const id = s.id;
     if (s.kind === "ring") {
@@ -131,8 +145,8 @@ export function buildModel(pattern: Pattern): Model {
       elevation[id] = beside ? elevation[beside[0] === id ? beside[1] : beside[0]] : p > 0 ? elevation[strands[strandOf[id]].stitches[p - 1]] : 0;
       continue;
     }
-    let top = 0;
-    for (const a of s.anchors) top = Math.max(top, elevation[a.stitch]);
+    let top = -Infinity;
+    for (const a of s.anchors) top = Math.max(top, levelOf(a.stitch, id));
     elevation[id] = back[id] ? top : top + height[id];
   }
 
@@ -166,7 +180,7 @@ export function buildModel(pattern: Pattern): Model {
     const base = s.anchors[0].stitch;
     const below = stitches[base].anchors[0]?.stitch ?? footOf(base);
     if (below !== undefined && !back[id] && !isJoin(id) && !isJoin(base) && !isRing(base)) {
-      const down = elevation[base] - elevation[below] + (isRing(below) ? hubRadius[below] : 0);
+      const down = (strandOf[base] === strandOf[below] || isRing(below) ? elevation[base] - elevation[below] : height[base]) + (isRing(below) ? hubRadius[below] : 0);
       const y = strands[strandOf[base]].stitches, p = position[base];
       bends.push({
         m: base, a: id, b: below, w: down / (height[id] + down || 1), rest: 0, compliance: bendCompliance(id),
@@ -228,6 +242,13 @@ export function buildModel(pattern: Pattern): Model {
       sideways[i] = upColumn ? 0 : 1;
       rest[i] = upColumn ? Math.max(rise, width[a] / 4) : Math.sqrt(w * w + rise * rise);
     }
+    // Yarn that is joined to a finished piece climbs from the first stitch it goes into.
+    const foot = floors.get(strands.indexOf(strand))?.[0].stitch, start = y.findIndex((id) => !isTurningChain(id));
+    if (foot !== undefined && start > 0) {
+      const each = (TUNING.chainSlack * height[y[start]]) / (start + 1);
+      add(foot, y[0], each, TUNING.yarn, YARN);
+      rest.fill(each, 0, start);
+    }
     for (let i = 0; i + 1 < y.length; i++) add(y[i], y[i + 1], rest[i], TUNING.yarn, YARN);
     const loops = modes.get(strand.part) !== "rows" && working.has(strands.indexOf(strand));
     const seams: [number, number][] = [];              // the last and the first stitch of each round
@@ -266,8 +287,11 @@ export function buildModel(pattern: Pattern): Model {
       if (A === B || isRing(A) || isRing(B) || !(linked.has(`${A} ${B}`) || (strandOf[A] === strandOf[B] && adjacent(A, B)))) return;
       const w = (width[a] + width[b]) / 2;
       const right = w - offset(a, sa.anchors.length - 1), left = w + offset(b, 0);
-      add(a, B, Math.sqrt(height[a] * height[a] + right * right), TUNING.shear, SHEAR, 0);
-      add(b, A, Math.sqrt(height[b] * height[b] + left * left), TUNING.shear, SHEAR, 0);
+      // Beside a taller stitch, the neighbour's base lies higher.
+      const step = strandOf[A] === strandOf[B] ? Math.max(-height[A], Math.min(height[B], elevation[B] - elevation[A])) : 0;
+      const up = height[a] - step, down = height[b] + step;
+      add(a, B, Math.sqrt(up * up + right * right), TUNING.shear, SHEAR, 0);
+      add(b, A, Math.sqrt(down * down + left * left), TUNING.shear, SHEAR, 0);
     };
     for (let i = 0; i + 1 < y.length; i++) if (sideways[i]) shear(y[i], y[i + 1], (A, B) => Math.abs(position[A] - position[B]) === 1);
     // Chains between two worked stitches stay level with those stitches. Where both stand in one place,

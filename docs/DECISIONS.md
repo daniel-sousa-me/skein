@@ -13,7 +13,7 @@ Where iteration 1 departs from its spec or had to fill a gap, and why.
 - **`color` makes one context per yarn.** Working single stitches into another part is reported as unsupported, although the graph allows it.
 - **A cue whose reference no longer resolves** is `E_UNKNOWN_REF` with severity `warning`, and the cue is dropped. The spec asks for both the code and the promise that cues never make a pattern invalid.
 - **Added codes:** `E_VERSION` (newer file), `E_UNSUPPORTED` (listed in the spec's prose), `E_LIMIT` (more than 200,000 stitches) and `W_UNKNOWN_SITE`. The language cannot produce the last one yet, so it has no file in `examples/broken/`.
-- **Joined pieces.** `R0: on leg[1].R4, ch 3, on leg[2].R4` only says what the next round is worked into, so every rule about rows holds from there on. Its count is what it offers, not what it makes. A single run of chains between two pieces is worked on both sides, as crocheters do. Only the last round of a part in rounds can be joined, and each of its stitches once.
+- **Joined pieces.** `R0: on leg[1].R4, ch 3, on leg[2].R4` only says what the next round is worked into, so every rule about rows holds from there on. Its count is what it offers, not what it makes. A single run of chains between two pieces is worked on both sides, as crocheters do. Any stitch can be used that nothing has been worked into yet. That one rule covers legs, straps, ears and the two lobes of a heart.
 - **`in ch 3`** counts back from the hook, as patterns do. Labels could name one such chain, but not a repeated one.
 - **Granny square.** Rule 2 worked as written, so there is no special case. The example is a solid square, because the spec's rules make chain spaces the only way to reach a gap.
 
@@ -25,6 +25,8 @@ Where iteration 1 departs from its spec or had to fill a gap, and why.
 - **Chain corners.** Chains get a soft outward spacing from the stitches beside them. Without it the corners of a granny square folded over. They stand out as a loop only where the stitches on both sides are worked into one place. Everywhere else they stay level with the row: a loop at every chain space turned a round of petals inside out.
 - **Ring and cinch sizes.** A magic ring closes almost fully. A cinch closes to the natural size of its round or one stitch width, whichever is smaller. A quarter stitch width for both, as in the spec, strained the yarn.
 - **Pieces under one round** are found from the anchors alone. Stitches of different pieces that the round takes one after the other lie side by side. The pieces start out standing next to each other, and the outline of both turns into a circle over a few rounds.
+- **Rows** start out evenly spaced, like rounds, and the diagonals know when a stitch stands beside a taller one. Before that, two increases side by side folded a flat piece, and rows of alternating sc and dc shrank to a quarter of their width.
+- **Clusters** are one stitch for the simulator, and only the pictures show their legs.
 - **Picots** are kept apart from the fabric around them: they have no faces, add no height and do not stand up like a turning chain.
 - **Flat first.** Pieces that only spread outward settle in their plane for 100 steps before they may bend.
 - **Nudges, not guesses.** One stitch graph can take many shapes, and the simulator cannot tell which one is meant. A rule that decided by itself when a piece should lie flat was tried and removed: tuning defaults for one case spoils others. Defaults stay general, and the file says the rest with a cue. `lay` keeps a part flat, `up` and `view` choose the picture. With `lay`, pulling on a stitch in the viewer lifts only the fabric around it.
@@ -52,7 +54,7 @@ Where iteration 1 departs from its spec or had to fill a gap, and why.
 
 ## Checked against published patterns
 
-Six free patterns with photos were encoded from their published stitches. Their text and photos are not in this repository. None states a gauge, so shapes and proportions can be compared, but absolute sizes only roughly.
+Seven free patterns with photos were encoded from their published stitches. Their text and photos are not in this repository. None states a gauge, so shapes and proportions can be compared, but absolute sizes only roughly.
 
 | Pattern | Published | Simulated |
 | --- | --- | --- |
@@ -61,14 +63,13 @@ Six free patterns with photos were encoded from their published stitches. Their 
 | [Konqui](https://kde.org/fundraisers/yearend2025/thanks_paypal/konqipattern.pdf), Alicia F. Sela, CC BY-SA 3.0 | Pear-shaped head, body worked onto two legs, tail, arms, spine, googly eyes, foam antlers, stitched mouth | All of it, once the parts were placed by eye from the photo. The yarn stretches by 12% at most |
 | [Octopus](https://jototheworld.com/crochet-octopus-pattern), Jo to the World | Egg-shaped head, eight stuffed legs, hat, eyes | The same shapes. The legs hang more steeply than in the photo |
 | [Ripple blanket](https://jototheworld.com/easy-ripple-blanket-crochet-pattern), Jo to the World | 91 stitches are 30 inches wide, so a swatch of 41 is 34 cm | 32 to 34 cm, with waves in the same places. It narrows a little toward the last row |
-| [Daisy coaster](https://jototheworld.com/daisy-flower-coaster-crochet-pattern), Jo to the World | Flat, twelve petals and twelve scallops | Flat, with twelve petals. The scallops are uneven |
+| [Daisy coaster](https://jototheworld.com/daisy-flower-coaster-crochet-pattern), Jo to the World | Flat, twelve petals and twelve scallops | Flat, with twelve petals of three legs. The scallops are uneven |
+| [Heart](https://jototheworld.com/crochet-heart-pattern), Jo to the World | Heart-shaped, 28 stitches at its widest, two lobes | A heart, once rows could go on from part of a row. Its border is left out |
 
-The last three were tried after the simulator was finished for the others, to see whether it had been tuned to them. The octopus needed no change. The daisy showed the fault with chain spaces described above. The ripple showed that the fabric had a hole under every decrease, which the pictures and the stuffing now cover.
+The last four were tried after the simulator was finished for the others, to see whether it had been tuned to them. The octopus needed no change. The daisy showed the fault with chain spaces described above. The ripple showed that the fabric had a hole under every decrease, which the pictures and the stuffing now cover.
 
 What the language could not say:
 
-- **Clusters**, several stitches worked into one place and closed together. The daisy's petals became single stitches.
-- **Continuing on part of a row**, as for the two lobes of a heart. `on` only takes rounds.
 - **Starting in the last chain space** of the round before, as the square does. The rounds start one corner later, with the same stitches.
 
 What the simulator gets wrong:

@@ -61,7 +61,7 @@ function build(ast: PatternAst, diagnostics: Diagnostic[]): Pattern {
         resolve(ref: Ref, within: Part) {
           if (ref.part !== baseName(within.id) || (ref.copy !== undefined && `${ref.part}[${ref.copy}]` !== within.id && within.id !== ref.part)) {
             resolveParts(ref, [...parts, within]);
-            fail("E_UNSUPPORTED", ref.span, "Working into another part is not supported yet.", { hint: "Make the parts separately and join them with a `sew` cue." });
+            fail("E_UNSUPPORTED", ref.span, "Working into another part is not supported yet.", { hint: "Start a part on free stitches with `on`, such as `R0: on body.R4[1..6]`, or join the parts with a `sew` cue." });
           }
           return resolveRef({ ...ref, copy: undefined }, [{ ...within, id: ref.part }], stitches, (_, row) => isUnknown(within.id, row));
         },
@@ -70,23 +70,31 @@ function build(ast: PatternAst, diagnostics: Diagnostic[]): Pattern {
           if (!others.some((q) => baseName(q.id) === ref.part) && ast.parts.some((q) => q.id === ref.part))
             fail("E_UNKNOWN_REF", ref.span, `Part "${ref.part}" is not finished yet at this point.`, { hint: `Move it above part "${p.id}".` });
           const whole = resolveRef({ ...ref, first: undefined, last: undefined }, others, stitches);
-          const piece = resolveParts(ref, others)[0], last = piece.rows[piece.rows.length - 1];
-          const example = `${refText({ ...ref, label: undefined, row: last.number, first: undefined, last: undefined })}`;
-          if (ref.label !== undefined) fail("E_UNKNOWN_REF", ref.span, "`on` takes a round and not a label.", { hint: `Write \`on ${example}\`.` });
-          if (piece.mode === "rows") fail("E_UNSUPPORTED", ref.span, `Part "${piece.id}" is worked in rows, and only pieces in rounds can be joined.`, { hint: "Make the part in rounds, or join it with a `sew` cue." });
-          if (ref.row !== last.number) fail("E_UNSUPPORTED", ref.span, `Only the last round of a part can be worked on, and "${piece.id}" ends with R${last.number}.`, { hint: `Write \`on ${example}\`.` });
-          if (piece.ending === "close") fail("E_NO_TARGET", ref.span, `Part "${piece.id}" is closed, so its last round has no free stitches.`, { hint: `End part "${ref.part}" with \`fasten off\`.` });
+          const piece = resolveParts(ref, others)[0], row = piece.rows.find((r) => r.number === ref.row), last = piece.rows[piece.rows.length - 1];
+          const named = (n: number) => refText({ ...ref, label: undefined, row: n, first: undefined, last: undefined });
+          if (ref.label !== undefined || !row) return fail("E_UNKNOWN_REF", ref.span, "`on` takes a row and not a label.", { hint: `Write \`on ${named(last.number)}\`.` });
+          if (piece.mode === "rows" && within.mode !== "rows") fail("E_UNSUPPORTED", ref.span, `Part "${piece.id}" is worked in rows, and a part in rounds cannot stand on it yet.`, { hint: "Make this part `(rows)`, or join the two with a `sew` cue." });
+          if (piece.ending === "close" && row === last) fail("E_NO_TARGET", ref.span, `Part "${piece.id}" is closed, so its last round has no free stitches.`, { hint: `End part "${ref.part}" with \`fasten off\`.` });
           joined.add(piece.id); joined.add(within.id);
-          if (isUnknown(piece.id, last.number)) return undefined;
+          const flat = piece.mode === "rows", direction = flat ? (-row.direction as 1 | -1) : 1;
+          if (isUnknown(piece.id, row.number)) return { direction };
           let ids = whole;
           if (ref.first !== undefined) {
             const some = resolveRef(ref, others, stitches);
-            // One stitch says where to begin, and a range says which stitches to work.
-            ids = ref.first === ref.last ? [...whole.slice(ref.first - 1), ...whole.slice(0, ref.first - 1)] : some;
+            // One stitch says where a round begins, and a range says which stitches to work.
+            ids = ref.first === ref.last && within.mode !== "rows" ? [...whole.slice(ref.first - 1), ...whole.slice(0, ref.first - 1)] : some;
           }
-          if (ids.some((id) => taken.has(id))) fail("E_NO_TARGET", ref.span, `A round is already worked on ${plural(ids.filter((id) => taken.has(id)).length, "stitch")} of \`${refText(ref)}\`.`, { hint: "Each stitch can hold one round. Name another copy or other stitches." });
+          const used = new Set(taken);
+          for (const s of stitches) if (s.counted) for (const a of s.anchors) used.add(a.stitch);
+          const busy = ids.filter((id) => used.has(id));
+          if (busy.length) {
+            const free = whole.filter((id) => !used.has(id)).map((id) => stitches[id].indexInRow);
+            fail("E_NO_TARGET", ref.span, `${plural(busy.length, "stitch")} of \`${refText(ref)}\` ${busy.length === 1 ? "has" : "have"} already been worked into.`, {
+              hint: free.length ? `Stitches ${rangesText(free)} of that row are free.` : row === last ? "Name another copy or other stitches." : `Nothing in that row is free. The last one is \`${named(last.number)}\`.` });
+          }
           for (const id of ids) taken.add(id);
-          return ids;
+          // Rows are turned, so the work goes back over the row from its last stitch.
+          return { ids: flat ? ids.slice().reverse() : ids, direction };
         },
         bridge(chains: number[], within: Part) { within.strands.push(strands.length); strands.push({ part: within.id, stitches: chains }); },
       };
@@ -172,4 +180,15 @@ function resolveCue(c: Exclude<CueAst, { type: "cut" }>, parts: Part[], stitches
     case "tie": return { type: "tie", line, from: refText(c.from), to: refText(c.to), a: one(c.from), b: one(c.to), lengthMm: c.lengthMm, strength: c.strength };
     case "pin": return { type: "pin", line, ref: refText(c.ref), stitch: one(c.ref), atMm: c.atMm, strength: c.strength };
   }
+}
+
+/** Numbers as text, such as `1..14, 20`. */
+function rangesText(numbers: number[]): string {
+  const out: string[] = [];
+  for (let i = 0; i < numbers.length; i++) {
+    const from = numbers[i];
+    while (numbers[i + 1] === numbers[i] + 1) i++;
+    out.push(from === numbers[i] ? `${from}` : `${from}..${numbers[i]}`);
+  }
+  return out.join(", ");
 }

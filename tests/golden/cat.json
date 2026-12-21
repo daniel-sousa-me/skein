@@ -4,13 +4,13 @@
     "boundsCm": {
       "x": 5.659,
       "y": 9.316,
-      "z": 8.66
+      "z": 8.659
     },
     "parts": [
       {
         "id": "leg[1]",
         "boundsCm": {
-          "x": 2.174,
+          "x": 2.173,
           "y": 1.671,
           "z": 1.978
         },
@@ -28,17 +28,17 @@
       {
         "id": "body",
         "boundsCm": {
-          "x": 5.641,
+          "x": 5.643,
           "y": 7.445,
-          "z": 5.418
+          "z": 5.415
         },
         "stitches": 549
       },
       {
         "id": "tail",
         "boundsCm": {
-          "x": 2.413,
-          "y": 2.3,
+          "x": 2.409,
+          "y": 2.303,
           "z": 4.948
         },
         "stitches": 72
@@ -49,13 +49,13 @@
         "part": "leg[1]",
         "row": 1,
         "stitches": 6,
-        "circumferenceCm": 2.825
+        "circumferenceCm": 2.824
       },
       {
         "part": "leg[1]",
         "row": 2,
         "stitches": 12,
-        "circumferenceCm": 5.098
+        "circumferenceCm": 5.099
       },
       {
         "part": "leg[1]",
@@ -73,7 +73,7 @@
         "part": "leg[1]",
         "row": 5,
         "stitches": 12,
-        "circumferenceCm": 6.118
+        "circumferenceCm": 6.117
       },
       {
         "part": "leg[2]",
@@ -97,7 +97,7 @@
         "part": "leg[2]",
         "row": 4,
         "stitches": 12,
-        "circumferenceCm": 6.057
+        "circumferenceCm": 6.056
       },
       {
         "part": "leg[2]",
@@ -115,7 +115,7 @@
         "part": "body",
         "row": 1,
         "stitches": 30,
-        "circumferenceCm": 14.911
+        "circumferenceCm": 14.912
       },
       {
         "part": "body",
@@ -139,19 +139,19 @@
         "part": "body",
         "row": 5,
         "stitches": 30,
-        "circumferenceCm": 15.093
+        "circumferenceCm": 15.092
       },
       {
         "part": "body",
         "row": 6,
         "stitches": 30,
-        "circumferenceCm": 14.901
+        "circumferenceCm": 14.9
       },
       {
         "part": "body",
         "row": 7,
         "stitches": 30,
-        "circumferenceCm": 14.097
+        "circumferenceCm": 14.095
       },
       {
         "part": "body",
@@ -169,49 +169,49 @@
         "part": "body",
         "row": 10,
         "stitches": 24,
-        "circumferenceCm": 11.705
+        "circumferenceCm": 11.7
       },
       {
         "part": "body",
         "row": 11,
         "stitches": 30,
-        "circumferenceCm": 13.73
+        "circumferenceCm": 13.727
       },
       {
         "part": "body",
         "row": 12,
         "stitches": 30,
-        "circumferenceCm": 14.895
+        "circumferenceCm": 14.893
       },
       {
         "part": "body",
         "row": 13,
         "stitches": 30,
-        "circumferenceCm": 15.232
+        "circumferenceCm": 15.233
       },
       {
         "part": "body",
         "row": 14,
         "stitches": 30,
-        "circumferenceCm": 15.282
+        "circumferenceCm": 15.283
       },
       {
         "part": "body",
         "row": 15,
         "stitches": 30,
-        "circumferenceCm": 15.243
+        "circumferenceCm": 15.242
       },
       {
         "part": "body",
         "row": 16,
         "stitches": 30,
-        "circumferenceCm": 14.957
+        "circumferenceCm": 14.958
       },
       {
         "part": "body",
         "row": 17,
         "stitches": 30,
-        "circumferenceCm": 13.91
+        "circumferenceCm": 13.909
       },
       {
         "part": "body",
@@ -235,13 +235,13 @@
         "part": "body",
         "row": 21,
         "stitches": 6,
-        "circumferenceCm": 2.943
+        "circumferenceCm": 2.944
       },
       {
         "part": "tail",
         "row": 1,
         "stitches": 6,
-        "circumferenceCm": 2.557
+        "circumferenceCm": 2.558
       },
       {
         "part": "tail",
@@ -259,43 +259,43 @@
         "part": "tail",
         "row": 4,
         "stitches": 6,
-        "circumferenceCm": 2.991
+        "circumferenceCm": 2.992
       },
       {
         "part": "tail",
         "row": 5,
         "stitches": 6,
-        "circumferenceCm": 2.992
+        "circumferenceCm": 2.991
       },
       {
         "part": "tail",
         "row": 6,
         "stitches": 6,
-        "circumferenceCm": 2.994
+        "circumferenceCm": 2.992
       },
       {
         "part": "tail",
         "row": 7,
         "stitches": 6,
-        "circumferenceCm": 2.993
+        "circumferenceCm": 2.994
       },
       {
         "part": "tail",
         "row": 8,
         "stitches": 6,
-        "circumferenceCm": 2.996
+        "circumferenceCm": 2.995
       },
       {
         "part": "tail",
         "row": 9,
         "stitches": 6,
-        "circumferenceCm": 2.995
+        "circumferenceCm": 2.996
       },
       {
         "part": "tail",
         "row": 10,
         "stitches": 6,
-        "circumferenceCm": 3
+        "circumferenceCm": 3.001
       },
       {
         "part": "tail",
@@ -310,20 +310,20 @@
         "circumferenceCm": 2.585
       }
     ],
-    "strainMax": 0.1458,
-    "strainP95": 0.0578,
+    "strainMax": 0.1449,
+    "strainP95": 0.0579,
     "hotSpots": []
   },
   "sha256": {
-    "positions": "f554585100f8a4e8c2b37c0e0fd6ce89a5377056c9e32c63ddaa00d01cad89f2",
-    "strain": "614161b1ab4c739ef125cf1d247f296e90d2f872a24510da08e2c0e1fde48ff0",
+    "positions": "cc51cc44f1c78064752c83240ca04a97825e0011151c312f489a440e4df66da2",
+    "strain": "43f777cf448153034165c899a6dbe01e8f80782a0845c3ac25ece01607fe5209",
     "svg": {
-      "model": "d524eea69d42a25ce6982d9e087c14dd7717ae211479c66003a81e489a2b2295",
-      "preview": "7594a7b802b6694f107f016cce49edce4caeab63dc5acc692bb99b163c1558af",
-      "front": "4c95a49aa577589a4f8ad30f92cb540ec9d62d1dee513df8d23416f9fafe2762",
-      "side": "4bad549cdef9b1b60d6f76e13ca3682b08c2ae5f404e517c5f45b2455c37886b",
-      "top": "5113e95b8bafd92d89ce816661dd19c90642809191816cd9b55dcd3ef07fc8f3",
-      "iso": "ed4c0a08ec1d62a0b07fa0fabdb97d57b0ef5f3ac99c54849beac05a66496348"
+      "model": "1ffb0ff0d968f188445d07b7b39117c22969129d7088c63709e9389444dbff14",
+      "preview": "ba8c9c936142d97a0fcbe45d573ce57043809fb5081a6d9d4d752630c82965f7",
+      "front": "1654e64d4a1bed912bce4bc7cf6cd56e8f2ec257a588635f82442285da0db8c2",
+      "side": "121185c1c562cc1dd31ad95282ce4784e69f424944454a8baa9a3fe2cf4fdb79",
+      "top": "3f1f36423150b24f60feafff50a28bc1c40e508d338f71660a8815fdf62c72d1",
+      "iso": "fd39ce2db89edee009009732ec23d99bc39dcc5fa0e5313816631d3d50f2c62f"
     }
   }
 }

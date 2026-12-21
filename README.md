@@ -51,7 +51,7 @@ The MCP server offers `check`, `simulate`, `render`, `export`, `inspect` and `re
 - `packages/core`: parser, compiler, exporter, simulator and snapshots, without dependencies
 - `packages/cli`, `packages/mcp`, `packages/viewer`: thin layers over core
 - `examples/`: ten patterns, and `examples/broken/` with one file per diagnostic
-- `docs/REFERENCE.md`: the language. `docs/DECISIONS.md`: where the engine departs from the first spec, and why
+- `docs/REFERENCE.md`: the language. `docs/DECISIONS.md`: where the engine departs from the first spec, and why. `docs/TODO.md`: what comes next
 - `tests/golden/`: expected exports, measurements and snapshots, compared byte for byte
 
 ```

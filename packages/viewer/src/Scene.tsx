@@ -261,7 +261,7 @@ class YarnMesh {
       // Which strands there are does not depend on the shape.
       const strands = plumpStrands(pattern, new Float32Array(3 * pattern.stitches.length));
       this.links = strands.map((s) => { radius.push(s.r); return { a: s.stitch, b: s.stitch, post: !s.under }; });
-    } else this.links = segments(pattern).map((l) => { radius.push(pattern.contexts[0].stitchMm * 0.28); return { a: l.a, b: l.b, post: l.kind === "post" }; });
+    } else this.links = segments(pattern).map((l) => { radius.push(pattern.contexts[0].stitchMm * 0.28 * l.bulk); return { a: l.a, b: l.b, post: l.kind === "post" }; });
     const n = this.links.length;
     this.mesh.geometry.dispose();
     const g = capsule();

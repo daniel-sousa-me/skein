@@ -71,7 +71,7 @@ class Writer {
       counts.push(graph.find((r) => r.number === n)!.stitches.filter((id) => this.pattern.stitches[id].counted).length);
     const same = counts.every((c) => c === counts[0]);
     const label = row.to > row.from ? this.say(rounds ? "rounds" : "rows", { a: row.from, b: row.to }) : this.say(rounds ? "round" : "row", { n: row.from });
-    if (row.items.some((i) => i.type === "on")) return this.onto(row, label, graph);
+    if (row.items.some((i) => i.type === "on")) return this.onto(row, label, graph, rounds);
     const items: string[] = [];
     // The turn at the end of a row is written at the start of the next one, after its chain.
     // After a foundation chain it goes without saying.
@@ -91,16 +91,16 @@ class Writer {
     return `${label}: ${items.join(", ")} (${same ? counts[0] : counts.join(", ")})`;
   }
 
-  /** The round that joins finished pieces. */
-  private onto(row: RowAst, label: string, graph: Pattern["parts"][number]["rows"]): string {
+  /** The row or round that lies on finished pieces. */
+  private onto(row: RowAst, label: string, graph: Pattern["parts"][number]["rows"], rounds: boolean): string {
     const items = row.items.map((it) => {
       if (it.type !== "on") return this.item(it, true);
-      if (it.ref.first === undefined || it.ref.first !== it.ref.last) return this.place(it.ref);
+      if (!rounds || it.ref.first === undefined || it.ref.first !== it.ref.last) return this.place(it.ref);
       return this.say("ontoStart", { part: refName(it.ref), word: this.say("roundWord"), n: it.ref.row!, i: it.ref.first });
     });
     const last = row.items[row.items.length - 1];
-    if (last.type === "on" && row.items.some((i) => i.type === "stitch")) items.push(this.say("ontoBack", { ch: this.term("ch") }));
-    return this.say("onto", { label, items: items.join(", "), count: graph.find((r) => r.number === row.from)!.offers! });
+    if (rounds && last.type === "on" && row.items.some((i) => i.type === "stitch")) items.push(this.say("ontoBack", { ch: this.term("ch") }));
+    return this.say(rounds ? "onto" : "ontoRow", { label, items: items.join(", "), count: graph.find((r) => r.number === row.from)!.offers! });
   }
 
   private item(it: Item, rounds: boolean): string {

@@ -5,8 +5,8 @@ export const UNSUPPORTED: Record<string, string> = {
   esc: "extended stitches", exsc: "extended stitches", ehdc: "extended stitches", edc: "extended stitches",
   dtr: "stitches taller than tr", trtr: "stitches taller than tr",
   rsc: "reverse single crochet (crab stitch)", crab: "reverse single crochet (crab stitch)",
-  bobble: "bobbles", bo: "bobbles", popcorn: "popcorns", pc: "popcorns", puff: "puff stitches", cluster: "clusters", cl: "clusters",
-  picot: "picots", loop: "loop stitches", spike: "spike stitches", bullion: "bullion stitches",
+  bobble: "bobbles", bo: "bobbles", popcorn: "popcorns", pc: "popcorns", puff: "puff stitches",
+  loop: "loop stitches", spike: "spike stitches", bullion: "bullion stitches",
   vst: "V-stitch shorthand", shell: "shell shorthand", invdec: "the invisible decrease as its own stitch",
   fsc: "foundation stitches", fhdc: "foundation stitches", fdc: "foundation stitches",
   tss: "Tunisian crochet", tks: "Tunisian crochet", tps: "Tunisian crochet", tfs: "Tunisian crochet",
@@ -31,5 +31,7 @@ export const HABITS: Record<string, string> = {
   magic: "A magic ring with 6 sc is written `mr 6`.",
   ml: "A magic ring with 6 sc is written `mr 6`.",
   repeat: "Repeats are written `[sc, inc] x6`.",
+  cluster: "A cluster in one stitch is written `dc3tog in next`.", cl: "A cluster in one stitch is written `dc3tog in next`.",
+  picot: "A picot is written `ch 3, slst in ch 3`.",
   sk: "Skipping is written `skip 1`.",
 };

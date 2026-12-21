@@ -69,7 +69,7 @@ One statement per line. Indentation does not matter. Terms are always US.
 
 - `sc 5` works one sc into each of the next 5 stitches. `ch 5` makes 5 chains.
 - `inc` is `(sc 2) in next`. `dec` is `sc2tog`. For other stitches write `(hdc 2) in next` and `hdc2tog`.
-- `sc3tog` works one stitch over the next 3.
+- `sc3tog` works one stitch over the next 3. `dc3tog in next` is a cluster: 3 legs in one place, closed as one stitch.
 - `(dc 2, ch 2, dc 2) in sp` works the whole group into the next chain space. `ch 3, slst in ch 3` works back into the 3rd chain from the hook, which makes a picot.
 - `mr 6` is a magic ring with 6 sc. It comes first in a rounds part. For other stitches start with `R0: ch 4, join`, then `R1: tch 2, hdc 10 in ring, join`.
 - `color green` changes to another declared yarn from there on. Every part starts in the first yarn, so begin a part in another colour with `R1: color green, mr 6 (6)`.
@@ -88,7 +88,7 @@ One statement per line. Indentation does not matter. Terms are always US.
 9. **Repeats.** `x N` repeats N times. `around` repeats until the queue is empty and must come out even.
 10. **Repeated parts.** `part ear x2` makes `ear[1]` and `ear[2]`.
 11. **References.** `head.R4` is a row, `head.R4[4]` a stitch, `head.R4[4..9]` a range, `head.tip` a label. Numbers start at 1, in the order made.
-12. **Joined pieces.** `R0: on leg[1].R4, ch 3, on leg[2].R4 (30)` starts a part on the last rounds of finished pieces above it, such as two legs. The next round works into all of them in that order: 12 + 3 + 12, and back along the other side of the 3 chains. `on leg[1].R4[1..11]` takes only those stitches, and `on leg[1].R4[7]` begins at stitch 7 and goes all the way round. Without chains the pieces touch. For three or more pieces with chains between them, end the round with chains too, and each chain is worked once. End the pieces with `fasten off`, and do not `sew` them.
+12. **Working on finished pieces.** `R0: on leg[1].R4, ch 3, on leg[2].R4 (30)` starts a part on the last rounds of finished pieces above it, such as two legs. The next round works into all of them in that order: 12 + 3 + 12, and back along the other side of the 3 chains. `on leg[1].R4[1..11]` takes only those stitches, and `on leg[1].R4[7]` begins at stitch 7 and goes all the way round. Without chains the pieces touch. For three or more pieces with chains between them, end the round with chains too, and each chain is worked once. A `rows` part starts the same way on any stitches that nothing is worked into yet, such as the ones that `leave` left: `R0: on heart.R18[1..14] (14)`. It turns, so its next row begins at stitch 14, but on a round it goes on in the same direction. End the pieces with `fasten off`, and do not `sew` them.
 
 **Shaping.** In sc, 6 more stitches per round make a flat disc, fewer make a cone, the same number makes a tube, and many more make a ruffle. A round of N stitches is N × stitch width around. Decrease by 6 per round to close a ball.
 

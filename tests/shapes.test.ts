@@ -131,6 +131,18 @@ describe("joined pieces", () => {
     const radius = (n: number) => p.stitches.filter((q) => q.row === n && q.counted).map(from);
     expect(Math.min(...radius(2))).toBeGreaterThan(1.5 * Math.max(...radius(1)));
   });
+  it("a heart keeps the width of its rows", () => {
+    // Two increases side by side, and short stitches on tall ones.
+    let text = `${HEAD}part p (rows):\nR0: ch 3\nR1: skip 1, sc, dc\nR2: tch 1, [(sc, dc) in next] x2\n`;
+    for (let r = 3, n = 4; n < 24; r++, n += 2) text += `R${r}: tch 1, [(sc, dc) in next] x2, [sc, dc] x${(n - 2) / 2}\n`;
+    const r = compile(`${text}R13: tch 1, [sc, dc] x12\nR14: tch 1, [sc, dc] x6, leave\nR15-R18: tch 1, [sc, dc] x6\npart q (rows):\nR0: on p.R13[1..12]\nR1-R5: tch 1, [sc, dc] x6\nshape:\nlay p\nlay q\n`);
+    expect(r.diagnostics).toEqual([]);
+    const p = r.pattern!, s = simulate(p);
+    expect(s.diagnostics).toEqual([]);
+    const at = (part: string, n: number, i: number) => { const id = p.stitches.find((q) => q.part === part && q.row === n && q.indexInRow === i)!.id; return [0, 1, 2].map((k) => s.positions[3 * id + k]); };
+    within(apart(at("p", 13, 1), at("p", 13, 24)), 23 * 5, 15);
+    within(apart(at("q", 3, 1), at("q", 3, 12)), 11 * 5, 15);
+  });
   it("picots settle without strain", () => {
     const r = compile(`${HEAD}part p (rounds spiral):\nR1: mr 6\nR2: inc x6\nR3: [sc, inc] x6\nR4: [sc 3, ch 3, slst in ch 3] x6\nshape:\nlay p\n`);
     expect(simulate(r.pattern!).diagnostics).toEqual([]);

@@ -100,7 +100,7 @@ export function renderPhoto(pattern: Pattern, sim: SimResult, opts: SvgOptions):
     const [a, b] = [q[s.a], q[s.b]], z = (a[2] + b[2]) / 2;
     items.push({ z, draw: () => {
       const p = scale(add(at(s.a), at(s.b)), 0.5), b1 = brightness(p, add(normal[s.a], normal[s.b]));
-      const color = base(s.a, s.b), w = thick * zoom * size(z), move = 0.17 * w;
+      const color = base(s.a, s.b), w = s.bulk * thick * zoom * size(z), move = 0.17 * w;
       const line = (dx: number, dy: number) => `M${f2(sx(a[0]) + dx)} ${f2(sy(a[1]) + dy)}L${f2(sx(b[0]) + dx)} ${f2(sy(b[1]) + dy)}`;
       return `<path d="${line(0, 0)}" stroke="${toHex(lit(color, b1 - 0.4))}" stroke-width="${f2(w * 1.18)}"/>` +
         `<path d="${line(-move * 0.4, -move * 0.5)}" stroke="${toHex(lit(color, b1 - 0.06))}" stroke-width="${f2(w * 0.86)}"/>` +
