@@ -37,41 +37,63 @@ export function cameraFor(pattern: Pattern, positions: ArrayLike<number>, view: 
 /**
  * How the work is held while making a stitch: the row on top with the finished fabric below it, and the
  * hook moving from right to left. In rows this turns the piece over after each one, as the hands do.
+ * A flat circle faces the eye. As soon as a round has a wall, it is seen from above, a little into the opening.
  */
 export function workView(pattern: Pattern, x: ArrayLike<number>, stitch: number): Camera {
   const s = pattern.stitches[stitch], part = pattern.parts.find((p) => p.id === s.part)!;
   const at = (i: number): Vec => [x[3 * i], x[3 * i + 1], x[3 * i + 2]];
-  const all = part.rows.find((r) => r.number === s.row)!.stitches, line = all.filter((i) => pattern.stitches[i].counted), n = line.length;
+  const line = part.rows.find((r) => r.number === s.row)!.stitches.filter((i) => pattern.stitches[i].counted), n = line.length;
   const fallback = cameraFor(pattern, x, "model");
   if (n < 2) return fallback;
   // Turning chains and joins stand beside the nearest counted stitch.
   let here = line.findIndex((i) => i >= stitch);
   if (here < 0) here = n - 1;
   const loop = part.mode !== "rows", reach = Math.min(3, Math.max(1, Math.floor(n / 8)));
-  const above = new Map<number, number[]>();
-  for (const q of pattern.stitches) for (const a of q.anchors) if (a.stitch !== q.id && q.part === s.part) above.set(a.stitch, [...(above.get(a.stitch) ?? []), q.id]);
-  let along: Vec = [0, 0, 0], grow: Vec = [0, 0, 0];
-  for (let k = here - reach; k <= here + reach; k++) {
-    const pick = (i: number) => line[loop ? (i + 2 * n) % n : Math.max(0, Math.min(n - 1, i))];
-    if (!loop && (k < 0 || k >= n)) continue;
-    const id = pick(k), base = pattern.stitches[id].anchors.map((a) => a.stitch).filter((i) => i !== id), next = above.get(id) ?? [];
-    along = add(along, sub(at(pick(k + 1)), at(pick(k - 1))));
-    if (base.length) grow = add(grow, sub(at(id), middle(x, base)));
-    else if (next.length) grow = add(grow, sub(middle(x, next), at(id)));   // a foundation chain
-  }
+  const pick = (i: number) => line[loop ? (i + 2 * n) % n : Math.max(0, Math.min(n - 1, i))];
+
+  let along: Vec = [0, 0, 0];
+  for (let k = here - reach; k <= here + reach; k++) if (loop || (k >= 0 && k < n)) along = add(along, sub(at(pick(k + 1)), at(pick(k - 1))));
   const la = length(along);
   if (la < 1e-6) return fallback;
   const right = scale(along, -1 / la);
-  grow = sub(grow, scale(right, dot(grow, right)));
-  const lg = length(grow);
-  if (lg < 1e-6) return fallback;
-  // Growing alone would put a closing round upside down, so the way out from the finished fabric counts as much.
-  let out = sub(at(line[here]), middle(x, pattern.stitches.filter((q) => q.part === s.part && q.row <= s.row).map((q) => q.id)));
-  out = sub(out, scale(right, dot(out, right)));
-  const lo = length(out), both = add(scale(grow, 1 / lg), scale(out, 1 / Math.max(lo, 1e-6))), lb = length(both);
-  const top = lb < 0.1 ? scale(grow, 1 / lg) : scale(both, 1 / lb), front = cross(right, top);
-  // From a little above, so that the tops of the stitches show.
-  const c = cos(PI / 7), k = sin(PI / 7);
+  /** The part of a direction that is not along the row, with length 1. */
+  const across = (v: Vec): Vec | undefined => { const w = sub(v, scale(right, dot(v, right))), l = length(w); return l < 1e-6 ? undefined : scale(w, 1 / l); };
+
+  const grown = (id: number): Vec => {
+    const base = pattern.stitches[id].anchors.map((a) => a.stitch).filter((i) => i !== id);
+    if (base.length) return sub(at(id), middle(x, base));
+    const next = pattern.stitches.filter((q) => q.part === s.part && q.anchors.some((a) => a.stitch === id)).map((q) => q.id);
+    return next.length ? sub(middle(x, next), at(id)) : [0, 0, 0];   // a foundation chain
+  };
+  let top: Vec | undefined, lift = PI / 7;
+  if (loop && n > 2) {
+    const c = middle(x, line);
+    let axis: Vec = [0, 0, 0], out = 0, up = 0;
+    for (let i = 0; i < n; i++) axis = add(axis, cross(sub(at(line[i]), c), sub(at(pick(i + 1)), c)));
+    axis = scale(axis, 1 / Math.max(length(axis), 1e-9));
+    // The finished fabric lies below.
+    const made = pattern.stitches.filter((q) => q.part === s.part && q.row <= s.row).map((q) => q.id);
+    if (dot(axis, sub(c, middle(x, made))) < 0) axis = scale(axis, -1);
+    const depth = made.reduce((most, id) => Math.max(most, dot(axis, sub(c, at(id)))), 0);
+    let radius = 0;
+    for (const id of line) {
+      const g = grown(id), o = sub(at(id), c), flat = sub(o, scale(axis, dot(o, axis)));
+      radius += length(flat) / n;
+      up += dot(g, axis); out += dot(g, flat) / Math.max(length(flat), 1e-9);
+    }
+    // A round may flare out again above a neck, so the piece must be flat as well.
+    if (up > out || out < 0 || depth > radius) {
+      top = across(axis);
+      // Closing rounds narrow toward the middle, and hide behind their own front unless seen from higher up.
+      lift = PI / 6 + (PI / 7) * Math.max(0, Math.min(1, -out / Math.max(Math.sqrt(out * out + up * up), 1e-9)));
+    } else top = across(sub(at(line[here]), c));
+  } else {
+    let grow: Vec = [0, 0, 0];
+    for (let k = here - reach; k <= here + reach; k++) grow = add(grow, grown(pick(k)));
+    top = across(grow);
+  }
+  if (!top) return fallback;
+  const front = cross(right, top), c = cos(lift), k = sin(lift);
   return { right, up: sub(scale(top, c), scale(front, k)), eye: add(scale(front, c), scale(top, k)), sky: top };
 }
 

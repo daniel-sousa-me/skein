@@ -162,10 +162,10 @@ try {
     for (let i = 0; i < 9; i++) await next.click();
     assert.match(await now.innerText(), /^(Rnd|Volta) 8: /);
     assert.equal(await at.innerText(), "10 / 30");
-    // The row is on top, the start below it, and the stitch in hand in front.
+    // The stitch in hand is in front, and the round is seen from above, so its far side shows higher up.
     await phone.waitForTimeout(700);
-    const [start, near, far] = await phone.evaluate(() => [7, 160, 175].map((i) => window.skeinScreen(i)));
-    assert.ok(near.y < start.y - 40, `${near.y} ${start.y}`);
+    const [near, far] = await phone.evaluate(() => [160, 175].map((i) => window.skeinScreen(i)));
+    assert.ok(far.y < near.y - 20, `${far.y} ${near.y}`);
     assert.ok(Math.abs(near.x - far.x) < 60, `${near.x} ${far.x}`);
     await snap(phone, "phone-follow");
     await phone.getByRole("button", { name: "Stop" }).click();

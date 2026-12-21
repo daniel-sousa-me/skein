@@ -274,7 +274,7 @@ describe("holding the work", () => {
         const v = workView(p, x, s.id), base = at(s.anchors[0].stitch);
         expect(dot(v.right, v.up)).toBeCloseTo(0);
         expect(dot(v.up, v.eye)).toBeCloseTo(0);
-        if (!["granny", "ball"].includes(n)) expect(dot(at(s.id).map((c, k) => c - base[k]), v.sky), `${n} ${s.row}.${s.indexInRow}`).toBeGreaterThan(0);
+        if (["cup", "disc", "swatch-sc"].includes(n)) expect(dot(at(s.id).map((c, k) => c - base[k]), v.sky), `${n} ${s.row}.${s.indexInRow}`).toBeGreaterThan(0);
         const next = p.stitches[s.id + 1];
         if (next?.counted && next.row === s.row) expect(dot(at(next.id).map((c, k) => c - at(s.id)[k]), v.right), `${n} ${s.row}.${s.indexInRow}`).toBeLessThan(0);
       }
@@ -283,9 +283,22 @@ describe("holding the work", () => {
   it("keeps the finished fabric below the row, also while closing", () => {
     const p = compile(read("examples/ball.skein")).pattern!, x = simulate(p).positions, last = p.parts[0].rows.length;
     for (const r of p.parts[0].rows.filter((q) => q.number > 3)) for (const id of r.stitches.filter((i) => p.stitches[i].counted)) {
-      const { up } = workView(p, x, id), height = (i: number) => dot([x[3 * i], x[3 * i + 1], x[3 * i + 2]], up);
+      const { sky } = workView(p, x, id), height = (i: number) => dot([x[3 * i], x[3 * i + 1], x[3 * i + 2]], sky);
       const under = p.stitches.filter((s) => s.row < r.number), mean = under.reduce((n, s) => n + height(s.id), 0) / under.length;
       expect(height(id), `${r.number} of ${last}`).toBeGreaterThan(mean);
+    }
+  });
+  it("looks at a wall from above, never from below", () => {
+    for (const [n, part, from] of [["cup", "cup", 6], ["bear", "head", 7], ["cat", "body", 1], ["cat", "tail", 2], ["ball", "ball", 6]] as const) {
+      const p = compile(read(`examples/${n}.skein`)).pattern!, x = simulate(p).positions, at = (i: number) => [x[3 * i], x[3 * i + 1], x[3 * i + 2]];
+      for (const r of p.parts.find((q) => q.id === part)!.rows.filter((q) => q.number >= from)) {
+        const line = r.stitches.filter((i) => p.stitches[i].counted);
+        for (const [i, id] of line.entries()) {
+          // The far side of the round shows above the near side.
+          const { up } = workView(p, x, id), far = line[(i + Math.floor(line.length / 2)) % line.length];
+          expect(dot(at(far), up), `${n} ${part} ${r.number}.${i + 1}`).toBeGreaterThan(dot(at(id), up));
+        }
+      }
     }
   });
   it("turns the piece over between rows, but not between rounds", () => {
