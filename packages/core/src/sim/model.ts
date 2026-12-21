@@ -1,6 +1,7 @@
 import { KNOWN_SITES } from "../data/stitches.js";
 import { cos, TAU } from "../math/trig.js";
-import type { Pattern } from "../types.js";
+import type { Anchor, Pattern } from "../types.js";
+import { findJoints, foldsBack } from "./joints.js";
 import { TUNING } from "./tuning.js";
 
 export const YARN = 0, POST = 1, SHEAR = 2, HUB = 3, SEAM = 4;
@@ -41,8 +42,18 @@ export function buildModel(pattern: Pattern): Model {
   const elevation = new Float64Array(n);        // height above the start, following the fabric
   const hubRadius = new Float64Array(n);        // of virtual nodes
   const position = new Int32Array(n).fill(-1);  // index within the strand
-  const strandOf = new Int32Array(n).fill(-1);
-  strands.forEach((s, k) => s.stitches.forEach((id, i) => { position[id] = i; strandOf[id] = k; }));
+  const { floors, links, strandOf } = findJoints(pattern);
+  strands.forEach((s) => s.stitches.forEach((id, i) => { position[id] = i; }));
+  const linked = new Set(links.flatMap(([a, b]) => [`${a} ${b}`, `${b} ${a}`]));
+  /** The strands that parts are worked with. The others are chains that bridge two pieces. */
+  const working = new Set(pattern.parts.map((p) => p.strands[0]));
+  // A round over a whole piece may begin anywhere on it, so the ends of that piece's round count as side by side.
+  for (const floor of floors.values())
+    floor.forEach(({ stitch: a }, i) => {
+      const b = floor[(i + 1) % floor.length].stitch, ids = [a, b].sort((p, q) => p - q);
+      const row = pattern.parts.find((p) => p.id === stitches[a].part)!.rows.find((r) => r.number === stitches[a].row)!.stitches.filter((id) => stitches[id].counted);
+      if (strandOf[a] === strandOf[b] && working.has(strandOf[a]) && ids[0] === row[0] && ids[1] === row[row.length - 1]) { linked.add(`${a} ${b}`); linked.add(`${b} ${a}`); }
+    });
 
   const cons: { a: number; b: number; rest: number; compliance: number; kind: number; bunch: number }[] = [];
   const bends: { m: number; a: number; b: number; w: number; frame: number[]; rest: number; compliance: number }[] = [];
@@ -55,7 +66,8 @@ export function buildModel(pattern: Pattern): Model {
   const isTurningChain = (id: number) => !stitches[id].counted && stitches[id].kind === "ch";
   const isJoin = (id: number) => !stitches[id].counted && stitches[id].anchors.length > 0;
 
-  // Sizes, and how many stitches share each base.
+  // Sizes, and how many stitches share each base. The two sides of a chain are bases of their own.
+  const sideOf = (a: Anchor) => (a.site === "underside" ? -1 - a.stitch : a.stitch);
   const shared = new Map<number, number[]>();
   for (const s of stitches) {
     const ctx = pattern.contexts[s.context];
@@ -63,16 +75,17 @@ export function buildModel(pattern: Pattern): Model {
     width[s.id] = ((def?.widthStitches ?? 1) * ctx.stitchMm) / ctx.tension;
     height[s.id] = ((def?.heightRows ?? 0) * ctx.rowMm) / ctx.tension;
     if (def && !isJoin(s.id)) for (const a of s.anchors) {
-      const list = shared.get(a.stitch);
-      if (list) list.push(s.id); else shared.set(a.stitch, [s.id]);
+      const list = shared.get(sideOf(a));
+      if (list) list.push(s.id); else shared.set(sideOf(a), [s.id]);
     }
   }
+  const back = Uint8Array.from(stitches, (s) => (foldsBack(pattern, s.id) ? 1 : 0));
   const isRing = (id: number) => stitches[id].kind === "ring";
 
   /** Sideways distance between a stitch and one of its bases when the fabric lies flat. */
   const offset = (id: number, j: number): number => {
     const s = stitches[id];
-    const siblings = shared.get(s.anchors[j].stitch);
+    const siblings = shared.get(sideOf(s.anchors[j]));
     const k = siblings ? siblings.indexOf(id) : -1;
     const spread = k >= 0 ? (k - (siblings!.length - 1) / 2) * width[id] : 0;
     const gather = ((s.anchors.length - 1) / 2 - j) * width[id];
@@ -113,12 +126,14 @@ export function buildModel(pattern: Pattern): Model {
     }
     if (s.anchors.length === 0) {
       const p = position[id];
-      elevation[id] = p > 0 ? elevation[strands[strandOf[id]].stitches[p - 1]] : 0;
+      // Chains that bridge two pieces hang between them.
+      const beside = p === 0 && !working.has(strandOf[id]) ? links.find(([a, b]) => a === id || b === id) : undefined;
+      elevation[id] = beside ? elevation[beside[0] === id ? beside[1] : beside[0]] : p > 0 ? elevation[strands[strandOf[id]].stitches[p - 1]] : 0;
       continue;
     }
     let top = 0;
     for (const a of s.anchors) top = Math.max(top, elevation[a.stitch]);
-    elevation[id] = top + height[id];
+    elevation[id] = back[id] ? top : top + height[id];
   }
 
   /** The stitch before or after in the same row, or the stitch itself at an edge. */
@@ -133,7 +148,7 @@ export function buildModel(pattern: Pattern): Model {
     const y = strands[strandOf[id]].stitches, p = position[id];
     for (let d = 1; d < 16; d++)
       for (const q of [y[p - d], y[p + d]])
-        if (q !== undefined && stitches[q].counted && stitches[q].anchors.length && stitches[q].row === stitches[id].row) return stitches[q].anchors[0].stitch;
+        if (q !== undefined && stitches[q].counted && !back[q] && stitches[q].anchors.length && stitches[q].row === stitches[id].row) return stitches[q].anchors[0].stitch;
     return undefined;
   };
 
@@ -150,7 +165,7 @@ export function buildModel(pattern: Pattern): Model {
     // Along the column: keeps a stitch in line with the one it stands on.
     const base = s.anchors[0].stitch;
     const below = stitches[base].anchors[0]?.stitch ?? footOf(base);
-    if (below !== undefined && !isJoin(id) && !isJoin(base) && !isRing(base)) {
+    if (below !== undefined && !back[id] && !isJoin(id) && !isJoin(base) && !isRing(base)) {
       const down = elevation[base] - elevation[below] + (isRing(below) ? hubRadius[below] : 0);
       const y = strands[strandOf[base]].stitches, p = position[base];
       bends.push({
@@ -166,10 +181,22 @@ export function buildModel(pattern: Pattern): Model {
   const courseKey = (id: number) => strandOf[id] * n + course[id];
   for (const strand of strands) strand.stitches.forEach((id, i) => {
     const base = stitches[id].anchors[0]?.stitch;
-    course[id] = base !== undefined ? course[base] + 1 : i > 0 ? course[strand.stitches[i - 1]] : 0;
+    course[id] = base !== undefined ? back[id] ? course[base] : (strandOf[base] >= 0 && strandOf[base] !== strandOf[id] ? 1 : course[base] + 1) : i > 0 ? course[strand.stitches[i - 1]] : 0;
     if (stitches[id].counted) sizes.set(courseKey(id), (sizes.get(courseKey(id)) ?? 0) + 1);
   });
   const size = (id: number) => sizes.get(courseKey(id)) ?? 0;
+  /** The size of the round that a stitch stands on, which may run over several pieces. */
+  const below = (id: number, base: number) => (strandOf[base] === strandOf[id] ? size(base) : floors.get(strandOf[id])?.length ?? size(base));
+  // Four stitches meet where two pieces touch without a chain, and the gap there gives a little.
+  for (const [a, b] of links) add(a, b, (width[a] + width[b]) / 2, stitches[a].anchors.length && stitches[b].anchors.length ? TUNING.shear : TUNING.yarn, SEAM);
+
+  /** The same stitch, ring or run of chains, so that stitches worked into both fan out from one point. */
+  const onePlace = (a: number, b: number): boolean => {
+    if (a === b) return true;
+    const chain = (id: number) => stitches[id].kind === "ch" && stitches[id].counted && strandOf[id] >= 0;
+    if (!chain(a) || !chain(b) || strandOf[a] !== strandOf[b]) return false;
+    return strands[strandOf[a]].stitches.slice(Math.min(position[a], position[b]), Math.max(position[a], position[b])).every(chain);
+  };
 
   for (const strand of strands) {
     const y = strand.stitches;
@@ -189,7 +216,7 @@ export function buildModel(pattern: Pattern): Model {
       }
       // Chains skipped at the end of a foundation chain stand up and work as a turning chain.
       const foot = stitches[b].anchors[0]?.stitch;
-      if (foot !== undefined && !isJoin(b) && !stitches[a].anchors.length && strandOf[foot] === strandOf[a] && position[foot] < i && y.slice(position[foot], i + 1).every((id) => !stitches[id].anchors.length)) {
+      if (foot !== undefined && !back[b] && !isJoin(b) && !stitches[a].anchors.length && strandOf[foot] === strandOf[a] && position[foot] < i && y.slice(position[foot], i + 1).every((id) => !stitches[id].anchors.length)) {
         const from = position[foot];
         for (let k = from; k <= i; k++) { rest[k] = Math.max(height[b], width[b] / 2) / (i + 1 - from); sideways[k] = 0; }
         continue;
@@ -202,7 +229,7 @@ export function buildModel(pattern: Pattern): Model {
       rest[i] = upColumn ? Math.max(rise, width[a] / 4) : Math.sqrt(w * w + rise * rise);
     }
     for (let i = 0; i + 1 < y.length; i++) add(y[i], y[i + 1], rest[i], TUNING.yarn, YARN);
-    const loops = modes.get(strand.part) !== "rows";
+    const loops = modes.get(strand.part) !== "rows" && working.has(strands.indexOf(strand));
     const seams: [number, number][] = [];              // the last and the first stitch of each round
     if (loops) {
       // The last stitch of a round lies beside the first, although no yarn runs between them.
@@ -222,7 +249,7 @@ export function buildModel(pattern: Pattern): Model {
       if (n >= 3) {
         // A round is at ease as a circle. How much the circle grows from the round before says whether
         // its curve lies within the fabric (a disc) or stands out of it (a tube).
-        const grow = isRing(base) ? 1 : Math.max(-1, Math.min(1, ((n - size(base)) * width[b]) / TAU / height[b]));
+        const grow = isRing(base) ? 1 : Math.max(-1, Math.min(1, ((n - below(b, base)) * width[b]) / TAU / height[b]));
         bulge = ((n * width[b]) / TAU) * (1 - cos(TAU / n)) * Math.sqrt(1 - grow * grow);
       }
       bends.push({ m: b, a, b: c, w: after / (before + after), frame: [a, c, b, base], rest: bulge, compliance: bendCompliance(b) });
@@ -236,15 +263,16 @@ export function buildModel(pattern: Pattern): Model {
       const sa = stitches[a], sb = stitches[b];
       if (course[a] !== course[b] || !sa.anchors.length || !sb.anchors.length || isJoin(a) || isJoin(b)) return;
       const A = sa.anchors[sa.anchors.length - 1].stitch, B = sb.anchors[0].stitch;
-      if (A === B || isRing(A) || isRing(B) || strandOf[A] !== strandOf[B] || !adjacent(A, B)) return;
+      if (A === B || isRing(A) || isRing(B) || !(linked.has(`${A} ${B}`) || (strandOf[A] === strandOf[B] && adjacent(A, B)))) return;
       const w = (width[a] + width[b]) / 2;
       const right = w - offset(a, sa.anchors.length - 1), left = w + offset(b, 0);
       add(a, B, Math.sqrt(height[a] * height[a] + right * right), TUNING.shear, SHEAR, 0);
       add(b, A, Math.sqrt(height[b] * height[b] + left * left), TUNING.shear, SHEAR, 0);
     };
     for (let i = 0; i + 1 < y.length; i++) if (sideways[i]) shear(y[i], y[i + 1], (A, B) => Math.abs(position[A] - position[B]) === 1);
-    // Chains between two worked stitches, such as the corner of a square, stand out from the bases of
-    // those stitches. Without this they fold back over their neighbours.
+    // Chains between two worked stitches stay level with those stitches. Where both stand in one place,
+    // as at the corner of a square, the chains have nowhere to go but out. Without this they fold back
+    // over their neighbours.
     for (let i = 1; i < y.length; i++) {
       if (stitches[y[i]].anchors.length || !stitches[y[i]].counted || !stitches[y[i - 1]].anchors.length) continue;
       let end = i;
@@ -252,11 +280,14 @@ export function buildModel(pattern: Pattern): Model {
       if (end === y.length) break;
       const left = y[i - 1];
       const right = isJoin(y[end]) ? stitches[y[end]].anchors[0].stitch : y[end];
-      if (isJoin(left) || !stitches[right].anchors.length) continue;
+      if (isJoin(left) || back[left] || back[right] || !stitches[right].anchors.length) continue;
+      const foot = (id: number, end: 0 | -1) => stitches[id].anchors.at(end)!.stitch;
+      const corner = onePlace(foot(left, -1), foot(right, 0));
       for (let k = i; k < end; k++) {
         const near = 2 * k < i + end - 1 ? left : right;
         const from = near === left ? stitches[left].anchors[stitches[left].anchors.length - 1].stitch : stitches[right].anchors[0].stitch;
-        const out = height[near] + (isRing(from) ? hubRadius[from] : 0) + (Math.min(k - i, end - 1 - k) + TUNING.loop) * width[y[k]];
+        const along = Math.min(k - i, end - 1 - k), up = height[near] + (isRing(from) ? hubRadius[from] : 0), side = (along + 1) * width[y[k]];
+        const out = corner ? up + (along + TUNING.loop) * width[y[k]] : Math.sqrt(up * up + side * side);
         add(y[k], from, out, TUNING.shear, SHEAR, 0);
       }
     }
@@ -273,7 +304,7 @@ export function buildModel(pattern: Pattern): Model {
   }
 
   for (const [ring, round] of shared) {
-    if (!isRing(ring)) continue;
+    if (ring < 0 || !isRing(ring)) continue;
     acrossHub(ring, round);
     // The chains of a chain ring lie between its centre and the stitches worked around them.
     const chains = stitches[ring].anchors.map((c) => c.stitch);
@@ -310,7 +341,8 @@ export function buildModel(pattern: Pattern): Model {
     /** Stitches from base A to base B along the yarn, including skipped ones. */
     const between = (A: number, B: number): number[] | undefined => {
       if (A === B) return [A];
-      if (strandOf[A] < 0 || strandOf[A] !== strandOf[B]) return undefined;
+      if (strandOf[A] < 0 || strandOf[B] < 0) return undefined;
+      if (linked.has(`${A} ${B}`) || strandOf[A] !== strandOf[B]) return [A, B];
       const y = strands[strandOf[A]].stitches, from = position[A], to = position[B];
       if (Math.abs(from - to) > 64) return undefined;
       const out: number[] = [];
@@ -319,11 +351,18 @@ export function buildModel(pattern: Pattern): Model {
     };
 
     for (const strand of strands) {
-      const y = strand.stitches.filter((id) => !isTurningChain(id));
+      // Picots stand out from the fabric and have no faces.
+      const picot = new Set(strand.stitches.filter((id) => back[id]).flatMap((id) => strand.stitches.slice(position[stitches[id].anchors[0].stitch] + 1, position[id] + 1)));
+      const y = strand.stitches.filter((id) => !isTurningChain(id) && !picot.has(id));
       let last = -1;             // index of the previous stitch that has a base
       for (let i = 0; i < y.length; i++) {
         const b = y[i], sb = stitches[b];
         if (!sb.anchors.length) continue;
+        // The fabric between the legs of a decrease.
+        for (let j = 1; j < sb.anchors.length; j++) {
+          const legs = between(sb.anchors[j - 1].stitch, sb.anchors[j].stitch);
+          if (legs) fan([b, ...legs.reverse()], direction.get(b) === -1);
+        }
         if (last >= 0) {
           const a = y[last], sa = stitches[a];
           const A = sa.anchors[sa.anchors.length - 1].stitch, B = sb.anchors[0].stitch;

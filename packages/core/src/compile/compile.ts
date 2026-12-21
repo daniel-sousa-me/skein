@@ -1,7 +1,7 @@
 import { KNOWN_SITES, STITCH_DEFS } from "../data/stitches.js";
 import type { CueAst, PatternAst, Ref } from "../parse/ast.js";
 import { parse } from "../parse/parser.js";
-import type { Cue, Diagnostic, Part, Pattern, Span, Stitch, Strand, WorkContext } from "../types.js";
+import type { Cue, Cut, Diagnostic, Part, Pattern, Span, Stitch, Strand, WorkContext } from "../types.js";
 import { closest, diagnostic, DiagnosticError, fail, plural } from "../validate/diagnostics.js";
 import { baseName, resolveParts, resolveRef } from "./refs.js";
 import { PartWalker, refText, type Builder } from "./walk.js";
@@ -44,6 +44,8 @@ function build(ast: PatternAst, diagnostics: Diagnostic[]): Pattern {
   };
 
   const seen = new Set<string>();
+  /** Stitches that a part already stands on, and the parts joined that way. */
+  const taken = new Set<number>(), joined = new Set<string>();
   let tooLarge = false;
   for (const p of ast.parts) {
     if (seen.has(p.id)) {
@@ -63,6 +65,30 @@ function build(ast: PatternAst, diagnostics: Diagnostic[]): Pattern {
           }
           return resolveRef({ ...ref, copy: undefined }, [{ ...within, id: ref.part }], stitches, (_, row) => isUnknown(within.id, row));
         },
+        pick(ref: Ref, within: Part) {
+          const others = parts.filter((q) => q !== within);
+          if (!others.some((q) => baseName(q.id) === ref.part) && ast.parts.some((q) => q.id === ref.part))
+            fail("E_UNKNOWN_REF", ref.span, `Part "${ref.part}" is not finished yet at this point.`, { hint: `Move it above part "${p.id}".` });
+          const whole = resolveRef({ ...ref, first: undefined, last: undefined }, others, stitches);
+          const piece = resolveParts(ref, others)[0], last = piece.rows[piece.rows.length - 1];
+          const example = `${refText({ ...ref, label: undefined, row: last.number, first: undefined, last: undefined })}`;
+          if (ref.label !== undefined) fail("E_UNKNOWN_REF", ref.span, "`on` takes a round and not a label.", { hint: `Write \`on ${example}\`.` });
+          if (piece.mode === "rows") fail("E_UNSUPPORTED", ref.span, `Part "${piece.id}" is worked in rows, and only pieces in rounds can be joined.`, { hint: "Make the part in rounds, or join it with a `sew` cue." });
+          if (ref.row !== last.number) fail("E_UNSUPPORTED", ref.span, `Only the last round of a part can be worked on, and "${piece.id}" ends with R${last.number}.`, { hint: `Write \`on ${example}\`.` });
+          if (piece.ending === "close") fail("E_NO_TARGET", ref.span, `Part "${piece.id}" is closed, so its last round has no free stitches.`, { hint: `End part "${ref.part}" with \`fasten off\`.` });
+          joined.add(piece.id); joined.add(within.id);
+          if (isUnknown(piece.id, last.number)) return undefined;
+          let ids = whole;
+          if (ref.first !== undefined) {
+            const some = resolveRef(ref, others, stitches);
+            // One stitch says where to begin, and a range says which stitches to work.
+            ids = ref.first === ref.last ? [...whole.slice(ref.first - 1), ...whole.slice(0, ref.first - 1)] : some;
+          }
+          if (ids.some((id) => taken.has(id))) fail("E_NO_TARGET", ref.span, `A round is already worked on ${plural(ids.filter((id) => taken.has(id)).length, "stitch")} of \`${refText(ref)}\`.`, { hint: "Each stitch can hold one round. Name another copy or other stitches." });
+          for (const id of ids) taken.add(id);
+          return ids;
+        },
+        bridge(chains: number[], within: Part) { within.strands.push(strands.length); strands.push({ part: within.id, stitches: chains }); },
       };
       // Copies are identical, so only the first one reports.
       const walker = new PartWalker(p, part, strand.stitches, builder, (d) => {
@@ -77,11 +103,18 @@ function build(ast: PatternAst, diagnostics: Diagnostic[]): Pattern {
   }
 
   const cues: Cue[] = [];
-  const sewn = new Set<string>();
+  const sewn = new Set<string>(joined);
   // Beyond the size limit rows are missing, so cues and seams cannot be judged.
+  const cuts = new Map<string, Cut>();
+  for (const c of ast.cues) {
+    if (c.type !== "cut") continue;
+    if (cuts.has(c.name)) diagnostics.push(diagnostic("E_DUPLICATE", c.nameSpan, `The shape "${c.name}" is cut twice.`, { hint: "Give each shape its own name. One shape can be glued on several times." }));
+    else cuts.set(c.name, { name: c.name, color: c.color, thickMm: c.thickMm, points: c.points });
+  }
   for (const c of tooLarge ? [] : ast.cues) {
+    if (c.type === "cut") continue;
     if (c.type === "sew") for (const r of [c.from, c.to]) for (const p of parts) if (p.id === r.part || p.id === `${r.part}[${r.copy}]`) sewn.add(p.id);
-    try { cues.push(resolveCue(c, parts, stitches, isUnknown)); }
+    try { cues.push(resolveCue(c, parts, stitches, isUnknown, cuts, ast.yarns.map((y) => y.id))); }
     catch (e) {
       if (!(e instanceof DiagnosticError)) throw e;
       // Cues only shape the model. A stale one is dropped and reported, and the stitches stay valid.
@@ -109,7 +142,7 @@ function build(ast: PatternAst, diagnostics: Diagnostic[]): Pattern {
   };
 }
 
-function resolveCue(c: CueAst, parts: Part[], stitches: Stitch[], isUnknown: (part: string, row: number) => boolean): Cue {
+function resolveCue(c: Exclude<CueAst, { type: "cut" }>, parts: Part[], stitches: Stitch[], isUnknown: (part: string, row: number) => boolean, cuts: Map<string, Cut>, yarns: string[]): Cue {
   const line = c.span.line;
   const many = (r: Ref) => resolveRef(r, parts, stitches, isUnknown);
   const one = (r: Ref) => {
@@ -123,7 +156,19 @@ function resolveCue(c: CueAst, parts: Part[], stitches: Stitch[], isUnknown: (pa
     case "lay": return { type: "lay", line, parts: resolveParts(c.part, parts).map((p) => p.id) };
     case "up": return { type: "up", line, from: many(c.from), to: many(c.to) };
     case "view": return { type: "view", line, around: c.around, above: c.above };
-    case "sew": return { type: "sew", line, from: refText(c.from), to: refText(c.to), edge: many(c.from), target: many(c.to), flat: c.flat };
+    case "sew": return { type: "sew", line, from: refText(c.from), to: refText(c.to), edge: many(c.from), target: many(c.to), flat: c.flat, turn: c.turn };
+    case "eye": return { type: "eye", line, ref: refText(c.ref), stitch: one(c.ref), sizeMm: c.sizeMm, googly: c.googly, ...(c.color && { color: c.color }) };
+    case "bead": return { type: "bead", line, ref: refText(c.ref), stitch: one(c.ref), sizeMm: c.sizeMm, color: c.color };
+    case "glue": {
+      const cut = cuts.get(c.name), near = closest(c.name, [...cuts.keys()]);
+      if (!cut) fail("E_UNKNOWN_REF", c.nameSpan, `No shape called "${c.name}" is cut.`, { hint: near ? `Did you mean \`${near}\`?` : `Add a line such as: cut ${c.name} #f0c419: -4 0, 4 0, 0 10` });
+      return { type: "glue", line, ref: refText(c.ref), stitch: one(c.ref), cut: cut!, standing: c.standing, mirrored: c.mirrored, turn: c.turn, lean: c.lean };
+    }
+    case "embroider": {
+      const near = closest(c.yarn, yarns);
+      if (!yarns.includes(c.yarn)) fail("E_UNKNOWN_REF", c.yarnSpan, `There is no yarn called "${c.yarn}".`, { hint: near ? `Did you mean \`${near}\`?` : `The yarns are ${yarns.join(", ")}.` });
+      return { type: "embroider", line, yarn: c.yarn, stitches: c.refs.map(one) };
+    }
     case "tie": return { type: "tie", line, from: refText(c.from), to: refText(c.to), a: one(c.from), b: one(c.to), lengthMm: c.lengthMm, strength: c.strength };
     case "pin": return { type: "pin", line, ref: refText(c.ref), stitch: one(c.ref), atMm: c.atMm, strength: c.strength };
   }

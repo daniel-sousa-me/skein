@@ -2,17 +2,17 @@
   "steps": 78,
   "measurements": {
     "boundsCm": {
-      "x": 3.915,
-      "y": 3.017,
-      "z": 3.929
+      "x": 3.911,
+      "y": 3.04,
+      "z": 3.923
     },
     "parts": [
       {
         "id": "ball",
         "boundsCm": {
-          "x": 3.915,
-          "y": 3.017,
-          "z": 3.929
+          "x": 3.911,
+          "y": 3.04,
+          "z": 3.923
         },
         "stitches": 192
       }
@@ -22,83 +22,83 @@
         "part": "ball",
         "row": 1,
         "stitches": 6,
-        "circumferenceCm": 2.874
+        "circumferenceCm": 2.872
       },
       {
         "part": "ball",
         "row": 2,
         "stitches": 12,
-        "circumferenceCm": 5.853
+        "circumferenceCm": 5.855
       },
       {
         "part": "ball",
         "row": 3,
         "stitches": 18,
-        "circumferenceCm": 8.549
+        "circumferenceCm": 8.547
       },
       {
         "part": "ball",
         "row": 4,
         "stitches": 24,
-        "circumferenceCm": 10.799
+        "circumferenceCm": 10.789
       },
       {
         "part": "ball",
         "row": 5,
         "stitches": 24,
-        "circumferenceCm": 12.015
+        "circumferenceCm": 12.003
       },
       {
         "part": "ball",
         "row": 6,
         "stitches": 24,
-        "circumferenceCm": 12.264
+        "circumferenceCm": 12.251
       },
       {
         "part": "ball",
         "row": 7,
         "stitches": 24,
-        "circumferenceCm": 12.096
+        "circumferenceCm": 12.074
       },
       {
         "part": "ball",
         "row": 8,
         "stitches": 24,
-        "circumferenceCm": 11.172
+        "circumferenceCm": 11.146
       },
       {
         "part": "ball",
         "row": 9,
         "stitches": 18,
-        "circumferenceCm": 9.003
+        "circumferenceCm": 9
       },
       {
         "part": "ball",
         "row": 10,
         "stitches": 12,
-        "circumferenceCm": 6.178
+        "circumferenceCm": 6.188
       },
       {
         "part": "ball",
         "row": 11,
         "stitches": 6,
-        "circumferenceCm": 2.946
+        "circumferenceCm": 2.949
       }
     ],
-    "strainMax": 0.071,
-    "strainP95": 0.0494,
+    "strainMax": 0.0759,
+    "strainP95": 0.0514,
     "hotSpots": []
   },
   "sha256": {
-    "positions": "f357441a3ae1423557bea8a018dd76cb3242d4db650739c5ca4ca55f53004e02",
-    "strain": "59b07360c1e05dfc359dfa902d1dccfeda329069b60a19fb019ad056e2f50d8e",
+    "positions": "bd04a8f2b7d1754fedc76624e2933db3310252771de61c803eac69016cb7d29f",
+    "strain": "7be262cc0a19f2101ae4b2616dcdf5650c277411fbd6e67c09ca56801c5e08f5",
     "svg": {
-      "model": "16160dad040436c0ebb7ea3db4db969d354db9a405a0db3a2f9c36abddb2a153",
-      "preview": "8571ba60f2195837c067ac5b0e65452d43e5d28f6b80e5a80898918018fd46dc",
-      "front": "ace8ca7e84d5bcb55bba6a1ff5ed14d483303e2c0a9ab04082a92b509fd955c7",
-      "side": "3be8e66ed715dd7fbc94418a70a30b6a21d152102b59d122e039cf38dbbc7f28",
-      "top": "938304d893b09a1d8a456516ce8cd1891dcbea2a80bc912aa78e66357d19c642",
-      "iso": "9d6f681836599f303b46bf7593dbe6b436133149ebb953242bd25d4a6618a72e"
+      "model": "20fc1272df09d5a505ac9ecaa903559940a043c1d48d86d65be8099d45359d75",
+      "preview": "b0648a0ce55ac1052141548854d390d4f9f666e2fd50b6eb77802b62e3e80cc4",
+      "front": "1ab459717fa39550cc9b6f1edca4dfc4f9428e73015ae1d35198308fc770c9f7",
+      "side": "e59231ad4436cddd57a99cae9f79850e1be45a7294d5b95354831504ddcf7cf7",
+      "top": "fa096e10a44f53c4f2ea20d0a655f3e186783a5d845ed16dfd1efb30a398d770",
+      "iso": "cce8e24782cd2ff4030701ceadd7232b7e03a86aa64067d81e944560e5e90575"
     }
   }
 }

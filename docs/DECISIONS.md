@@ -10,9 +10,11 @@ Where iteration 1 departs from its spec or had to fill a gap, and why.
 - **`in ring` straight after a chain ring** clears the queue, so the ring's own chains do not have to be skipped.
 - **Turning chains in spiral rounds** are an error, except in the first round after a chain ring.
 - **A part can start in another yarn** with `color green, mr 6`, and with several yarns the export says which one each part begins with.
-- **`color` makes one context per yarn.** Working into another part is reported as unsupported, although the graph allows it.
+- **`color` makes one context per yarn.** Working single stitches into another part is reported as unsupported, although the graph allows it.
 - **A cue whose reference no longer resolves** is `E_UNKNOWN_REF` with severity `warning`, and the cue is dropped. The spec asks for both the code and the promise that cues never make a pattern invalid.
 - **Added codes:** `E_VERSION` (newer file), `E_UNSUPPORTED` (listed in the spec's prose), `E_LIMIT` (more than 200,000 stitches) and `W_UNKNOWN_SITE`. The language cannot produce the last one yet, so it has no file in `examples/broken/`.
+- **Joined pieces.** `R0: on leg[1].R4, ch 3, on leg[2].R4` only says what the next round is worked into, so every rule about rows holds from there on. Its count is what it offers, not what it makes. A single run of chains between two pieces is worked on both sides, as crocheters do. Only the last round of a part in rounds can be joined, and each of its stitches once.
+- **`in ch 3`** counts back from the hook, as patterns do. Labels could name one such chain, but not a repeated one.
 - **Granny square.** Rule 2 worked as written, so there is no special case. The example is a solid square, because the spec's rules make chain spaces the only way to reach a gap.
 
 ## Simulator
@@ -20,11 +22,13 @@ Where iteration 1 departs from its spec or had to fill a gap, and why.
 - **Bending is not a distance spring.** A spring between stitches two apart has no stiffness against a small crease, so flat pieces buckled. Bending now measures how far a stitch stands out of the surface through its neighbours. Rounds are at ease as circles.
 - **Yarn resists stretching far more than bunching**, and strain counts stretch only. With equal stiffness, discs domed and ruffles folded.
 - **Seams.** The last and first stitch of a round are linked, although no yarn runs between them. In joined rounds, shear and bending also cross the join.
-- **Chain corners.** Loops of chains get a soft outward spacing from the stitches beside them. Without it the corners of a granny square folded over.
+- **Chain corners.** Chains get a soft outward spacing from the stitches beside them. Without it the corners of a granny square folded over. They stand out as a loop only where the stitches on both sides are worked into one place. Everywhere else they stay level with the row: a loop at every chain space turned a round of petals inside out.
 - **Ring and cinch sizes.** A magic ring closes almost fully. A cinch closes to the natural size of its round or one stitch width, whichever is smaller. A quarter stitch width for both, as in the spec, strained the yarn.
+- **Pieces under one round** are found from the anchors alone. Stitches of different pieces that the round takes one after the other lie side by side. The pieces start out standing next to each other, and the outline of both turns into a circle over a few rounds.
+- **Picots** are kept apart from the fabric around them: they have no faces, add no height and do not stand up like a turning chain.
 - **Flat first.** Pieces that only spread outward settle in their plane for 100 steps before they may bend.
 - **Nudges, not guesses.** One stitch graph can take many shapes, and the simulator cannot tell which one is meant. A rule that decided by itself when a piece should lie flat was tried and removed: tuning defaults for one case spoils others. Defaults stay general, and the file says the rest with a cue. `lay` keeps a part flat, `up` and `view` choose the picture. With `lay`, pulling on a stitch in the viewer lifts only the fabric around it.
-- **Stuffing** is divided by the part's radius, so `firm` means the same tightness at every size.
+- **Stuffing** is divided by the part's radius, so `firm` means the same tightness at every size. Parts joined by one round are one bag with one pressure.
 - **Cues have limited strength.** An impossible tie or pin strains the yarn and is reported, but cannot tear the model apart.
 - **The model frame** is held by turning the model back after every step, which answers the open question about rotation drift.
 - **Momentum fades** after 300 steps. Some ruffles otherwise rocked for ever.
@@ -36,6 +40,7 @@ Where iteration 1 departs from its spec or had to fill a gap, and why.
 - **Two looks.** `model`, the default, is sharp and keeps every stitch and gap visible, for working on a pattern. `preview` shows plump, fuzzy yarn and the V that the legs of a real stitch make, for seeing what the finished piece will look like. The viewer has a switch between them. The shape is the same in both.
 - **Light and perspective.** Both have a light from the upper left, shadows and a ground, and no scale bar, because perspective has no single scale. The other views are drawn to scale.
 - **Shadows** are kept simple. The nearest yarn to the light is noted on a coarse grid, and the ground shadow is a blurred outline. Both use only operations that agree on every engine.
+- **Accessories** (`eye`, `bead`, `cut` with `glue`, `embroider`) are only pictures and lines in the written pattern. They weigh nothing and do not touch the fabric. Core turns them into triangles, so pictures and viewer show the same thing. A flat glued shape stays flat, also on a curved surface. The pupils of googly eyes hang down.
 - **A dark skin** behind the yarn closes the gaps between stitches, because the model draws yarn thinner than it is.
 
 ## Tools
@@ -47,22 +52,29 @@ Where iteration 1 departs from its spec or had to fill a gap, and why.
 
 ## Checked against published patterns
 
-Three free patterns with photos were encoded from their published stitches. Their text and photos are not in this repository. None states a gauge, so shapes and proportions can be compared, but absolute sizes only roughly.
+Six free patterns with photos were encoded from their published stitches. Their text and photos are not in this repository. None states a gauge, so shapes and proportions can be compared, but absolute sizes only roughly.
 
 | Pattern | Published | Simulated |
 | --- | --- | --- |
 | [Beach ball](https://www.planetjune.com/beachball/), June Gilbank | Round, about 7 cm | 6.4 cm wide, 6.0 cm high at the default gauge |
 | [Solid granny square](https://jototheworld.com/solid-granny-square-crochet-pattern), Jo to the World | Flat. Sides after rounds 2 to 5, as a share of the last: 0.46, 0.63, 0.83, 1 in light yarn and 0.43, 0.61, 0.79, 1 in medium | With `lay`, flat: 0.46, 0.64, 0.82, 1. Without it, it curls and does not settle within 1,500 steps |
-| [Konqui](https://kde.org/fundraisers/yearend2025/thanks_paypal/konqipattern.pdf), Alicia F. Sela, CC BY-SA 3.0 | Pear-shaped head, two legs, tail, arms | The same shapes, once the parts were sewn on by eye from the photo |
+| [Konqui](https://kde.org/fundraisers/yearend2025/thanks_paypal/konqipattern.pdf), Alicia F. Sela, CC BY-SA 3.0 | Pear-shaped head, body worked onto two legs, tail, arms, spine, googly eyes, foam antlers, stitched mouth | All of it, once the parts were placed by eye from the photo. The yarn stretches by 12% at most |
+| [Octopus](https://jototheworld.com/crochet-octopus-pattern), Jo to the World | Egg-shaped head, eight stuffed legs, hat, eyes | The same shapes. The legs hang more steeply than in the photo |
+| [Ripple blanket](https://jototheworld.com/easy-ripple-blanket-crochet-pattern), Jo to the World | 91 stitches are 30 inches wide, so a swatch of 41 is 34 cm | 32 to 34 cm, with waves in the same places. It narrows a little toward the last row |
+| [Daisy coaster](https://jototheworld.com/daisy-flower-coaster-crochet-pattern), Jo to the World | Flat, twelve petals and twelve scallops | Flat, with twelve petals. The scallops are uneven |
+
+The last three were tried after the simulator was finished for the others, to see whether it had been tuned to them. The octopus needed no change. The daisy showed the fault with chain spaces described above. The ripple showed that the fabric had a hole under every decrease, which the pictures and the stuffing now cover.
 
 What the language could not say:
 
-- **Legs joined into a body.** Konqui's body is worked straight into both legs. A round cannot be worked into another part, so the body starts from its own chain and the legs are sewn on.
+- **Clusters**, several stitches worked into one place and closed together. The daisy's petals became single stitches.
+- **Continuing on part of a row**, as for the two lobes of a heart. `on` only takes rounds.
 - **Starting in the last chain space** of the round before, as the square does. The rounds start one corner later, with the same stitches.
 
 What the simulator gets wrong:
 
-- **Picots.** Konqui's spine is a row of `ch 3, hdc` loops worked back into their own first chain. It can be written with labels, but it strains the yarn by 71% and does not settle. The spine is left out of the comparison.
+- **Petals on long chain loops**, such as `[sc, ch 5, skip 1] x6` with a group in each space, can fold over the middle.
+- **Uneven joined pieces.** Among 73 generated tests of two to five joined pieces, about one in four stretches the yarn past 15%, mostly where a round starts in the middle of a piece, and one did not settle. The report says so in each case.
 
 ## Not verified yet
 

@@ -42,11 +42,11 @@ part    := 'part' ID ('x' INT)? '(' mode ')' ':'  row+  ending?
 mode    := 'rounds' ('spiral' | 'joined') | 'rows'
 row     := 'R' INT ('-' 'R' INT)? ':' seq count?
 seq     := item (',' item)*
-item    := stitch | group | repeat | 'skip' INT? | 'leave' | 'tch' INT ('as' KIND)? | 'join' | 'color' ID
+item    := stitch | group | repeat | 'on' ref | 'skip' INT? | 'leave' | 'tch' INT ('as' KIND)? | 'join' | 'color' ID
 stitch  := loop? KIND INT? target? label?
 group   := '(' seq ')' target
 repeat  := '[' seq ']' ('x' INT | 'around')          # one item needs no brackets: inc x6, inc around
-target  := 'in' ('next' | 'sp' | 'ring' | ref)
+target  := 'in' ('next' | 'sp' | 'ring' | 'ch' INT | ref)    # in ch 3: the 3rd chain from the hook
 loop    := 'blo' | 'flo'                             # back or front loop only
 label   := '@' ID
 count   := '(' INT ')'
@@ -70,7 +70,7 @@ One statement per line. Indentation does not matter. Terms are always US.
 - `sc 5` works one sc into each of the next 5 stitches. `ch 5` makes 5 chains.
 - `inc` is `(sc 2) in next`. `dec` is `sc2tog`. For other stitches write `(hdc 2) in next` and `hdc2tog`.
 - `sc3tog` works one stitch over the next 3.
-- `(dc 2, ch 2, dc 2) in sp` works the whole group into the next chain space.
+- `(dc 2, ch 2, dc 2) in sp` works the whole group into the next chain space. `ch 3, slst in ch 3` works back into the 3rd chain from the hook, which makes a picot.
 - `mr 6` is a magic ring with 6 sc. It comes first in a rounds part. For other stitches start with `R0: ch 4, join`, then `R1: tch 2, hdc 10 in ring, join`.
 - `color green` changes to another declared yarn from there on. Every part starts in the first yarn, so begin a part in another colour with `R1: color green, mr 6 (6)`.
 - `sc @tip` names a stitch, so that cues can use `part.tip`.
@@ -88,6 +88,7 @@ One statement per line. Indentation does not matter. Terms are always US.
 9. **Repeats.** `x N` repeats N times. `around` repeats until the queue is empty and must come out even.
 10. **Repeated parts.** `part ear x2` makes `ear[1]` and `ear[2]`.
 11. **References.** `head.R4` is a row, `head.R4[4]` a stitch, `head.R4[4..9]` a range, `head.tip` a label. Numbers start at 1, in the order made.
+12. **Joined pieces.** `R0: on leg[1].R4, ch 3, on leg[2].R4 (30)` starts a part on the last rounds of finished pieces above it, such as two legs. The next round works into all of them in that order: 12 + 3 + 12, and back along the other side of the 3 chains. `on leg[1].R4[1..11]` takes only those stitches, and `on leg[1].R4[7]` begins at stitch 7 and goes all the way round. Without chains the pieces touch. For three or more pieces with chains between them, end the round with chains too, and each chain is worked once. End the pieces with `fasten off`, and do not `sew` them.
 
 **Shaping.** In sc, 6 more stitches per round make a flat disc, fewer make a cone, the same number makes a tube, and many more make a ruffle. A round of N stitches is N × stitch width around. Decrease by 6 per round to close a ball.
 
@@ -98,17 +99,23 @@ Cues go in one `shape:` block at the end. They only affect the 3D model, its pic
 | Cue | Meaning |
 | --- | --- |
 | `stuff head firm` | Fill a part: `light`, `medium` or `firm`. |
-| `sew ear[1].R4 flat to head.R4[4]` | Sew an edge onto another part, centred on one stitch or along a whole row. `flat` presses the edge into a doubled line. |
+| `sew ear[1].R4 flat to head.R4[4]` | Sew an edge onto another part, centred on one stitch or along a whole row. `flat` presses the edge into a doubled line. `turn 90` at the end turns the part around the joint. |
 | `tie a.R1[1] to b.R1[1] 6cm` | Hold two stitches a distance apart (0 if left out). May end with `strength 0.5`. |
 | `pin a.R1[1] at 3cm 4.5cm 0cm` | Pull a stitch toward x, y, z. May end with `strength 0.5`. |
 | `stiff brim 2.5` | Bend less (above 1) or more (below 1). |
 | `lay square` | Keep a part flat, as on a table or after blocking. Without it, a flat piece may curl. |
 | `up cup.R1 to cup.R12` | In pictures, the direction from the first stitches to the second is up. |
 | `view 20 50` | Take pictures from 20 degrees around the model (0 is the front, 90 the right side) and 50 above it. The default is `view 30 25`. |
+| `eye 9mm on head.R9[4]`, `bead 6mm #d9607a on head.R8[1]` | A black safety eye, and a round thing such as a nose or button. `eye 9mm #5b8a3c on …` has a coloured iris, and `eye 9mm googly on …` a loose pupil. |
+| `cut ear #f0c419 2mm: -7 0, 7 0, 0 13` | A shape of felt or foam, with its colour, its thickness (2mm if left out) and the corners of its outline in mm. It is fastened at 0 0. |
+| `glue ear to head.R4[3] standing` | Puts a cut shape on a stitch, flat on the fabric or `standing` on its edge. Then any of `turn 90` (around the stitch), `lean 20` (tips a standing one toward the next round) and `mirrored`. |
+| `embroider red head.R5[9] to head.R4[12] to head.R5[15]` | A line of yarn over the fabric, from stitch to stitch. |
+
+For a flat shape, y points to the next round and x along the round. Accessories have no weight and do not push on the fabric, and the measured size leaves them out. The written pattern lists them under materials and finishing.
 
 The simulator cannot know everything you mean. When the shape is close but not right, nudge it with a cue: a weak `tie` or `pin` bends a part, `stiff` steadies it, and `sew` to another stitch turns it. `up` and `view` change only the pictures, not the model or its measurements.
 
-In the model the first part starts at the origin and grows downward, +Y is up, and its first stitch lies toward +X. Seen from above, rounds run counter-clockwise, from +X toward -Z, so stitch 4 of 12 lies toward -Z. `skein inspect file part.R2[4]` prints where a stitch ended up, which is the best start for a `pin`. Every part except one should be sewn to something. Sewing a round to a round of the same size makes a smooth joint.
+In the model the first part starts at the origin and grows downward, so a toy worked from the feet up needs `up body.R1 to body.R9`. +Y is up, and its first stitch lies toward +X. Seen from above, rounds run counter-clockwise, from +X toward -Z, so stitch 4 of 12 lies toward -Z. `skein inspect file part.R2[4]` prints where a stitch ended up, which is the best start for a `pin`. Every part except one should be sewn to something. Sewing a round to a round of the same size makes a smooth joint.
 
 ## Diagnostics
 
@@ -340,4 +347,52 @@ shape:
   sew ear[2].R4 flat to head.R4[14]
   tie ear[1].R1[1] to ear[2].R1[1] 6cm
   view 0 15
+```
+
+### cat
+
+```
+# A little cat worked in one piece from the feet up, with felt ears and a stitched face.
+pattern "Little cat"
+yarn grey: worsted #8f98a3
+yarn pink: worsted #d9607a
+hook 3.5mm
+gauge 20 sc x 22 rows = 10cm
+
+part leg x2 (rounds spiral):
+  R1: mr 6 (6)
+  R2: inc x6 (12)
+  R3-R5: sc 12 (12)
+
+part body (rounds spiral):
+  R0: on leg[1].R5, ch 3, on leg[2].R5 (30)
+  R1-R7: sc 30 (30)
+  R8: [sc 3, dec] around (24)
+  R9: [sc 2, dec] around (18)
+  R10: [sc 2, inc] around (24)
+  R11: [sc 3, inc] around (30)
+  R12-R17: sc 30 (30)
+  R18: [sc 3, dec] around (24)
+  R19: [sc 2, dec] around (18)
+  R20: [sc, dec] around (12)
+  R21: dec around (6)
+  close
+
+part tail (rounds spiral):
+  R1: mr 6 (6)
+  R2-R12: sc 6 (6)
+
+shape:
+  stuff leg firm
+  stuff body firm
+  sew tail.R12 to body.R6[14]
+  up body.R1 to body.R20
+  view 80 12
+  eye 8mm on body.R15[26]
+  eye 8mm on body.R15[4]
+  bead 6mm #d9607a on body.R14[30]
+  embroider pink body.R13[27] to body.R12[30] to body.R13[3]
+  cut ear #8f98a3 2mm: -7 0, 7 0, 1 13, -1 13
+  glue ear to body.R19[16] standing
+  glue ear to body.R19[3] standing
 ```

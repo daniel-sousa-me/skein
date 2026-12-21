@@ -38,6 +38,7 @@ export function resolveRef(ref: Ref, parts: Part[], stitches: Stitch[], unknownR
     return fail("E_UNKNOWN_REF", ref.span, `Part "${part.id}" has no row ${ref.row}.`, { hint: part.rows.length ? `Its rows are R${first} to R${last}.` : "The part has no rows yet." });
   }
   const counted = row.stitches.filter((id) => stitches[id].counted);
+  if (!counted.length) fail("E_UNKNOWN_REF", ref.span, `Row ${row.number} of "${part.id}" makes no stitches of its own.`, { hint: "Name another row." });
   if (ref.first === undefined) return counted;
   if (unknownRows?.(part.id, row.number)) return counted.slice(0, 1);
   const last = ref.last!;

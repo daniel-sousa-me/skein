@@ -2,6 +2,7 @@ import type { SimResult } from "../sim/simulate.js";
 import { TUNING } from "../sim/tuning.js";
 import type { Vec } from "../sim/place.js";
 import type { Pattern } from "../types.js";
+import { accessories } from "./accessories.js";
 import { cameraFor, VIEWS, type View } from "./camera.js";
 import { INK, PAPER, renderPhoto } from "./photo.js";
 import { mix, segments, strainColor, toHex, yarnColor } from "./segments.js";
@@ -26,6 +27,9 @@ export function renderSvg(pattern: Pattern, sim: SimResult, opts: SvgOptions): s
     bottom = Math.min(bottom, py[i]); top = Math.max(top, py[i]);
     far = Math.min(far, depth[i]); near = Math.max(near, depth[i]);
   }
+  const extra = accessories(pattern, x, camera.sky);
+  const spots = Array.from({ length: extra.positions.length / 3 }, (_, i) => [camera.right, camera.up, camera.eye].map((axis) => extra.positions[3 * i] * axis[0] + extra.positions[3 * i + 1] * axis[1] + extra.positions[3 * i + 2] * axis[2]));
+  for (const [u, v] of spots) { left = Math.min(left, u); rightmost = Math.max(rightmost, u); bottom = Math.min(bottom, v); top = Math.max(top, v); }
   if (n === 0) left = rightmost = bottom = top = far = near = 0;
   const thick = (pattern.contexts[0]?.stitchMm ?? 5) * 0.42;
   const spanX = Math.max(rightmost - left, thick), spanY = Math.max(top - bottom, thick);
@@ -41,20 +45,30 @@ export function renderSvg(pattern: Pattern, sim: SimResult, opts: SvgOptions): s
   const lines = segments(pattern).map((s, order) => ({ ...s, order, z: (depth[s.a] + depth[s.b]) / 2 }));
   lines.sort((p, q) => p.z - q.z || p.order - q.order);
   const stroke = f2(thick * zoom), edge = f2(thick * zoom * 1.35);
-  const body = lines.map((s) => {
+  const body = lines.map((s) => ({ z: s.z, draw: () => {
     const base = strain ? strainColor(Math.min(sim.strain[s.a], sim.strain[s.b]), TUNING.strainLimit) : yarnColor(pattern, s.a);
     // What lies further away fades toward the paper, which keeps the near side readable.
     const fade = near - far > thick ? (0.55 * (near - s.z)) / (near - far) : 0;
     const d = `M${f2(sx(px[s.a]))} ${f2(sy(py[s.a]))}L${f2(sx(px[s.b]))} ${f2(sy(py[s.b]))}`;
     return `<path d="${d}" stroke="${toHex(mix(mix(base, INK, 0.45), PAPER, fade))}" stroke-width="${edge}"/>` +
       `<path d="${d}" stroke="${toHex(mix(s.kind === "post" ? mix(base, INK, 0.1) : base, PAPER, fade))}" stroke-width="${stroke}"/>`;
+  } }));
+  extra.colors.forEach((color, k) => {
+    const [a, b, c] = [spots[3 * k], spots[3 * k + 1], spots[3 * k + 2]];
+    if ((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]) <= 0) return;
+    const z = (a[2] + b[2] + c[2]) / 3, normal = [0, 1, 2].map((i) => extra.normals[9 * k + i] + extra.normals[9 * k + 3 + i] + extra.normals[9 * k + 6 + i]) as Vec;
+    const facing = (normal[0] * camera.eye[0] + normal[1] * camera.eye[1] + normal[2] * camera.eye[2]) / 3;
+    const fade = near - far > thick ? Math.max(0, (0.55 * (near - z)) / (near - far)) : 0;
+    const fill = toHex(mix(mix(color, INK, 0.3 * (1 - Math.max(0, facing))), PAPER, fade));
+    body.push({ z: z + (extra.painted[k] ? 1.4 : 0.6) * thick, draw: () => `<path d="M${[a, b, c].map((p) => `${f2(sx(p[0]))} ${f2(sy(p[1]))}`).join("L")}Z" fill="${fill}" stroke="${fill}" stroke-width="0.7"/>` });
   });
+  if (extra.colors.length) body.sort((p, q) => p.z - q.z);
 
   return [
     `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img">`,
     `<title>${escapeXml(pattern.name)}, ${opts.view} view${strain ? ", coloured by strain" : ""}</title>`,
     `<rect width="${width}" height="${height}" fill="${toHex(PAPER)}"/>`,
-    `<g fill="none" stroke-linecap="round">`, ...body, `</g>`,
+    `<g fill="none" stroke-linecap="round">`, ...body.map((b) => b.draw()), `</g>`,
     scaleBar(margin, height - margin, zoom, room),
     `</svg>`, "",
   ].join("\n");

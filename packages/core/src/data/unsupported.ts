@@ -18,7 +18,7 @@ export const UNSUPPORTED: Record<string, string> = {
 
 /** Shaping cues that are planned but not implemented. */
 export const UNSUPPORTED_CUES: Record<string, string> = {
-  fold: "fold cues", gravity: "gravity", ground: "a ground plane", wire: "wire inserts", eye: "eyes and other objects", bead: "beads",
+  fold: "fold cues", gravity: "gravity", ground: "a ground plane", wire: "wire inserts",
 };
 
 /** Words people write by habit, with what to write instead. */

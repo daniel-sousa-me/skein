@@ -1,6 +1,7 @@
 import { noise } from "../math/random.js";
 import { cos, PI, sin, TAU } from "../math/trig.js";
 import type { Part, Pattern, SewCue } from "../types.js";
+import { findJoints, foldsBack } from "./joints.js";
 import type { Model } from "./model.js";
 import { TUNING } from "./tuning.js";
 
@@ -16,6 +17,8 @@ export interface Placement {
   sewing: Sewing[];
   /** Parts that a cue lays flat, and those that may lie flat because their rounds only ever spread outward. */
   flat: FlatPiece[];
+  /** Names the piece of work a part belongs to. Parts joined by one round share a name. */
+  bagOf(part: string): string;
 }
 
 /** A starting shape close to the final one. The solver accepts any other start as well. */
@@ -25,26 +28,31 @@ export function place(pattern: Pattern, model: Model): Placement {
   const members = new Map<string, number[]>(parts.map((p) => [p.id, []]));
   for (const s of stitches) members.get(s.part)!.push(s.id);
   const spreading: string[] = [];
+  /** Parts worked in one piece, such as two legs and the body that stands on them. They move together. */
+  const clusters = new Map(parts.map((p) => [p.id, { parts: [p], ids: members.get(p.id)! }]));
+  const { floors, strandOf } = findJoints(pattern);
   for (const p of parts) p.mode === "rows" ? placeRows(p) : placeRounds(p);
-  for (const p of parts) {
+  for (const { parts: [p], ids } of new Set(clusters.values())) {
     const o = at(startNode(pattern, p));
-    translate(members.get(p.id)!, [-o[0], -o[1], -o[2]]);
+    translate(ids, [-o[0], -o[1], -o[2]]);
   }
 
   // The first part stays where it is, and sewn parts find their place from there.
   const sews = pattern.cues.filter((c): c is SewCue => c.type === "sew");
-  const placed = new Set<string>(parts.length ? [parts[0].id] : []);
+  const placed = new Set<string>();
+  const settle = (part: string) => { for (const p of clusters.get(part)!.parts) placed.add(p.id); };
+  if (parts.length) settle(parts[0].id);
   const partOf = (ids: number[]) => stitches[ids[0]].part;
   for (let progress = true; progress;) {
     progress = false;
     for (const c of sews) {
       const from = partOf(c.edge), to = partOf(c.target);
-      if (placed.has(to) && !placed.has(from)) { attach(from, c.edge, to, c.target, c.flat); placed.add(from); progress = true; }
-      else if (placed.has(from) && !placed.has(to)) { attach(to, c.target, from, c.edge, false); placed.add(to); progress = true; }
+      if (placed.has(to) && !placed.has(from)) { attach(from, c.edge, to, c.target, c.flat, c.turn); settle(from); progress = true; }
+      else if (placed.has(from) && !placed.has(to)) { attach(to, c.target, from, c.edge, false, c.turn); settle(to); progress = true; }
     }
     if (progress) continue;
     const loose = parts.find((p) => !placed.has(p.id));
-    if (loose) { standAside(loose); placed.add(loose.id); progress = true; }
+    if (loose) { standAside(loose); settle(loose.id); progress = true; }
   }
 
   const laid = new Set(pattern.cues.flatMap((c) => (c.type === "lay" ? c.parts : [])));
@@ -53,7 +61,7 @@ export function place(pattern: Pattern, model: Model): Placement {
   const start = parts.length ? startNode(pattern, parts[0]) : -1;
   for (let i = 0; i < stitches.length; i++)
     if (i !== start) for (let k = 0; k < 3; k++) x[3 * i + k] += noise(i, k) * TUNING.jitterMm;
-  return { positions: x, sewing, flat };
+  return { positions: x, sewing, flat, bagOf: (part) => clusters.get(part)!.parts[0].id };
 
   function at(i: number): Vec { return [x[3 * i], x[3 * i + 1], x[3 * i + 2]]; }
   function set(i: number, p: Vec): void { x[3 * i] = p[0]; x[3 * i + 1] = p[1]; x[3 * i + 2] = p[2]; }
@@ -64,13 +72,60 @@ export function place(pattern: Pattern, model: Model): Placement {
     return scale(c, 1 / Math.max(1, ids.length));
   }
 
+  /**
+   * Stands the pieces that a round runs over side by side, each with the stitches it works facing
+   * outward, and returns the size of that round. Chains span the gaps.
+   */
+  function gather(part: Part, floor: { stitch: number; site: string }[]): number {
+    const group = clusters.get(part.id)!;
+    const runs: { from: number; ids: number[] }[] = [];
+    floor.forEach(({ stitch }, i) => {
+      const last = runs[runs.length - 1];
+      if (last && strandOf[last.ids[0]] === strandOf[stitch] && floor[i - 1].site === floor[i].site) last.ids.push(stitch);
+      else runs.push({ from: i, ids: [stitch] });
+    });
+    const bridges = runs.filter((r) => !stitches[r.ids[0]].anchors.length && stitches[r.ids[0]].part === part.id), pieces = runs.filter((r) => !bridges.includes(r));
+    const chains = bridges.reduce((sum, r) => sum + r.ids.length * model.width[r.ids[0]], 0);
+    const sizes = pieces.map((r) => { let around = 0; for (const id of rowOf(r.ids[0])) around += model.width[id]; return around / TAU; });
+    // The centres stand on a polygon whose sides are as long as the pieces and chains between them.
+    const n = pieces.length, reach = n > 1 ? (2 * sizes.reduce((a, b) => a + b, 0) + chains) / (2 * n * sin(PI / n)) : 0;
+    pieces.forEach((piece) => {
+      const own = clusters.get(stitches[piece.ids[0]].part)!;
+      const c = centroid(rowOf(piece.ids[0]));
+      const m = piece.ids.length;
+      const outer = sub(scale(add(at(piece.ids[(m - 1) >> 1]), at(piece.ids[m >> 1])), 0.5), c);
+      const goal = circle(1, (TAU * (piece.from + (m - 1) / 2)) / floor.length, 0);
+      turnAbout(own.ids, c, outer, goal, scale(goal, reach));
+      if (own === group) return;
+      group.parts.push(...own.parts); group.ids = group.ids.concat(own.ids);
+      for (const p of own.parts) clusters.set(p.id, group);
+    });
+    group.parts.sort((p, q) => parts.indexOf(p) - parts.indexOf(q));
+    for (const { from, ids } of bridges) {
+      if (floor[from].site === "underside") continue;
+      const a = at(floor[(from + floor.length - 1) % floor.length].stitch), b = at(floor[(from + ids.length) % floor.length].stitch);
+      ids.forEach((id, i) => set(id, add(a, scale(sub(b, a), (i + 1) / (ids.length + 1)))));
+    }
+    return floor.reduce((sum, f) => sum + model.width[f.stitch], 0);
+  }
+
+  /** Turns stitches about the vertical through `c`, so that `from` points along `to`, and moves `c` to `goal`. */
+  function turnAbout(ids: number[], c: Vec, from: Vec, to: Vec, goal: Vec): void {
+    const a = unit([from[0], 0, from[2]], [1, 0, 0]), b = unit([to[0], 0, to[2]], [1, 0, 0]);
+    const co = a[0] * b[0] + a[2] * b[2], si = a[2] * b[0] - a[0] * b[2];
+    for (const i of ids) { const d = sub(at(i), c); set(i, [goal[0] + co * d[0] + si * d[2], goal[1] + d[1], goal[2] - si * d[0] + co * d[2]]); }
+  }
+
   /** Circles stacked along the axis. Seen from above the work runs counter-clockwise from +X. */
   function placeRounds(part: Part): void {
     const angle = new Map<number, number>();
     let y = 0, radius = -1, spreads = part.rows.length > 1, reach = 0;
+    const floor = floors.get(part.strands[0]);
+    let above = 0;                          // rounds since the pieces below
+    if (floor) { reach = radius = gather(part, floor) / TAU; spreads = false; }
     for (const row of part.rows) {
       const counted = row.stitches.filter((id) => stitches[id].counted);
-      if (!counted.length) continue;
+      if (!counted.length || row.offers !== undefined) continue;
       let circumference = 0, height = 0;
       for (const id of counted) { circumference += model.width[id]; height = Math.max(height, model.height[id]); }
       const chain = (id: number) => !stitches[id].anchors.length;
@@ -112,7 +167,19 @@ export function place(pattern: Pattern, model: Model): Placement {
         n++;
       });
       const start = n ? turn / n : 0;
-      counted.forEach((id, i) => { const t = start + turnOf[i]; angle.set(id, t); set(id, circle(r + loopOut(i), t, y)); });
+      counted.forEach((id, i) => {
+        const t = start + turnOf[i];
+        angle.set(id, t);
+        const p = circle(r + loopOut(i), t, y), { anchors } = stitches[id];
+        if (floor && above < 8 && anchors.length) {
+          // The outline of the pieces turns into a circle over a few rounds.
+          let q: Vec = [0, 0, 0];
+          for (const a of anchors) q = add(q, scale(at(a.stitch), 1 / anchors.length));
+          p[0] = 0.35 * p[0] + 0.65 * q[0]; p[2] = 0.35 * p[2] + 0.65 * q[2];
+        }
+        set(id, p);
+      });
+      above++;
       const seam = angle.get(counted[0])!;
       const chains = row.stitches.filter((id) => !stitches[id].counted && !stitches[id].anchors.length);
       row.stitches.forEach((id) => {
@@ -122,6 +189,11 @@ export function place(pattern: Pattern, model: Model): Placement {
       });
     }
     if (spreads) spreading.push(part.id);
+    // The first stitch of the first part looks toward +X, however the pieces were turned.
+    if (floor && clusters.get(part.id)!.parts[0] === parts[0]) {
+      const round = parts[0].rows.find((r) => r.stitches.some((id) => stitches[id].counted && stitches[id].anchors.length));
+      if (round) { const ids = round.stitches.filter((id) => stitches[id].counted), c = centroid(ids); turnAbout(clusters.get(part.id)!.ids, c, sub(at(ids[0]), c), [1, 0, 0], c); }
+    }
     for (const id of members.get(part.id)!) {
       if (stitches[id].kind === "cinch") set(id, [0, y - model.width[id] / 4, 0]);
       if (stitches[id].kind === "ring") set(id, [0, 0, 0]);
@@ -136,7 +208,12 @@ export function place(pattern: Pattern, model: Model): Placement {
       row.stitches.forEach((id, i) => {
         const s = stitches[id];
         let p: Vec;
-        if (s.anchors.length) {
+        if (foldsBack(pattern, id)) {
+          // The chains before it stand up as a small arch.
+          const from = s.anchors[0].stitch, arch = row.stitches.slice(row.stitches.indexOf(from) + 1, i), q = at(from);
+          p = [q[0] + way * model.height[id], q[1], 0];
+          arch.forEach((c, k) => set(c, add(q, [way * model.height[id] * ((k + 0.5) / arch.length), model.width[c], 0])));
+        } else if (s.anchors.length) {
           let px = 0, py = 0;
           s.anchors.forEach((a) => { const q = at(a.stitch); px += q[0]; py = Math.min(py, q[1]); });
           p = [px / s.anchors.length + (s.anchors.length === 1 ? way * model.shift[id] : 0), py - model.height[id], 0];
@@ -151,8 +228,8 @@ export function place(pattern: Pattern, model: Model): Placement {
   }
 
   /** Moves a part so that `edge` meets `target`, pointing away from the part it joins. */
-  function attach(moving: string, edge: number[], fixed: string, target: number[], flat: boolean): void {
-    const ids = members.get(moving)!;
+  function attach(moving: string, edge: number[], fixed: string, target: number[], flat: boolean, turn: number): void {
+    const { ids } = clusters.get(moving)!;
     const goal = centroid(target);
     const out = outward(fixed, target);
     const middle = centroid(edge);
@@ -164,7 +241,8 @@ export function place(pattern: Pattern, model: Model): Placement {
     const fold = edge[Math.floor(edge.length / 2)];
     const e1 = unit(reject(sub(at(fold), middle), axis), perpendicular(axis));
     const e2 = cross(axis, e1);
-    const f1 = unit(reject(along, out), perpendicular(out));
+    const flush = unit(reject(along, out), perpendicular(out)), t = (turn * PI) / 180;
+    const f1 = turn ? add(scale(flush, cos(t)), scale(cross(out, flush), sin(t))) : flush;
     const f2 = cross(out, f1);
     for (const i of ids) {
       const d = sub(at(i), middle);
@@ -224,7 +302,7 @@ export function place(pattern: Pattern, model: Model): Placement {
     let right = 0;
     for (const p of parts) if (placed.has(p.id)) for (const i of members.get(p.id)!) right = Math.max(right, x[3 * i]);
     let left = 0;
-    const ids = members.get(part.id)!;
+    const { ids } = clusters.get(part.id)!;
     for (const i of ids) left = Math.min(left, x[3 * i]);
     translate(ids, [right - left + 20, 0, 0]);
   }
@@ -232,6 +310,7 @@ export function place(pattern: Pattern, model: Model): Placement {
   /** Decides once, from the starting shape, which stitch every edge stitch is sewn to. */
   function sewPairs(c: SewCue): Sewing[] {
     const { edge, target } = c;
+    if (edge.length === 1 && target.length === 1) return [{ edge: edge[0], target: target[0] }];
     if (target.length > 1) {
       // Row to row: spread evenly, starting where the two edges already lie closest.
       const loop = isWholeRound(target) && isWholeRound(edge);

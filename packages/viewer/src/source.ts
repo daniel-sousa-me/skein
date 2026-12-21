@@ -40,7 +40,8 @@ export function stitchesOfLine(pattern: Pattern, line: number): number[] {
     switch (c.type) {
       case "sew": return [...c.edge, ...c.target];
       case "tie": return [c.a, c.b];
-      case "pin": return [c.stitch];
+      case "pin": case "eye": case "bead": case "glue": return [c.stitch];
+      case "embroider": return c.stitches;
       case "up": return [...c.from, ...c.to];
       case "view": return [];
       default: return pattern.stitches.filter((s) => c.parts.includes(s.part)).map((s) => s.id);

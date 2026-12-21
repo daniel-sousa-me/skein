@@ -1,3 +1,4 @@
+import { findJoints } from "../sim/joints.js";
 import { add, length, scale, sub, type Vec } from "../sim/place.js";
 import type { Pattern } from "../types.js";
 
@@ -30,10 +31,14 @@ export function plumpStrands(pattern: Pattern, x: ArrayLike<number>): Strand[] {
       };
       const d = sub(beside(next), beside(y[p - 1])), l = length(d);
       const side = scale(d, l > 1e-6 ? w / l : 0);
+      // Stitches worked together have a leg in each stitch they close.
+      for (const a of s.anchors.slice(1, -1)) out.push({ stitch: id, from: at(a.stitch), to: here, r: 0.27 * w, under: false });
       const first = at(s.anchors[0].stitch), last = at(s.anchors[s.anchors.length - 1].stitch);
       out.push({ stitch: id, from: add(first, scale(side, -0.08)), to: add(here, scale(side, -0.27)), r: 0.27 * w, under: false });
       out.push({ stitch: id, from: add(last, scale(side, 0.08)), to: add(here, scale(side, 0.27)), r: 0.27 * w, under: false });
     });
   }
+  // Chains that bridge two pieces are fastened to both.
+  for (const [a, b] of findJoints(pattern).links) out.push({ stitch: a, from: at(a), to: at(b), r: 0.24 * pattern.contexts[stitches[a].context].stitchMm, under: true });
   return out;
 }

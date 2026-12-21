@@ -4,6 +4,7 @@ import { add, cross, dot, length, scale, sub, type Vec } from "../sim/place.js";
 import type { SimResult } from "../sim/simulate.js";
 import { TUNING } from "../sim/tuning.js";
 import type { Pattern } from "../types.js";
+import { accessories } from "./accessories.js";
 import { cameraFor } from "./camera.js";
 import { plumpStrands, type Strand } from "./plump.js";
 import { mix, segments, strainColor, toHex, yarnColor, type Rgb } from "./segments.js";
@@ -37,6 +38,13 @@ export function renderPhoto(pattern: Pattern, sim: SimResult, opts: SvgOptions):
     [right, up, eye].forEach((axis, k) => { const v = dot(p, axis); low[k] = Math.min(low[k], v); high[k] = Math.max(high[k], v); });
     ground = Math.min(ground, dot(p, sky) - thick / 2);
   }
+  const extra = accessories(pattern, x, sky);
+  const corner = (i: number): Vec => [extra.positions[3 * i], extra.positions[3 * i + 1], extra.positions[3 * i + 2]];
+  const corners = Array.from({ length: extra.positions.length / 3 }, (_, i) => corner(i));
+  for (const p of corners) {
+    [right, up, eye].forEach((axis, k) => { const v = dot(p, axis); low[k] = Math.min(low[k], v); high[k] = Math.max(high[k], v); });
+    ground = Math.min(ground, dot(p, sky));
+  }
   if (n === 0) { low.fill(0); high.fill(0); ground = 0; }
   const middle = low.map((v, k) => (v + high[k]) / 2);
   const radius = Math.max(thick, length(sub(high, low)) / 2), far = DISTANCE * radius;
@@ -55,7 +63,7 @@ export function renderPhoto(pattern: Pattern, sim: SimResult, opts: SvgOptions):
     const f = cross(sub(at(b), at(a)), sub(at(c), at(a)));
     for (const i of [a, b, c]) normal[i] = add(normal[i], f);
   }
-  const shadowed = shadowMap(pattern, at, light, right, sky, thick);
+  const shadowed = shadowMap(pattern, at, corners, light, right, sky, thick);
   // Large pieces have small stitches in the picture, where single fibres do not show.
   const fibres = n > 3000 ? 2 : 5;
   const strain = opts.colorBy === "strain";
@@ -124,14 +132,33 @@ export function renderPhoto(pattern: Pattern, sim: SimResult, opts: SvgOptions):
     }
     return out + `<path d="${hairs}" stroke="${hex(b1 + 0.12)}" stroke-opacity="0.45" stroke-width="${f2(0.055 * w)}"/>`;
   }
+  const spots = corners.map(project);
+  const facingEye = (t: number) => { const [a, b, c] = [spots[t], spots[t + 1], spots[t + 2]]; return (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]) > 0; };
+  extra.colors.forEach((color, k) => {
+    const t = 3 * k;
+    if (!facingEye(t)) return;
+    items.push({ z: (spots[t][2] + spots[t + 1][2] + spots[t + 2][2]) / 3 + (extra.painted[k] ? 1.2 : 0.45) * thick, draw: () => {
+      const m = [0, 1, 2].reduce<Vec>((sum, j) => add(sum, [extra.normals[3 * (t + j)], extra.normals[3 * (t + j) + 1], extra.normals[3 * (t + j) + 2]]), [0, 0, 0]);
+      const c = scale(add(add(corners[t], corners[t + 1]), corners[t + 2]), 1 / 3);
+      let fill = lit(color, brightness(c, m));
+      if (extra.glossy[k]) {
+        // The light mirrored on plastic, brightest halfway between the light and the eye.
+        const h = add(light, eye), s = Math.max(0, dot(m, h) / (length(m) * length(h))), q = s * s * s * s, shine = q * q * q * q;
+        fill = mix(fill, LIGHT, 0.85 * shine * shine * shine);
+      }
+      const hex = toHex(fill);
+      return `<path d="M${[0, 1, 2].map((j) => `${f2(sx(spots[t + j][0]))} ${f2(sy(spots[t + j][1]))}`).join("L")}Z" fill="${hex}" stroke="${hex}" stroke-width="0.7"/>`;
+    } });
+  });
   items.sort((p, r) => p.z - r.z);
 
   // The shadow on the ground, when it is seen from above.
   const drop = (p: Vec) => project(sub(p, scale(light, (dot(p, sky) - ground) / dot(light, sky))));
   const shade = dot(eye, sky) > 0.05 ? segments(pattern).map((s) => [drop(at(s.a)), drop(at(s.b))]) : [];
+  const shapes = dot(eye, sky) > 0.05 ? corners.map(drop) : [];
 
   let left = Infinity, rightmost = -Infinity, bottom = Infinity, top = -Infinity;
-  for (const [u, v, z] of [...q, ...shade.flat()]) {
+  for (const [u, v, z] of [...q, ...shade.flat(), ...spots, ...shapes]) {
     const r = (thick / 2) * size(Math.min(z, 0.8 * far));
     left = Math.min(left, u - r); rightmost = Math.max(rightmost, u + r); bottom = Math.min(bottom, v - r); top = Math.max(top, v + r);
   }
@@ -142,13 +169,14 @@ export function renderPhoto(pattern: Pattern, sim: SimResult, opts: SvgOptions):
   const sx = (v: number) => width / 2 + (v - (left + rightmost) / 2) * zoom;
   const sy = (v: number) => margin + (top - v) * zoom;
   const cast = shade.map(([a, b]) => `M${f2(sx(a[0]))} ${f2(sy(a[1]))}L${f2(sx(b[0]))} ${f2(sy(b[1]))}`).join("");
+  const under = extra.colors.map((_, k) => (shapes.length && facingEye(3 * k) ? `M${[0, 1, 2].map((j) => `${f2(sx(shapes[3 * k + j][0]))} ${f2(sy(shapes[3 * k + j][1]))}`).join("L")}Z` : "")).join("");
 
   return [
     `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img">`,
     `<title>${escapeXml(pattern.name)}${strain ? ", coloured by strain" : ""}</title>`,
     `<defs><filter id="shadow" filterUnits="userSpaceOnUse" x="0" y="0" width="${width}" height="${height}"><feGaussianBlur stdDeviation="${f2(0.9 * thick * zoom)}"/></filter></defs>`,
     `<rect width="${width}" height="${height}" fill="${toHex(PAPER)}"/>`,
-    ...(cast ? [`<g opacity="0.3" filter="url(#shadow)"><path d="${cast}" fill="none" stroke="${toHex(SHADE)}" stroke-width="${f2(1.7 * thick * zoom)}" stroke-linecap="round"/></g>`] : []),
+    ...(cast ? [`<g opacity="0.3" filter="url(#shadow)"><path d="${cast}" fill="none" stroke="${toHex(SHADE)}" stroke-width="${f2(1.7 * thick * zoom)}" stroke-linecap="round"/>${under && `<path d="${under}" fill="${toHex(SHADE)}" stroke="${toHex(SHADE)}"/>`}</g>`] : []),
     `<g fill="none" stroke-linecap="round" stroke-linejoin="round">`, ...items.map((i) => i.draw()), `</g>`,
     `</svg>`, "",
   ].join("\n");
@@ -158,7 +186,7 @@ export function renderPhoto(pattern: Pattern, sim: SimResult, opts: SvgOptions):
  * How much of the light is blocked at a point, from 0 to 1. Keeps the yarn nearest to the light in
  * every cell of a grid across the light, and averages a few cells for a soft edge.
  */
-function shadowMap(pattern: Pattern, at: (i: number) => Vec, light: Vec, right: Vec, sky: Vec, thick: number): (p: Vec, facing: Vec) => number {
+function shadowMap(pattern: Pattern, at: (i: number) => Vec, others: Vec[], light: Vec, right: Vec, sky: Vec, thick: number): (p: Vec, facing: Vec) => number {
   let u = cross(sky, light);
   if (length(u) < 1e-6) u = right;
   u = scale(u, 1 / length(u));
@@ -171,6 +199,10 @@ function shadowMap(pattern: Pattern, at: (i: number) => Vec, light: Vec, right: 
       const p = add(a, scale(sub(b, a), k / steps)), [i, j] = spot(p), key = `${i} ${j}`, d = dot(p, light);
       if (d > (nearest.get(key) ?? -Infinity)) nearest.set(key, d);
     }
+  }
+  for (const p of others) {
+    const [i, j] = spot(p), key = `${i} ${j}`, d = dot(p, light);
+    if (d > (nearest.get(key) ?? -Infinity)) nearest.set(key, d);
   }
   return (p, facing) => {
     // Starting a little above the fabric keeps it from shading itself.

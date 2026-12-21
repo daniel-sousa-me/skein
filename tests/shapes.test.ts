@@ -99,6 +99,54 @@ describe("shape tests of the spec", () => {
   });
 });
 
+describe("joined pieces", () => {
+  const legs = `part leg x2 (rounds spiral):\nR1: mr 6\nR2: inc x6\nR3-R7: sc 12\n`;
+  const make = (...lines: string[]) => { const r = compile(`${HEAD}${legs}part body (rounds spiral):\n${lines.join("\n")}\n`), p = r.pattern!; expect(r.diagnostics).toEqual([]); return { p, s: simulate(p) }; };
+  const middle = (p: Pattern, s: SimResult, part: string, n: number) => {
+    const ids = p.parts.find((q) => q.id === part)!.rows.find((q) => q.number === n)!.stitches;
+    return [0, 1, 2].map((k) => ids.reduce((sum, i) => sum + s.positions[3 * i + k], 0) / ids.length);
+  };
+  const apart = (a: number[], b: number[]) => Math.hypot(...a.map((v, k) => v - b[k]));
+
+  it.each([["touching", "R0: on leg[1].R7, on leg[2].R7", 24, 24], ["three chains apart", "R0: on leg[1].R7, ch 3, on leg[2].R7", 30, 34]])("%s, two legs carry a round body", (_, first, n, gap) => {
+    const { p, s } = make(first as string, `R1-R8: sc ${n}`, "shape:", "stuff leg firm", "stuff body firm");
+    expect(s.diagnostics).toEqual([]);
+    within(row(s, "body", 8).circumferenceCm, (n as number) * 0.5, 6);
+    // Side by side, and both below the body.
+    within(apart(middle(p, s, "leg[1]", 7), middle(p, s, "leg[2]", 7)), gap as number, 35);
+    const top = middle(p, s, "body", 8), near = middle(p, s, "body", 1);
+    for (const leg of ["leg[1]", "leg[2]"]) expect(apart(middle(p, s, leg, 1), top)).toBeGreaterThan(apart(middle(p, s, leg, 1), near));
+  });
+  it("chains stay between the legs", () => {
+    const { p, s } = make("R0: on leg[1].R7, ch 3, on leg[2].R7", "R1-R4: sc 30");
+    const at = (i: number) => [0, 1, 2].map((k) => s.positions[3 * i + k]);
+    const id = (part: string, n: number, i: number) => p.stitches.find((q) => q.part === part && q.row === n && q.indexInRow === i)!.id;
+    expect(apart(at(id("leg[1]", 7, 12)), at(id("body", 0, 1)))).toBeLessThan(6);
+    expect(apart(at(id("leg[2]", 7, 1)), at(id("body", 0, 3)))).toBeLessThan(6);
+  });
+  it("chain spaces all round stay outside the round they stand on", () => {
+    const r = compile(`${HEAD}part p (rounds joined):\nR0: ch 3, join\nR1: tch 1, dc 12 in ring, join\nR2: tch 3, [tr, ch 2] around, join\nshape:\nlay p\n`), p = r.pattern!, s = simulate(p);
+    expect(s.diagnostics).toEqual([]);
+    const from = (q: Pattern["stitches"][number]) => Math.hypot(...[0, 1, 2].map((k) => s.positions[3 * q.id + k]));
+    const radius = (n: number) => p.stitches.filter((q) => q.row === n && q.counted).map(from);
+    expect(Math.min(...radius(2))).toBeGreaterThan(1.5 * Math.max(...radius(1)));
+  });
+  it("picots settle without strain", () => {
+    const r = compile(`${HEAD}part p (rounds spiral):\nR1: mr 6\nR2: inc x6\nR3: [sc, inc] x6\nR4: [sc 3, ch 3, slst in ch 3] x6\nshape:\nlay p\n`);
+    expect(simulate(r.pattern!).diagnostics).toEqual([]);
+  });
+  it("`turn` turns a sewn part around the joint", () => {
+    const side = (turn: string) => {
+      const p = compile(`${HEAD}part a (rounds spiral):\nR1: mr 6\nR2: inc x6\nR3-R8: sc 12\npart b (rounds spiral):\nR1: mr 6\nR2-R5: sc 6\nshape:\nsew b.R5 to a.R6[1]${turn}\n`).pattern!, x = simulate(p).positions;
+      const [c, first] = [p.stitches.filter((q) => q.part === "b" && q.row === 3), p.stitches.find((q) => q.part === "b" && q.row === 3 && q.indexInRow === 1)!.id];
+      const d = [0, 1, 2].map((k) => x[3 * first + k] - c.reduce((sum, q) => sum + x[3 * q.id + k], 0) / c.length), l = Math.hypot(...d);
+      return d.map((v) => v / l);
+    };
+    const [a, b] = [side(""), side(" turn 180")];
+    expect(a.reduce((sum, v, k) => sum + v * b[k], 0)).toBeLessThan(-0.5);
+  });
+});
+
 describe("solver", () => {
   it("is fast enough", () => {
     let t = performance.now();

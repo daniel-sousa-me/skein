@@ -1,5 +1,5 @@
 import { Canvas, useThree } from "@react-three/fiber";
-import { cameraFor, plumpStrands, segments, strainColor, TUNING, yarnColor, type Camera, type Pattern } from "@skein/core";
+import { accessories, cameraFor, plumpStrands, segments, strainColor, TUNING, yarnColor, type Accessories, type Camera, type Pattern } from "@skein/core";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
@@ -40,6 +40,7 @@ function Model({ engine, tool, strain, soft, lit, picked, pull, fit, onPick, onP
   const yarn = useMemo(() => new YarnMesh(), []);
   const handle = useMemo(() => new PullHandle(), []);
   const stage = useMemo(() => new Stage(), []);
+  const extras = useMemo(() => new Extras(), []);
   const controls = useRef<OrbitControls>(undefined);
   /** Follow the model with the camera until the person moves it. */
   const follow = useRef(true);
@@ -49,9 +50,9 @@ function Model({ engine, tool, strain, soft, lit, picked, pull, fit, onPick, onP
   useEffect(() => {
     const fill = new THREE.DirectionalLight("#ffffff", 0.5);
     camera.add(fill);                      // keeps the side away from the sun readable
-    scene.add(camera, stage.group, yarn.group, handle.group);
-    return () => { camera.remove(fill); scene.remove(camera, stage.group, yarn.group, handle.group); yarn.dispose(); handle.dispose(); stage.dispose(); };
-  }, [camera, scene, yarn, handle, stage]);
+    scene.add(camera, extras.group, stage.group, yarn.group, handle.group);
+    return () => { camera.remove(fill); scene.remove(camera, extras.group, stage.group, yarn.group, handle.group); yarn.dispose(); handle.dispose(); stage.dispose(); extras.dispose(); };
+  }, [camera, scene, yarn, handle, stage, extras]);
 
   useEffect(() => {
     startControls();
@@ -88,6 +89,7 @@ function Model({ engine, tool, strain, soft, lit, picked, pull, fit, onPick, onP
       const s = now.current;
       yarn.setPattern(pattern, s.soft);
       yarn.setShape(frame.positions);
+      extras.show(accessories(pattern, frame.positions, cameraFor(pattern, frame.positions, "model").sky), yarn.bounds());
       yarn.setColors(s.strain ? frame.strain : undefined, s.lit, s.picked);
       handle.show(s.pull, frame.positions, pattern.contexts[0].stitchMm);
       if (follow.current) look();
@@ -105,7 +107,7 @@ function Model({ engine, tool, strain, soft, lit, picked, pull, fit, onPick, onP
     const seen = new ResizeObserver(() => { if (follow.current) requestAnimationFrame(() => { look(); invalidate(); }); });
     seen.observe(gl.domElement);
     return () => { engine.onFrame = undefined; seen.disconnect(); };
-  }, [engine, yarn, handle, stage, camera, gl, invalidate]);
+  }, [engine, yarn, handle, stage, extras, camera, gl, invalidate]);
 
   useEffect(() => { engine.onFrame?.(); }, [engine, strain, soft, lit, picked, pull]);
   useEffect(() => { follow.current = true; engine.onFrame?.(); }, [engine, fit]);
@@ -295,6 +297,49 @@ class YarnMesh {
 
   bounds(): THREE.Box3 | undefined { return this.box; }
   dispose(): void { this.mesh.geometry.dispose(); for (const m of [this.mesh, ...this.fuzz]) m.material.dispose(); this.mesh.customDepthMaterial!.dispose(); }
+}
+
+/** Eyes, beads, glued shapes and embroidery. */
+class Extras {
+  readonly group = new THREE.Group();
+  private readonly matt = this.surface({ roughness: 0.95 });
+  private readonly gloss = this.surface({ roughness: 0.18 });
+
+  private surface(look: THREE.MeshStandardMaterialParameters): THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial> {
+    const mesh = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0, ...look }));
+    mesh.castShadow = mesh.receiveShadow = true;
+    mesh.frustumCulled = false;
+    this.group.add(mesh);
+    return mesh;
+  }
+
+  /** Draws them, and widens `box` so that they fit in the picture. */
+  show({ positions, normals, colors, glossy }: Accessories, box: THREE.Box3 | undefined): void {
+    const c = new THREE.Color(), p = new THREE.Vector3();
+    for (const [mesh, wanted] of [[this.matt, false], [this.gloss, true]] as const) {
+      const at: number[] = [], out: number[] = [], paint: number[] = [];
+      colors.forEach(([r, g, b], k) => {
+        if (glossy[k] !== wanted) return;
+        c.setRGB(r / 255, g / 255, b / 255, THREE.SRGBColorSpace);
+        for (let i = 9 * k; i < 9 * k + 9; i++) { at.push(positions[i]); out.push(normals[i]); }
+        for (let i = 0; i < 3; i++) paint.push(c.r, c.g, c.b);
+      });
+      mesh.visible = at.length > 0;
+      if (!at.length) continue;
+      const g = mesh.geometry, old = g.getAttribute("position");
+      // Buffers on the graphics card cannot grow, so more triangles need new ones.
+      if (old?.count !== at.length / 3) {
+        g.dispose();
+        for (const name of ["position", "normal", "color"]) g.setAttribute(name, new THREE.BufferAttribute(new Float32Array(at.length), 3));
+      }
+      for (const [name, values] of [["position", at], ["normal", out], ["color", paint]] as const) {
+        const a = g.getAttribute(name) as THREE.BufferAttribute;
+        a.array.set(values); a.needsUpdate = true;
+      }
+    }
+    if (box) for (let i = 0; i < positions.length; i += 3) box.expandByPoint(p.fromArray(positions, i));
+  }
+  dispose(): void { for (const m of [this.matt, this.gloss]) { m.geometry.dispose(); m.material.dispose(); } }
 }
 
 /** The light, and a ground that shows nothing but the shadow on it. */

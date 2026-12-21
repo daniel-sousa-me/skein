@@ -54,7 +54,8 @@ export class Simulation {
   private readonly rest: Float64Array;
   private readonly compliance: Float64Array;
   private readonly pins: { stitch: number; at: Vec; compliance: number }[] = [];
-  private readonly pressure: { faces: number[]; strength: number; stitches: number[] }[] = [];
+  /** Stuffed bags: parts joined by one round share a bag. */
+  private readonly pressure: { faces: number[]; stitches: number[]; level: number; area: number; volume: number }[] = [];
   private readonly frameRow: number[] = [];
   private readonly framePart: number[] = [];
   private readonly frameIsRound: boolean;
@@ -93,7 +94,7 @@ export class Simulation {
     for (const c of pattern.cues) {
       if (c.type === "tie" && c.strength > 0) { a.push(c.a); b.push(c.b); rest.push(c.lengthMm); compliance.push(soften(TUNING.tie, c.strength)); }
       if (c.type === "pin" && c.strength > 0) this.pins.push({ stitch: c.stitch, at: c.atMm, compliance: soften(TUNING.pin, c.strength) });
-      if (c.type === "stuff") for (const part of c.parts) this.stuff(part, TUNING.stuffing[c.level], placed.positions);
+      if (c.type === "stuff") for (const part of c.parts) this.stuff(part, TUNING.stuffing[c.level], placed.positions, placed.bagOf(part));
     }
     this.a = Int32Array.from(a); this.b = Int32Array.from(b);
     this.rest = Float64Array.from(rest); this.compliance = Float64Array.from(compliance);
@@ -283,7 +284,9 @@ export class Simulation {
     x[p] += k * dx; x[p + 1] += k * dy; x[p + 2] += k * dz;
   }
 
-  private stuff(part: string, level: number, start: Float64Array): void {
+  private readonly bags = new Map<string, Simulation["pressure"][number]>();
+
+  private stuff(part: string, level: number, start: Float64Array, name: string): void {
     const { faces } = this.model;
     const mine: number[] = [];
     let area = 0, volume = 0;
@@ -295,19 +298,23 @@ export class Simulation {
       volume += (p[0] * n[0] + p[1] * n[1] + p[2] * n[2]) / 6;
     }
     if (!mine.length) return;
-    // Yarn tension grows with pressure times radius, so dividing by the radius makes "firm"
-    // mean the same tightness at every size.
-    const radius = Math.max((3 * Math.abs(volume)) / Math.max(area, 1e-9), this.pattern.contexts[0].stitchMm);
-    this.pressure.push({ faces: mine, strength: level / radius, stitches: [...new Set(mine)] });
+    let bag = this.bags.get(name);
+    if (!bag) { bag = { faces: [], stitches: [], level: 0, area: 0, volume: 0 }; this.bags.set(name, bag); this.pressure.push(bag); }
+    bag.level = (bag.level * bag.area + level * area) / Math.max(bag.area + area, 1e-9);
+    bag.area += area; bag.volume += Math.abs(volume);
+    for (const i of mine) bag.faces.push(i);
+    bag.stitches = [...new Set(bag.faces)];
   }
 
   private applyPressure(): void {
     const { push, positions: x } = this;
     if (!this.pressure.length) return;
     push.fill(0);
-    for (const { faces, strength, stitches } of this.pressure) {
+    for (const { faces, stitches, level, area, volume } of this.pressure) {
       let sx = 0, sy = 0, sz = 0;
-      const k = strength / 6;
+      // Yarn tension grows with pressure times radius, so dividing by the radius makes "firm"
+      // mean the same tightness at every size. A bag has one pressure: several would twist it for ever.
+      const k = level / Math.max((3 * volume) / Math.max(area, 1e-9), this.pattern.contexts[0].stitchMm) / 6;
       for (let t = 0; t < faces.length; t += 3) {
         const a = 3 * faces[t], b = 3 * faces[t + 1], c = 3 * faces[t + 2];
         const ux = x[b] - x[a], uy = x[b + 1] - x[a + 1], uz = x[b + 2] - x[a + 2];

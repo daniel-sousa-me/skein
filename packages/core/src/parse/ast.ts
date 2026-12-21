@@ -38,6 +38,8 @@ export interface RowAst {
 
 export type Target =
   | { type: "next"; span: Span } | { type: "sp"; span: Span } | { type: "ring"; span: Span }
+  /** The nth chain from the hook. */
+  | { type: "chain"; n: number; span: Span }
   | { type: "ref"; ref: Ref; span: Span };
 
 export interface StitchItem {
@@ -55,17 +57,24 @@ export interface LeaveItem { type: "leave"; span: Span }
 export interface TchItem { type: "tch"; n: number; as?: string; asSpan?: Span; span: Span }
 export interface JoinItem { type: "join"; span: Span }
 export interface ColorItem { type: "color"; yarn: string; span: Span }
-export type Item = StitchItem | GroupItem | RepeatItem | SkipItem | LeaveItem | TchItem | JoinItem | ColorItem;
+/** Takes the last round of a finished part, for the next round to work into. */
+export interface OnItem { type: "on"; ref: Ref; span: Span }
+export type Item = OnItem | StitchItem | GroupItem | RepeatItem | SkipItem | LeaveItem | TchItem | JoinItem | ColorItem;
 
 export interface PartRef { part: string; copy?: number; span: Span }
 export interface Ref extends PartRef { label?: string; row?: number; first?: number; last?: number }
 
 export type CueAst =
   | { type: "stuff"; part: PartRef; level: StuffLevel; span: Span }
-  | { type: "sew"; from: Ref; to: Ref; flat: boolean; span: Span }
+  | { type: "sew"; from: Ref; to: Ref; flat: boolean; turn: number; span: Span }
   | { type: "tie"; from: Ref; to: Ref; lengthMm: number; strength: number; span: Span }
   | { type: "pin"; ref: Ref; atMm: [number, number, number]; strength: number; span: Span }
   | { type: "stiff"; part: PartRef; value: number; span: Span }
   | { type: "lay"; part: PartRef; span: Span }
   | { type: "up"; from: Ref; to: Ref; span: Span }
-  | { type: "view"; around: number; above: number; span: Span };
+  | { type: "view"; around: number; above: number; span: Span }
+  | { type: "eye"; ref: Ref; sizeMm: number; googly: boolean; color?: string; span: Span }
+  | { type: "bead"; ref: Ref; sizeMm: number; color: string; span: Span }
+  | { type: "cut"; name: string; nameSpan: Span; color: string; thickMm: number; points: [number, number][]; span: Span }
+  | { type: "glue"; name: string; nameSpan: Span; ref: Ref; standing: boolean; mirrored: boolean; turn: number; lean: number; span: Span }
+  | { type: "embroider"; yarn: string; yarnSpan: Span; refs: Ref[]; span: Span };

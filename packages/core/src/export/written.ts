@@ -39,6 +39,7 @@ class Writer {
     out.push({ text: `## ${this.say("materials")}` }, { text: "" });
     for (const y of ast.yarns) out.push({ text: `- ${this.say("yarn", { name: display(y.id), weight: y.yarn.weight, color: y.yarn.color })}`, source: y.span.line });
     out.push({ text: `- ${this.say("hook", { mm: ast.hookMm })}` });
+    out.push(...this.accessories());
     out.push({ text: `- ${this.say("gauge", { n: gauge.stitches, st: sc, rows: gauge.rows, cm: gauge.cm })}` }, { text: "" });
     out.push({ text: `## ${this.say("abbreviations")}` }, { text: "" });
     const order = Object.keys(STITCH_DEFS).map((k) => this.termOf(k));
@@ -70,6 +71,7 @@ class Writer {
       counts.push(graph.find((r) => r.number === n)!.stitches.filter((id) => this.pattern.stitches[id].counted).length);
     const same = counts.every((c) => c === counts[0]);
     const label = row.to > row.from ? this.say(rounds ? "rounds" : "rows", { a: row.from, b: row.to }) : this.say(rounds ? "round" : "row", { n: row.from });
+    if (row.items.some((i) => i.type === "on")) return this.onto(row, label, graph);
     const items: string[] = [];
     // The turn at the end of a row is written at the start of the next one, after its chain.
     // After a foundation chain it goes without saying.
@@ -89,8 +91,21 @@ class Writer {
     return `${label}: ${items.join(", ")} (${same ? counts[0] : counts.join(", ")})`;
   }
 
+  /** The round that joins finished pieces. */
+  private onto(row: RowAst, label: string, graph: Pattern["parts"][number]["rows"]): string {
+    const items = row.items.map((it) => {
+      if (it.type !== "on") return this.item(it, true);
+      if (it.ref.first === undefined || it.ref.first !== it.ref.last) return this.place(it.ref);
+      return this.say("ontoStart", { part: refName(it.ref), word: this.say("roundWord"), n: it.ref.row!, i: it.ref.first });
+    });
+    const last = row.items[row.items.length - 1];
+    if (last.type === "on" && row.items.some((i) => i.type === "stitch")) items.push(this.say("ontoBack", { ch: this.term("ch") }));
+    return this.say("onto", { label, items: items.join(", "), count: graph.find((r) => r.number === row.from)!.offers! });
+  }
+
   private item(it: Item, rounds: boolean): string {
     switch (it.type) {
+      case "on": return this.place(it.ref);
       case "skip": return this.say("skip", { n: it.n });
       case "leave": this.note("stKey", "stName"); return this.say("leave");
       case "join": this.note("stKey", "stName"); return this.say("join", { st: this.term("slst") });
@@ -144,11 +159,28 @@ class Writer {
       case "next": this.note("stKey", "stName"); return this.say("inNext", { items });
       case "sp": this.note("spaceKey", "spaceName"); return this.say("inSpace", { items });
       case "ring": return this.say("inRing", { items });
+      case "chain": return this.say("inChain", { items, n: t.n });
       case "ref":
         this.note("stKey", "stName");
         if (t.ref.label !== undefined) return this.say("inLabel", { items, label: t.ref.label });
         return this.say("inStitch", { items, i: t.ref.first ?? 1, row: this.say(rounds ? "round" : "row", { n: t.ref.row! }) });
     }
+  }
+
+  /** What to have ready besides yarn, with equal things counted together. */
+  private accessories(): WrittenLine[] {
+    const found = new Map<string, { n: number; text: (n: number) => string }>();
+    const count = (key: PhraseKey, mm: number, color: string | undefined, name = "") => {
+      const id = `${key} ${mm} ${color} ${name}`, seen = found.get(id);
+      if (seen) seen.n++;
+      else found.set(id, { n: 1, text: (n) => this.say(key, { n, mm, color: color ? `, ${color}` : "", name: display(name) }) });
+    };
+    for (const c of this.pattern.cues) {
+      if (c.type === "eye") count(c.googly ? "googlyEyes" : "eyes", c.sizeMm, c.color);
+      if (c.type === "bead") count("beads", c.sizeMm, c.color);
+      if (c.type === "glue") count("cuts", c.cut.thickMm, c.cut.color, c.cut.name);
+    }
+    return [...found.values()].map((f) => ({ text: `- ${f.text(f.n)}` }));
   }
 
   private finishing(ast: NonNullable<CompileResult["ast"]>): WrittenLine[] {
@@ -158,6 +190,10 @@ class Writer {
       if (!kept.has(cue.span.line)) continue;
       if (cue.type === "stuff")
         out.push({ text: `- ${this.say(`stuff${capital(cue.level)}` as PhraseKey, { part: capital(refName(cue.part)) })}`, source: cue.span.line });
+      const source = cue.span.line;
+      if (cue.type === "eye" || cue.type === "bead") out.push({ text: `- ${this.say(cue.type === "eye" ? "fixEye" : "fixBead", { mm: cue.sizeMm, place: this.place(cue.ref) })}`, source });
+      if (cue.type === "glue") out.push({ text: `- ${this.say("glue", { name: display(cue.name), place: this.place(cue.ref) })}`, source });
+      if (cue.type === "embroider") out.push({ text: `- ${this.say("embroider", { yarn: display(cue.yarn), place: cue.refs.map((r) => this.place(r)).join(" → ") })}`, source });
       if (cue.type === "sew")
         out.push({ text: `- ${this.say(cue.flat ? "sewFlat" : "sew", { part: refName(cue.from), place: this.place(cue.to) })}`, source: cue.span.line });
     }

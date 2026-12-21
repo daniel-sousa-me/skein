@@ -9,7 +9,7 @@ import { lexLine, type Token } from "./lexer.js";
 export interface ParseResult { ast?: PatternAst; diagnostics: Diagnostic[] }
 
 const MAX_INT = 100_000;
-const CUES = ["stuff", "sew", "tie", "pin", "stiff", "lay", "up", "view"];
+const CUES = ["stuff", "sew", "tie", "pin", "stiff", "lay", "up", "view", "eye", "bead", "cut", "glue", "embroider"];
 const HEADER = ["pattern", "yarn", "hook", "gauge", "part", "shape"];
 
 /** Recursive descent over one statement per line. A bad line is reported and skipped. */
@@ -154,7 +154,7 @@ export function parse(source: string): ParseResult {
           id: id.text, span: p.whole(),
           yarn: {
             weight: p.source(words[0].span, words[words.length - 1].span),
-            color: hex.length === 4 ? "#" + [...hex.slice(1)].map((c) => c + c).join("") : hex,
+            color: longColor(hex),
           },
         });
         return;
@@ -303,6 +303,11 @@ function item(p: Line, inGroup: boolean): Item {
       const n = p.peek()?.type === "num" ? p.int("a number").value : 1;
       return { type: "skip", n, span: joinSpans(start, p.last()) };
     }
+    case "on": {
+      outside("`on`"); p.next();
+      const ref = parseRef(p);
+      return { type: "on", ref, span: joinSpans(start, ref.span) };
+    }
     case "leave": outside("`leave`"); p.next(); return { type: "leave", span: start };
     case "join": outside("`join`"); p.next(); return { type: "join", span: start };
     case "color": {
@@ -376,9 +381,15 @@ function target(p: Line): Target {
       p.next();
       return { type: t.text, span: joinSpans(start, t.span) };
     }
+    if (t.text === "ch") {
+      p.next();
+      const n = p.int("a number after `in ch`, counted from the hook");
+      if (n.value < 1) fail("E_SYNTAX", n.span, "Chains are counted from 1, which is the one next to the hook.", { hint: "For example: `ch 3, hdc in ch 3`." });
+      return { type: "chain", n: n.value, span: joinSpans(start, n.span) };
+    }
     if (UNSUPPORTED[t.text]) unsupported(t.text, t.span);
   }
-  return p.expected("`next`, `sp`, `ring` or a reference such as `head.R2[3]` after `in`", t, t?.text === "same" || t?.text === "st" ? "To put several stitches into one, write `(sc 3) in next`." : undefined);
+  return p.expected("`next`, `sp`, `ring`, `ch 3` or a reference such as `head.R2[3]` after `in`", t, t?.text === "same" || t?.text === "st" ? "To put several stitches into one, write `(sc 3) in next`." : undefined);
 }
 
 export function resolveStitch(name: string): { kind: string; make: number; over: number } | undefined {
@@ -405,7 +416,7 @@ function unknownStitch(t: Token): never {
           extra.hint = `${terms.toUpperCase()} ${name} is \`${kind}\` in US terms.`;
           extra.fix = { span: t.span, replacement: kind };
         }
-    const near = extra.hint ? undefined : closest(name, [...Object.keys(STITCH_DEFS), ...Object.keys(SUGAR), "skip", "leave", "join", "tch", "color", "mr"]);
+    const near = extra.hint ? undefined : closest(name, [...Object.keys(STITCH_DEFS), ...Object.keys(SUGAR), "skip", "leave", "join", "on", "tch", "color", "mr"]);
     if (near) { extra.hint = `Did you mean \`${near}\`?`; extra.fix = { span: t.span, replacement: near }; }
     extra.hint ??= `Known stitches are ${Object.keys(STITCH_DEFS).join(", ")}, plus inc, dec and forms such as sc2tog. Stitches are named in US terms.`;
   }
@@ -450,7 +461,8 @@ function parseCue(p: Line, word: string): CueAst {
       const from = parseRef(p);
       const flat = p.accept("flat");
       p.expect("to", flat ? "`to`" : "`flat` or `to`");
-      return done({ type: "sew", from, flat, to: parseRef(p), span });
+      const to = parseRef(p);
+      return done({ type: "sew", from, flat, to, turn: p.accept("turn") ? angle(p, "degrees around the joint", 360) : 0, span });
     }
     case "tie": {
       const from = parseRef(p);
@@ -476,13 +488,47 @@ function parseCue(p: Line, word: string): CueAst {
       return done({ type: "up", from, to: parseRef(p), span });
     }
     case "view": {
-      const angle = (what: string, most: number) => {
-        const sign = p.accept("-") ? -1 : 1;
-        const n = p.number(what);
-        if (n.value > most) fail("E_SYNTAX", n.span, `This angle goes from -${most} to ${most} degrees.`, { hint: "The first angle goes around the model from the front, and the second above it: `view 30 20`." });
-        return sign * n.value;
-      };
-      return done({ type: "view", around: angle("degrees around the model from the front", 360), above: angle("degrees above the model", 90), span });
+      return done({ type: "view", around: angle(p, "degrees around the model from the front", 360), above: angle(p, "degrees above the model", 90), span });
+    }
+    case "eye": {
+      const sizeMm = size(p), googly = p.accept("googly"), color = p.peek()?.type === "color" ? longColor(p.next()!.text) : undefined;
+      p.expect("on", googly || color ? "`on` and a stitch" : "`googly`, a colour, or `on` and a stitch");
+      return done({ type: "eye", sizeMm, googly, color, ref: parseRef(p), span });
+    }
+    case "bead": {
+      const sizeMm = size(p), color = colorOf(p);
+      p.expect("on", "`on` and a stitch");
+      return done({ type: "bead", sizeMm, color, ref: parseRef(p), span });
+    }
+    case "cut": {
+      const name = p.id("a name for the shape"), color = colorOf(p);
+      const thickMm = p.peek()?.type === "num" ? size(p) : 2;
+      p.expect(":", "`:` and the outline");
+      const points: [number, number][] = [];
+      const value = () => (p.accept("-") ? -1 : 1) * p.number("a point of the outline in mm, such as `4 -2.5`").value + 0;
+      do points.push([value(), value()]); while (p.accept(","));
+      if (points.length < 3 || points.length > 200) fail("E_SYNTAX", span, `The outline has ${points.length} points, but it needs 3 to 200.`, { hint: "List its corners in mm, for example `cut nose #333333: -4 0, 4 0, 0 6`." });
+      return done({ type: "cut", name: name.text, nameSpan: name.span, color, thickMm, points, span });
+    }
+    case "glue": {
+      const name = p.id("the name of a `cut` shape");
+      p.expect("to", "`to` and a stitch");
+      const cue = { type: "glue" as const, name: name.text, nameSpan: name.span, ref: parseRef(p), standing: false, mirrored: false, turn: 0, lean: 0, span };
+      for (let t = p.peek(); t; t = p.peek()) {
+        if (p.accept("standing")) cue.standing = true;
+        else if (p.accept("mirrored")) cue.mirrored = true;
+        else if (p.accept("turn")) cue.turn = angle(p, "degrees", 360);
+        else if (p.accept("lean")) {
+          cue.lean = angle(p, "degrees", 180);
+          if (!cue.standing) fail("E_SYNTAX", t.span, "Only a standing shape can lean.", { hint: "Write `standing lean 20`." });
+        } else p.expected("`standing`, `mirrored`, `turn 90` or `lean 20`", t);
+      }
+      return done(cue);
+    }
+    case "embroider": {
+      const yarn = p.id("the name of a yarn"), refs = [parseRef(p)];
+      do { p.expect("to", "`to` and the next stitch"); refs.push(parseRef(p)); } while (p.peek());
+      return done({ type: "embroider", yarn: yarn.text, yarnSpan: yarn.span, refs, span });
     }
   }
   if (Object.hasOwn(UNSUPPORTED_CUES, word))
@@ -491,6 +537,30 @@ function parseCue(p: Line, word: string): CueAst {
   return fail("E_SYNTAX", head.span, `Expected a shaping cue, but found \`${head.text}\`.`, {
     hint: near ? `Did you mean \`${near}\`?` : `The shaping cues are ${CUES.join(", ")}.`,
   });
+}
+
+function angle(p: Line, what: string, most: number): number {
+  const sign = p.accept("-") ? -1 : 1;
+  const n = p.number(what);
+  if (n.value > most) fail("E_SYNTAX", n.span, `This angle goes from -${most} to ${most} degrees.`, { hint: most === 90 ? "The first angle goes around the model from the front, and the second above it: `view 30 20`." : "Use a smaller number." });
+  return sign * n.value + 0;
+}
+
+function size(p: Line): number {
+  const start = p.peek()?.span, mm = p.length();
+  if (!(mm > 0 && mm <= 1000)) fail("E_SYNTAX", joinSpans(start!, p.last()), "This size must be more than 0 and at most 1 m.", { hint: "For example: `eye 9mm on head.R9[4]`." });
+  return mm;
+}
+
+function colorOf(p: Line): string {
+  const t = p.next();
+  if (t?.type !== "color") p.expected("a colour such as `#f0c419`", t);
+  return longColor(t!.text);
+}
+
+function longColor(text: string): string {
+  const hex = text.toLowerCase();
+  return hex.length === 4 ? "#" + [...hex.slice(1)].map((c) => c + c).join("") : hex;
 }
 
 function strength(p: Line): number {

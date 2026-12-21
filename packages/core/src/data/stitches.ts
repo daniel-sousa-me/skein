@@ -23,7 +23,7 @@ export const SUGAR: Record<string, { kind: string; make: number; over: number }>
 export const LOOPS: Record<string, string> = { blo: "back-loop", flo: "front-loop" };
 
 /** Anchor sites the simulator knows. Anything else is treated as "top", with a warning. */
-export const KNOWN_SITES = ["top", "front-loop", "back-loop", "space", "ring"];
+export const KNOWN_SITES = ["top", "front-loop", "back-loop", "space", "ring", "underside"];
 
 /** Kinds that stand for a point in the fabric and not for a stitch. */
 export const VIRTUAL_KINDS = ["ring", "cinch"];

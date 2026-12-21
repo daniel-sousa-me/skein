@@ -75,7 +75,7 @@ function stitchInfo(pattern: Pattern, id: number, sim?: SimResult): StitchInfo {
 function partInfo(pattern: Pattern, ids: string[], ref: string, sim?: SimResult): PartInfo {
   // Copies of a part are identical, so the first one speaks for all of them.
   const part = pattern.parts.find((p) => p.id === ids[0])!;
-  const rows = part.rows.map((r) => ({ row: r.number, line: rowLine(pattern, part.id, r.number), count: r.stitches.filter((id) => pattern.stitches[id].counted).length }));
+  const rows = part.rows.filter((r) => r.stitches.length).map((r) => ({ row: r.number, line: rowLine(pattern, part.id, r.number), count: r.stitches.filter((id) => pattern.stitches[id].counted).length }));
   const members = pattern.stitches.filter((s) => ids.includes(s.part)).map((s) => s.id);
   return {
     type: "part", ref, mode: part.mode, ending: part.ending, count: rows.reduce((n, r) => n + r.count, 0), rows,
@@ -92,7 +92,8 @@ function cuesOn(pattern: Pattern, ids: number[], parts: string[]): CueInfo[] {
       case "stuff": case "stiff": case "lay": return c.parts.some((p) => parts.includes(p));
       case "sew": return c.edge.some((i) => set.has(i)) || c.target.some((i) => set.has(i));
       case "tie": return set.has(c.a) || set.has(c.b);
-      case "pin": return set.has(c.stitch);
+      case "pin": case "eye": case "bead": case "glue": return set.has(c.stitch);
+      case "embroider": return c.stitches.some((i) => set.has(i));
       case "up": return c.from.some((i) => set.has(i)) || c.to.some((i) => set.has(i));
       case "view": return false;
     }

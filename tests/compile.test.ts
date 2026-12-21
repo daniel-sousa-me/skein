@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cameraFor, compile, exportWritten, simulate } from "@skein/core";
+import { cameraFor, compile, exportWritten, simulate, accessories, renderSvg } from "@skein/core";
 import { codes, HEAD, into, names, problems, read, rows } from "./util.js";
 
 describe("examples", () => {
@@ -166,3 +166,79 @@ describe("picture cues", () => {
   });
 });
 const cross = (a: readonly number[], b: readonly number[]) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+
+describe("joined pieces", () => {
+  const LEGS = `${HEAD}part leg x2 (rounds spiral):\nR1: mr 6\nR2: inc x6\nR3: sc 12\n`;
+  const body = (...lines: string[]) => compile(`${LEGS}part body (rounds spiral):\n${lines.join("\n")}\n`);
+  const bases = (lines: string[]) => { const p = body(...lines).pattern!; return p.stitches.filter((s) => s.part === "body" && s.row === 1).map((s) => `${p.stitches[s.anchors[0].stitch].part}.${p.stitches[s.anchors[0].stitch].indexInRow}${s.anchors[0].site === "underside" ? "u" : ""}`); };
+
+  it("goes round both legs and along both sides of the chains", () => {
+    const r = body("R0: on leg[1].R3, ch 3, on leg[2].R3 (30)", "R1: [sc 4, inc] around (36)");
+    expect(r.diagnostics).toEqual([]);
+    const all = bases(["R0: on leg[1].R3[1..2], ch 2, on leg[2].R3[5..6] (8)", "R1: sc 8"]);
+    expect(all).toEqual(["leg[1].1", "leg[1].2", "body.1", "body.2", "leg[2].5", "leg[2].6", "body.2u", "body.1u"]);
+  });
+  it("starts at a stitch and goes all the way round", () =>
+    expect(bases(["R0: on leg[1].R3[11], on leg[2].R3 (24)", "R1: sc 24"]).slice(0, 4)).toEqual(["leg[1].11", "leg[1].12", "leg[1].1", "leg[1].2"]));
+  it("works chains once when they also close the round", () =>
+    expect(bases(["R0: on leg[1].R3[1..2], ch 1, on leg[2].R3[1..2], ch 1 (6)", "R1: sc 6"])).toEqual(["leg[1].1", "leg[1].2", "body.1", "leg[2].1", "leg[2].2", "body.2"]));
+  it.each([
+    ["E_COUNT_MISMATCH", "R0: on leg[1].R3, ch 3, on leg[2].R3 (27)"],
+    ["E_UNSUPPORTED", "R0: on leg[1].R2, on leg[2].R3"],
+    ["E_UNKNOWN_REF", "R0: on leg.R3"],
+    ["E_UNKNOWN_REF", "R0: on arm.R3"],
+    ["E_NO_TARGET", "R0: on leg[1].R3, on leg[1].R3[4..6]"],
+    ["E_MODE", "R0: ch 3, on leg[1].R3"],
+    ["E_MODE", "R0: on leg[1].R3, sc 3"],
+  ])("reports %s for `%s`", (code, line) => expect(body(line).diagnostics.filter((d) => d.code !== "W_UNSEWN_PART").map((d) => d.code)).toEqual([code]));
+  it("asks for the right order of parts", () => {
+    const d = compile(`${HEAD}part body (rounds spiral):\nR0: on leg.R1\nR1: sc 6\npart leg (rounds spiral):\nR1: mr 6\n`).diagnostics.find((q) => q.code !== "W_UNSEWN_PART");
+    expect(d).toMatchObject({ code: "E_UNKNOWN_REF", hint: 'Move it above part "body".' });
+  });
+  it("is written out in every language", () => {
+    const r = body("R0: on leg[1].R3, ch 3, on leg[2].R3 (30)", "R1: sc 30");
+    expect(exportWritten(r, { terms: "us" })).toContain("- Rnd 0: join the pieces. The next round goes around round 3 of the leg 1, ch 3, round 3 of the leg 2, the other side of the ch (30)");
+    expect(exportWritten(r, { terms: "pt" })).toContain("- Volta 0: unir as peças.");
+  });
+});
+
+describe("picots", () => {
+  it("counts chains back from the hook", () => {
+    const p = rows("rows", "R0: [ch 3, hdc in ch 3] x2 (8)");
+    expect([into(p, 0, 4), into(p, 0, 8)]).toEqual([[1], [5]]);
+  });
+  it.each(["R0: ch 2, hdc in ch 3", "R0: ch 3, hdc in ch 3, sc in ch 1"])("needs a chain there: %s", (line) => expect(problems("rows", line).map((d) => d.code)).toEqual(["E_NO_TARGET"]));
+});
+
+describe("accessories", () => {
+  const dressed = (...cues: string[]) => compile(`${HEAD}yarn red: worsted #ff0000\n`.replace("hook 3.5mm\n", "").replace("yarn red", "hook 3.5mm\nyarn red") + `part p (rounds spiral):\nR1: mr 6\nR2: inc x6\nR3-R4: sc 12\nshape:\n${cues.join("\n")}\n`);
+  const all = ["eye 9mm on p.R4[1]", "eye 9mm googly on p.R4[4]", "eye 9mm #5b8a3c on p.R4[7]", "bead 6mm #ff0000 on p.R1[1]", "cut ear #ffcc00: -4 0, 4 0, 0 9", "glue ear to p.R2[3] standing turn -30 lean 20 mirrored", "embroider red p.R3[1] to p.R3[4]"];
+
+  it("reads every kind, and none changes the model", () => {
+    const r = dressed(...all), plain = dressed();
+    expect(r.diagnostics).toEqual([]);
+    expect(r.pattern!.cues.map((c) => c.type)).toEqual(["eye", "eye", "eye", "bead", "glue", "embroider"]);
+    expect(simulate(r.pattern!).positions).toEqual(simulate(plain.pattern!).positions);
+  });
+  it("makes closed shapes that face outward", () => {
+    for (const cue of ["glue ear to p.R4[3]", "glue ear to p.R4[3] standing lean 30", "glue ear to p.R4[3] mirrored"]) {
+      const p = dressed("cut ear #ffcc00 2mm: 0 0, 10 0, 10 4, 3 4, 3 12, 0 12", cue).pattern!, m = accessories(p, simulate(p).positions, [0, 1, 0]).positions;
+      let volume = 0;
+      for (let t = 0; t < m.length; t += 9) {
+        const [a, b, c] = [m.slice(t, t + 3), m.slice(t + 3, t + 6), m.slice(t + 6, t + 9)];
+        volume += (a[0] * (b[1] * c[2] - b[2] * c[1]) + a[1] * (b[2] * c[0] - b[0] * c[2]) + a[2] * (b[0] * c[1] - b[1] * c[0])) / 6;
+      }
+      expect(volume, cue).toBeCloseTo((10 * 4 + 3 * 8) * 2, 6);
+    }
+  });
+  it("lists them in the written pattern", () => {
+    const text = exportWritten(dressed("eye 9mm on p.R4[1]", ...all), { terms: "us" });
+    for (const line of ["- Safety eyes: 2 x 9 mm\n", "- Googly eyes: 1 x 9 mm\n", "- Beads or buttons: 1 x 6 mm, #ff0000\n", "- Felt or foam for the ear: 1 x, 2 mm thick, #ffcc00\n", "- Glue the ear to round 2 of the p at stitch 3.\n"]) expect(text).toContain(line);
+  });
+  it.each([["E_UNKNOWN_REF", "glue horn to p.R1[1]"], ["E_UNKNOWN_REF", "embroider blue p.R1[1] to p.R1[2]"], ["E_UNKNOWN_REF", "eye 9mm on p.R4"], ["E_SYNTAX", "cut ear #ffcc00: 0 0, 1 1"], ["E_SYNTAX", "eye 0mm on p.R4[1]"], ["E_SYNTAX", "bead 5mm on p.R4[1]"]])(
+    "reports %s for `%s`", (code, cue) => expect(dressed(cue).diagnostics.map((d) => d.code)).toEqual([code]));
+  it("survives an outline that crosses itself", () => {
+    const p = dressed("cut bow #ffcc00: 0 0, 10 10, 10 0, 0 10", "glue bow to p.R4[1]").pattern!;
+    expect(renderSvg(p, simulate(p), { view: "model" })).not.toContain("NaN");
+  });
+});

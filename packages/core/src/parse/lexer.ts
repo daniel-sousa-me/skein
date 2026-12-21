@@ -13,13 +13,13 @@ const PUNCT = /\.\.|[()[\],:=.@-]/y;
 export function lexLine(text: string, line: number): Token[] {
   const tokens: Token[] = [];
   let i = 0;
-  const isYarn = /^\s*yarn\b/.test(text);
+  const isColored = /^\s*(yarn|eye|bead|cut)\b/.test(text);
   while (i < text.length) {
     const c = text[i];
     if (c === " " || c === "\t" || c === "\r" || c === "\u00a0" || c === "\ufeff") { i++; continue; }
-    // `#` starts a comment, except for the one colour of a yarn line.
+    // `#` starts a comment, except for the one colour of a line about yarn or an accessory.
     if (c === "#") {
-      const color = isYarn && !tokens.some((t) => t.type === "color") ? match(COLOR, text, i) : undefined;
+      const color = isColored && !tokens.some((t) => t.type === "color") ? match(COLOR, text, i) : undefined;
       if (color === undefined) break;
       push("color", color);
       continue;

@@ -2,33 +2,33 @@
   "steps": 152,
   "measurements": {
     "boundsCm": {
-      "x": 5.822,
-      "y": 4.452,
-      "z": 4.912
+      "x": 5.821,
+      "y": 4.478,
+      "z": 4.909
     },
     "parts": [
       {
         "id": "head",
         "boundsCm": {
-          "x": 4.888,
-          "y": 4.099,
-          "z": 4.912
+          "x": 4.885,
+          "y": 4.131,
+          "z": 4.909
         },
         "stitches": 330
       },
       {
         "id": "ear[1]",
         "boundsCm": {
-          "x": 2.227,
-          "y": 1.104,
-          "z": 2.396
+          "x": 2.228,
+          "y": 1.103,
+          "z": 2.395
         },
         "stitches": 42
       },
       {
         "id": "ear[2]",
         "boundsCm": {
-          "x": 1.553,
+          "x": 1.556,
           "y": 1.074,
           "z": 2.792
         },
@@ -46,85 +46,85 @@
         "part": "head",
         "row": 2,
         "stitches": 12,
-        "circumferenceCm": 5.927
+        "circumferenceCm": 5.928
       },
       {
         "part": "head",
         "row": 3,
         "stitches": 18,
-        "circumferenceCm": 8.782
+        "circumferenceCm": 8.781
       },
       {
         "part": "head",
         "row": 4,
         "stitches": 24,
-        "circumferenceCm": 11.487
+        "circumferenceCm": 11.482
       },
       {
         "part": "head",
         "row": 5,
         "stitches": 30,
-        "circumferenceCm": 13.548
+        "circumferenceCm": 13.536
       },
       {
         "part": "head",
         "row": 6,
         "stitches": 30,
-        "circumferenceCm": 14.831
+        "circumferenceCm": 14.812
       },
       {
         "part": "head",
         "row": 7,
         "stitches": 30,
-        "circumferenceCm": 15.232
+        "circumferenceCm": 15.222
       },
       {
         "part": "head",
         "row": 8,
         "stitches": 30,
-        "circumferenceCm": 15.298
+        "circumferenceCm": 15.289
       },
       {
         "part": "head",
         "row": 9,
         "stitches": 30,
-        "circumferenceCm": 15.267
+        "circumferenceCm": 15.248
       },
       {
         "part": "head",
         "row": 10,
         "stitches": 30,
-        "circumferenceCm": 14.999
+        "circumferenceCm": 14.961
       },
       {
         "part": "head",
         "row": 11,
         "stitches": 30,
-        "circumferenceCm": 13.949
+        "circumferenceCm": 13.908
       },
       {
         "part": "head",
         "row": 12,
         "stitches": 24,
-        "circumferenceCm": 11.809
+        "circumferenceCm": 11.793
       },
       {
         "part": "head",
         "row": 13,
         "stitches": 18,
-        "circumferenceCm": 9.094
+        "circumferenceCm": 9.093
       },
       {
         "part": "head",
         "row": 14,
         "stitches": 12,
-        "circumferenceCm": 6.179
+        "circumferenceCm": 6.189
       },
       {
         "part": "head",
         "row": 15,
         "stitches": 6,
-        "circumferenceCm": 2.943
+        "circumferenceCm": 2.945
       },
       {
         "part": "ear[1]",
@@ -136,25 +136,25 @@
         "part": "ear[1]",
         "row": 2,
         "stitches": 12,
-        "circumferenceCm": 4.68
+        "circumferenceCm": 4.679
       },
       {
         "part": "ear[1]",
         "row": 3,
         "stitches": 12,
-        "circumferenceCm": 5.234
+        "circumferenceCm": 5.231
       },
       {
         "part": "ear[1]",
         "row": 4,
         "stitches": 12,
-        "circumferenceCm": 4.808
+        "circumferenceCm": 4.804
       },
       {
         "part": "ear[2]",
         "row": 1,
         "stitches": 6,
-        "circumferenceCm": 2.671
+        "circumferenceCm": 2.67
       },
       {
         "part": "ear[2]",
@@ -166,29 +166,29 @@
         "part": "ear[2]",
         "row": 3,
         "stitches": 12,
-        "circumferenceCm": 5.215
+        "circumferenceCm": 5.214
       },
       {
         "part": "ear[2]",
         "row": 4,
         "stitches": 12,
-        "circumferenceCm": 4.779
+        "circumferenceCm": 4.78
       }
     ],
-    "strainMax": 0.1116,
-    "strainP95": 0.0533,
+    "strainMax": 0.1117,
+    "strainP95": 0.0541,
     "hotSpots": []
   },
   "sha256": {
-    "positions": "8bcec6c9b27212d1e507dd9d4613b7c70725374dfcbd8485c2baf291b056989b",
-    "strain": "8877d83d20ad305f5980f63e56260196e5dc90c97fe9cd71148ee195d707e228",
+    "positions": "4e64345e5a2c7e5a7e74ffdbe0a1cec2ddbb6f8800f1c0f68a6e37ae8b0d53e2",
+    "strain": "cdddb49143ed3bc066cadab5a2386253c046680adc203752b1fff45bf2c972ca",
     "svg": {
-      "model": "0c2b22e72fcab005e7a4d591a1235cc334d14d8ff01e4a433c20e36f822b0ad4",
-      "preview": "a706a621dd5d44cc175a6c6a997a79e097e1aa9c71252502385c163f17240e46",
-      "front": "9780a3f3f00c73380edfdeee9918bf5d2775045abad9df913d228490c6e400b3",
-      "side": "54852f2d62330e7cd0debbaf9a12416b475864184597aa91d79061b723b26150",
-      "top": "580ce7c16171cd577fef52003175ca88811e09a13c8004d51409fdf12c9b27f9",
-      "iso": "5861948c2462a81647b12e1ce3e1b6fa13ceb447ac6efc79f68e5c43fcf6b020"
+      "model": "5174daa10d8ed4641e25b8686681163115e58c4c760c3ec50f8057b637f631c3",
+      "preview": "f4fcf8b9ac85d1c7e683c002732804ee9e2451cf618e11157c9d90fe2f0ffe00",
+      "front": "42039b7adeb9ac19adcae6e75522b93587577536c90e1f90f8171abe3d66a144",
+      "side": "d7e197be95c4e8700eed269e54070f9caccfc556e28fdcf36b8c96cf4aaf9fd2",
+      "top": "754a5a05112a737163dbe2a4ce98eb23ef2d9b20d6c711ab6c4f38096778f56e",
+      "iso": "123b7d2c52dca910f02efcdd39aab0819e514377a8661401c66aaa3d99331f9c"
     }
   }
 }

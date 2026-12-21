@@ -7,7 +7,7 @@ const read = (path) => readFileSync(new URL(path, root), "utf8").replace(/\r\n/g
 
 export function embed() {
   // Listed by hand: from the simplest to the most involved.
-  const order = ["ball", "disc", "cup", "swatch-sc", "swatch-dc", "ruffle", "granny", "beanie", "bear"];
+  const order = ["ball", "disc", "cup", "swatch-sc", "swatch-dc", "ruffle", "granny", "beanie", "bear", "cat"];
   const found = readdirSync(new URL("examples/", root)).filter((f) => f.endsWith(".skein")).map((f) => f.slice(0, -6)).sort();
   const names = [...order, ...found.filter((n) => !order.includes(n))];
   const reference = existsSync(new URL("docs/REFERENCE.md", root)) ? read("docs/REFERENCE.md") : "";
