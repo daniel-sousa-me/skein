@@ -131,10 +131,10 @@ try {
     const before = await readout(phone);
     const p = await phone.evaluate((i) => window.malhaScreen(i), 100);
     await swipe(phone, p, { x: p.x - 60, y: p.y + 40 });
+    await phone.locator(".chip.pulling").waitFor();
+    await changed(phone, before);
     await phone.getByRole("button", { name: "Let go" }).click();
-    await settled(phone);
-    const num = (s) => s.match(/[\d.]+/g).slice(0, 3).map(Number);
-    num(await readout(phone)).forEach((v, i) => assert.ok(Math.abs(v - num(before)[i]) <= 0.4, `${v} is not close to ${num(before)[i]}`));
+    await phone.waitForFunction((b) => document.querySelector(".readout").textContent === b, before);
   });
   await step("phone: turning does not pull", async () => {
     await phone.getByRole("button", { name: "Turn" }).click();
