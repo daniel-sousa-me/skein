@@ -2,7 +2,7 @@
 
 ## Materials
 
-- Yarn: brown, worsted, colour #8a5a3c
+- Yarn: brown, worsted, colour #8a5a3c, about 19 m (21 yd)
 - Hook: 3.5 mm
 - Tension: dc 20 x 22 rows = 10 cm
 

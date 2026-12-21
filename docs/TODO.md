@@ -4,10 +4,8 @@ The order within a section is the order of priority. Finished work is deleted he
 
 ## Next
 
-1. **How much yarn** a pattern needs, per colour, in the written pattern and the tools.
-2. **Printing.** The written pattern on paper or as a PDF, with a picture.
-3. **Variables and sizes.** `let`, arithmetic in counts, and one file for several sizes. The words are reserved.
-4. **Errors stay in their part.** A mistake in one part should not hide the model and the text of the others.
+1. **Variables and sizes.** `let`, arithmetic in counts, and one file for several sizes. The words are reserved.
+2. **Errors stay in their part.** A mistake in one part should not hide the model and the text of the others.
 
 ## Language
 
@@ -23,6 +21,7 @@ The order within a section is the order of priority. Finished work is deleted he
 ## Written pattern and tools
 
 - Symbol charts for rounds and rows.
+- Yarn in grams or balls, from the length on the label.
 - A spelled-out style for beginners.
 - Portuguese terms reviewed by a native speaker, and Brazilian terms.
 - `skein new`, which writes a starting file.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cameraFor, compile, exportWritten, workSteps, simulate, accessories, renderSvg } from "@skein/core";
+import { cameraFor, compile, exportWritten, pageOp, workSteps, yarnNeeds, simulate, accessories, renderSvg } from "@skein/core";
 import { codes, HEAD, into, names, problems, read, rows } from "./util.js";
 
 describe("examples", () => {
@@ -240,6 +240,32 @@ describe("the order of work", () => {
     expect(steps.every((s, i) => i === 0 || s.madeTo >= steps[i - 1].madeTo)).toBe(true);
     expect(steps.every((s) => s.stitches.every((id) => id < s.madeTo))).toBe(true);
     expect(steps[steps.length - 1].madeTo).toBe(n);
+  });
+});
+
+describe("yarn", () => {
+  const swatch = (st: string, rows: number, more = "") => yarnNeeds(compile(`${HEAD}yarn b: worsted #000000\n${more}part p (rows):\nR0: ch 41\nR1: skip 1, ${st} 40\nR2-R${rows}: tch 1, ${st} 40\n`).pattern!);
+  it("covers an area with less yarn in dc than in sc, as measured", () => {
+    const [sc] = swatch("sc", 80), [dc] = swatch("dc", 40);
+    expect(dc.metres / sc.metres).toBeGreaterThan(0.74);
+    expect(dc.metres / sc.metres).toBeLessThan(0.84);
+  });
+  it("is told per colour, and leaves out a yarn that is not crocheted with", () => {
+    expect(swatch("sc", 2).map((y) => y.yarn)).toHaveLength(1);
+    const two = yarnNeeds(compile(`${HEAD}yarn b: worsted #000000\npart p (rounds spiral):\nR1: mr 6\nR2: color b, inc x6\n`).pattern!);
+    expect(two).toHaveLength(2);
+    expect(two[1].yarn).toBe("b");
+  });
+});
+
+describe("the page to print", () => {
+  it("has the picture, a box for each step, and no markup from the file", () => {
+    const page = pageOp(`${HEAD.replace(/pattern "[^"]*"/, 'pattern "<img src=x> & co"')}part p (rounds spiral):\nR1: mr 6\nR2: inc x6\n`).text!;
+    expect(page).toContain("<h1>&lt;img src=x&gt; &amp; co</h1>");
+    expect(page).not.toContain("<img");
+    expect(page.match(/<svg/g)).toHaveLength(1);
+    expect(page.match(/<li class="do">/g)).toHaveLength(2);
+    expect(page).toContain('<li class="do">Rnd 2: inc x6 (12)</li>');
   });
 });
 

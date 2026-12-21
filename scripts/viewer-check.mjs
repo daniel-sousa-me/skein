@@ -105,6 +105,9 @@ try {
     await phone.getByRole("button", { name: "PT" }).click();
     await phone.getByText("Volta 3:").waitFor();
     await snap(phone, "phone-written");
+    await phone.getByRole("button", { name: "Print" }).click();
+    await phone.frameLocator("iframe.print").locator("li.do").first().waitFor({ state: "attached" });
+    assert.equal(await phone.frameLocator("iframe.print").locator("svg").count(), 1);
     await tab(phone, "Model");
   });
   await step("phone: dragging an ear tip and keeping the pin adds a `pin` line", async () => {

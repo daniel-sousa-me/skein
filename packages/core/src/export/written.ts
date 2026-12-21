@@ -4,6 +4,7 @@ import { STITCH_DEFS, SUGAR } from "../data/stitches.js";
 import type { Item, PartAst, PartRef, Ref, RowAst, StitchItem, Target } from "../parse/ast.js";
 import { resolveStitch } from "../parse/parser.js";
 import type { Pattern } from "../types.js";
+import { yarnNeeds } from "./yarn.js";
 
 export type Terms = "us" | "uk" | "pt";
 
@@ -59,7 +60,11 @@ class Writer {
     const meta = Object.entries(ast.meta);
     if (meta.length) out.push(...meta.map(([k, v]) => ({ text: `- ${capital(k)}: ${v}` })), { text: "" });
     out.push({ text: `## ${this.say("materials")}` }, { text: "" });
-    for (const y of ast.yarns) out.push({ text: `- ${this.say("yarn", { name: display(y.id), weight: y.yarn.weight, color: y.yarn.color })}`, source: y.span.line });
+    const needs = new Map(yarnNeeds(this.pattern).map((n) => [n.yarn, n.metres]));
+    for (const y of ast.yarns) {
+      const m = needs.get(y.id), much = m === undefined ? "" : this.say("yarnNeed", { m, yd: Math.round(m * 1.0936) });
+      out.push({ text: `- ${this.say("yarn", { name: display(y.id), weight: y.yarn.weight, color: y.yarn.color })}${much}`, source: y.span.line });
+    }
     out.push({ text: `- ${this.say("hook", { mm: ast.hookMm })}` });
     out.push(...this.accessories());
     out.push({ text: `- ${this.say("gauge", { n: gauge.stitches, st: sc, rows: gauge.rows, cm: gauge.cm })}` }, { text: "" });

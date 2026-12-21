@@ -8,7 +8,8 @@ export function checkText(r: CheckOutcome): string {
   const errors = r.diagnostics.filter((d) => d.severity === "error").length, warnings = r.diagnostics.length - errors;
   const found = [errors && count(errors, "error"), warnings && count(warnings, "warning")].filter(Boolean).join(", ");
   const head = r.ok ? `${r.name}: ${count(r.stitches!, "stitch")} in ${count(r.parts!.length, "part")}, no errors${found ? `, ${found}` : ""}.` : `${found}.`;
-  return [diagnosticsText(r.diagnostics), head].filter(Boolean).join("\n\n");
+  const yarn = r.yarn?.length ? `Yarn, estimated with some to spare: ${r.yarn.map((y) => `${y.yarn} ${y.metres} m`).join(", ")}.` : "";
+  return [diagnosticsText(r.diagnostics), [head, yarn].filter(Boolean).join("\n")].filter(Boolean).join("\n\n");
 }
 
 export function simText(r: SimulateOutcome): string {

@@ -2,7 +2,7 @@
 
 ## Materials
 
-- Yarn: main, worsted, colour #c8553d
+- Yarn: main, worsted, colour #c8553d, about 9 m (10 yd)
 - Hook: 3.5 mm
 - Tension: dc 20 x 22 rows = 10 cm
 

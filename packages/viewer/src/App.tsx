@@ -1,4 +1,4 @@
-import { compile, EXAMPLES, EXTENSION, refOf, TITLE, workSteps, type CompileResult, type Terms } from "@skein/core";
+import { compile, EXAMPLES, exportPage, EXTENSION, refOf, TITLE, workSteps, type CompileResult, type Terms } from "@skein/core";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Follow, readPlace, writePlace } from "./Follow.js";
 import { Editor, type EditorHandle } from "./Editor.js";
@@ -135,7 +135,8 @@ export function App({ source: initial, syncKey, notice: firstNotice }: Start) {
   const warnings = diagnostics.length - errors;
   const size = result?.measurements.boundsCm;
   const pickedStitch = picked !== undefined && !pull ? engine.pattern?.stitches[picked] : undefined;
-  const written = shown && <Written result={shown} terms={terms} line={step ? step.source : line} onTerms={setTerms} onLine={(n) => {
+  const print = compiled.ok && result && engine.frame ? () => printPage(exportPage(compiled, { ...result, positions: Float64Array.from(engine.frame!.positions), strain: engine.frame!.strain }, { terms })) : undefined;
+  const written = shown && <Written onPrint={print} result={shown} terms={terms} line={step ? step.source : line} onTerms={setTerms} onLine={(n) => {
     const to = steps.findIndex((s) => s.source === n);
     if (to >= 0) { go(to); setTab("model"); return; }
     fromLine(n); editor.current?.reveal(n);
@@ -205,6 +206,16 @@ export function App({ source: initial, syncKey, notice: firstNotice }: Start) {
       {notice && <div className="toast" role="alert">{notice}</div>}
     </div>
   );
+}
+
+/** Prints a page of its own, so that nothing of the app ends up on paper. */
+function printPage(html: string): void {
+  document.querySelector("iframe.print")?.remove();
+  const frame = document.createElement("iframe");
+  frame.className = "print"; frame.title = "Pattern to print"; frame.style.cssText = "position:fixed;width:0;height:0;border:0;visibility:hidden";
+  frame.onload = () => { frame.contentWindow!.focus(); frame.contentWindow!.print(); };
+  frame.srcdoc = html;
+  document.body.append(frame);
 }
 
 const ignore = () => {};

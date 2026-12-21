@@ -2,7 +2,7 @@
 
 ## Materiais
 
-- Fio: main, worsted, cor #40798c
+- Fio: main, worsted, cor #40798c, cerca de 55 m
 - Agulha: 4 mm
 - Amostra: 20 pb x 22 carreiras = 10 cm
 

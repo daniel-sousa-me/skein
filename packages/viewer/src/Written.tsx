@@ -2,9 +2,9 @@ import { CONVENTIONS, writtenLines, type CompileResult, type Terms } from "@skei
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Segmented } from "./ui.js";
 
-interface Props { result: CompileResult; terms: Terms; line: number | undefined; onTerms(t: Terms): void; onLine(line: number): void }
+interface Props { result: CompileResult; terms: Terms; line: number | undefined; onTerms(t: Terms): void; onLine(line: number): void; /** Missing while the model is still settling. */ onPrint: (() => void) | undefined }
 
-export function Written({ result, terms, line, onTerms, onLine }: Props) {
+export function Written({ result, terms, line, onTerms, onLine, onPrint }: Props) {
   const lines = useMemo(() => writtenLines(result, { terms }), [result, terms]);
   const [copied, setCopied] = useState(false);
   const body = useRef<HTMLDivElement>(null);
@@ -17,7 +17,10 @@ export function Written({ result, terms, line, onTerms, onLine }: Props) {
     <div className="written">
       <div className="written-bar">
         <Segmented label="Terms" value={terms} onChange={onTerms} options={(["us", "uk", "pt"] as Terms[]).map((t) => ({ value: t, label: t.toUpperCase(), title: CONVENTIONS[t].title }))} />
-        <button type="button" onClick={() => void copy()}>{copied ? "Copied" : "Copy"}</button>
+        <span className="written-tools">
+          <button type="button" disabled={!onPrint} onClick={onPrint}>Print</button>
+          <button type="button" onClick={() => void copy()}>{copied ? "Copied" : "Copy"}</button>
+        </span>
       </div>
       <div className="written-body" ref={body} lang={terms === "pt" ? "pt" : "en"}>
         {lines.map((l, i) => {

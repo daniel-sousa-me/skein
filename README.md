@@ -29,10 +29,10 @@ In the viewer, `Follow` goes through the pattern one row at a time while you cro
 
 | Command | Does |
 | --- | --- |
-| `skein check <file>` | Reports problems, each with its line, the arithmetic and a hint |
+| `skein check <file>` | Reports problems, each with its line, the arithmetic and a hint, and estimates the yarn |
 | `skein sim <file>` | Prints the simulated size, row lengths and yarn stretch |
 | `skein render <file>` | Draws the model as SVG or PNG: sharp (`model`), as finished yarn (`preview`), or from the front, side and top to scale |
-| `skein export <file>` | Prints the written pattern |
+| `skein export <file>` | Prints the written pattern, or with `--format html` a page to print, with a picture |
 | `skein inspect <file> <ref>` | Describes a stitch, row or part |
 | `skein reference`, `skein examples` | Print the language reference and the examples |
 | `skein view <file>` | Serves the viewer and keeps it in step with the file |

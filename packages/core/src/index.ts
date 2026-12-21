@@ -6,6 +6,8 @@ export { CONVENTIONS } from "./data/conventions.js";
 export { STITCH_DEFS } from "./data/stitches.js";
 export { EXAMPLES, REFERENCE } from "./embedded.js";
 export { exportWritten, workSteps, writtenLines, type Terms, type WorkStep, type WrittenLine } from "./export/written.js";
+export { exportPage } from "./export/page.js";
+export { yarnNeeds, type YarnNeed } from "./export/yarn.js";
 export { inspect, type InspectResult } from "./inspect/inspect.js";
 export * from "./ops.js";
 export { segments, strainColor, yarnColor, type Rgb, type Segment } from "./render/segments.js";

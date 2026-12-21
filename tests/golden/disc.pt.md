@@ -2,7 +2,7 @@
 
 ## Materiais
 
-- Fio: main, worsted, cor #3d7ea6
+- Fio: main, worsted, cor #3d7ea6, cerca de 6 m
 - Agulha: 3.5 mm
 - Amostra: 20 pb x 22 carreiras = 10 cm
 

@@ -2,7 +2,7 @@
 
 ## Materials
 
-- Yarn: main, worsted, color #d9c7a3
+- Yarn: main, worsted, color #d9c7a3, about 18 m (20 yd)
 - Hook: 4 mm
 - Gauge: sc 20 x 22 rows = 10 cm
 

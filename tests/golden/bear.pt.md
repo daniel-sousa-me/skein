@@ -2,7 +2,7 @@
 
 ## Materiais
 
-- Fio: brown, worsted, cor #8a5a3c
+- Fio: brown, worsted, cor #8a5a3c, cerca de 19 m
 - Agulha: 3.5 mm
 - Amostra: 20 pb x 22 carreiras = 10 cm
 

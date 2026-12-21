@@ -21,7 +21,7 @@ export function createServer(): McpServer {
 
   server.registerTool("check", {
     title: "Check a pattern", annotations: readOnly, inputSchema: input,
-    description: "Compiles a pattern and returns its diagnostics, each with a line, the arithmetic behind it and a hint for the fix. `ok` is false if there is any error.",
+    description: "Compiles a pattern and returns its diagnostics and an estimate of the yarn it takes. Each diagnostic comes with a line, the arithmetic behind it and a hint for the fix. `ok` is false if there is any error.",
   }, (a) => answer(a, checkOp));
 
   server.registerTool("simulate", {

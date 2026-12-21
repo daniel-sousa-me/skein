@@ -3,7 +3,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { basename, extname, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import {
-  checkOp, EXAMPLES, exportOp, EXTENSION, inspectOp, NAME, REFERENCE, refOf, renderOp, simulateOutcome, solve, VERSION, VIEWS,
+  checkOp, EXAMPLES, exportOp, EXTENSION, inspectOp, NAME, pageOp, REFERENCE, refOf, renderOp, simulateOutcome, solve, VERSION, VIEWS,
   type ColorBy, type Diagnostic, type Terms, type View,
 } from "@skein/core";
 import { checkText, diagnosticsText, inspectText, simText } from "./text.js";
@@ -23,6 +23,7 @@ const USAGE = `${NAME} ${VERSION}: compile, simulate and draw crochet patterns
       --out <dir>                Default: the current folder.
   ${NAME} export <file>           Print the written pattern.
       --terms us|uk|pt           Default us.
+      --format text|html         html is a page to print, with a picture. Default text.
   ${NAME} inspect <file> <ref>    Describe a part, row or stitch, such as head.R4[2].
   ${NAME} reference               Print the language reference.
   ${NAME} examples [name]         List the example patterns, or print one.
@@ -46,7 +47,7 @@ const ALLOWED: Record<string, { options: Option[]; operands: [number, number]; n
   check: { options: [], operands: [1, 1], needs: "a file" },
   sim: { options: ["out", "max-steps"], operands: [1, 1], needs: "a file" },
   render: { options: ["out", "view", "format", "color", "width"], operands: [1, 1], needs: "a file" },
-  export: { options: ["terms"], operands: [1, 1], needs: "a file" },
+  export: { options: ["terms", "format"], operands: [1, 1], needs: "a file" },
   inspect: { options: [], operands: [2, 2], needs: "a file and a reference such as head.R4[2]" },
   reference: { options: [], operands: [0, 0] },
   examples: { options: [], operands: [0, 1] },
@@ -120,7 +121,8 @@ async function main(argv: string[]): Promise<number> {
       return finish({ ...rest, images: written } as { ok: boolean; diagnostics: Diagnostic[] }, () => written.map((w) => `Wrote ${w.path}`).join("\n"));
     }
     case "export": {
-      const r = exportOp(await read(file), oneOf<Terms>("terms", o.terms ?? "us", ["us", "uk", "pt"]));
+      const op = oneOf("format", o.format ?? "text", ["text", "html"]) === "html" ? pageOp : exportOp;
+      const r = op(await read(file), oneOf<Terms>("terms", o.terms ?? "us", ["us", "uk", "pt"]));
       return finish(r, () => r.text!.trimEnd());
     }
     case "inspect": {

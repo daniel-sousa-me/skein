@@ -2,7 +2,7 @@
 
 ## Materials
 
-- Yarn: grey, worsted, color #8f98a3
+- Yarn: grey, worsted, color #8f98a3, about 35 m (38 yd)
 - Yarn: pink, worsted, color #d9607a
 - Hook: 3.5 mm
 - Safety eyes: 2 x 8 mm

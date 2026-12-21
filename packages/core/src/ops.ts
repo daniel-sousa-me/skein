@@ -1,5 +1,7 @@
 import { compile, type CompileResult } from "./compile/compile.js";
 import { exportWritten, type Terms } from "./export/written.js";
+import { exportPage } from "./export/page.js";
+import { yarnNeeds, type YarnNeed } from "./export/yarn.js";
 import { inspect, type InspectResult } from "./inspect/inspect.js";
 import type { View } from "./render/camera.js";
 import { renderSvg, type ColorBy } from "./render/svg.js";
@@ -12,7 +14,7 @@ import { DiagnosticError } from "./validate/diagnostics.js";
  * objects, so the two can never disagree.
  */
 export interface Outcome { ok: boolean; diagnostics: Diagnostic[] }
-export interface CheckOutcome extends Outcome { name?: string; stitches?: number; parts?: { id: string; mode: string; rows: number; stitches: number }[] }
+export interface CheckOutcome extends Outcome { name?: string; stitches?: number; parts?: { id: string; mode: string; rows: number; stitches: number }[]; /** An estimate, with some to spare. */ yarn?: YarnNeed[] }
 export interface SimulateOutcome extends Outcome { converged?: boolean; steps?: number; measurements?: Measurements }
 export interface ExportOutcome extends Outcome { terms: Terms; text?: string }
 export interface RenderOutcome extends Outcome { images: { view: View; colorBy: ColorBy; svg: string }[] }
@@ -26,7 +28,7 @@ export function checkOp(source: string): CheckOutcome {
     id: part.id, mode: part.mode, rows: part.rows.length,
     stitches: part.rows.reduce((n, row) => n + row.stitches.filter((id) => p.stitches[id].counted).length, 0),
   }));
-  return { ok: true, name: p.name, stitches: parts.reduce((n, q) => n + q.stitches, 0), parts, diagnostics: r.diagnostics };
+  return { ok: true, name: p.name, stitches: parts.reduce((n, q) => n + q.stitches, 0), parts, yarn: yarnNeeds(p), diagnostics: r.diagnostics };
 }
 
 /** Compiles and simulates. `pattern` and `sim` are for callers that need the positions. */
@@ -47,6 +49,12 @@ export function simulateOutcome({ sim, diagnostics }: ReturnType<typeof solve>):
 export function exportOp(source: string, terms: Terms = "us"): ExportOutcome {
   const r = compile(source);
   return r.ok ? { ok: true, terms, text: exportWritten(r, { terms }), diagnostics: r.diagnostics } : { ok: false, terms, diagnostics: r.diagnostics };
+}
+
+/** The written pattern as a web page to print, with a picture. */
+export function pageOp(source: string, terms: Terms = "us"): ExportOutcome {
+  const { compiled, sim, diagnostics } = solve(source);
+  return sim ? { ok: true, terms, text: exportPage(compiled, sim, { terms }), diagnostics } : { ok: false, terms, diagnostics };
 }
 
 export function renderOp(source: string, opts: { views?: readonly View[]; colorBy?: ColorBy; width?: number } = {}): RenderOutcome {

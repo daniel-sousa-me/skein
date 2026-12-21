@@ -2,7 +2,7 @@
 
 ## Materiais
 
-- Fio: grey, worsted, cor #8f98a3
+- Fio: grey, worsted, cor #8f98a3, cerca de 35 m
 - Fio: pink, worsted, cor #d9607a
 - Agulha: 3.5 mm
 - Olhos de segurança: 2 x 8 mm
