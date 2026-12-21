@@ -251,7 +251,9 @@ class Writer {
       }
       case "group": {
         const inner = it.items.map((i) => this.item(i, rounds)).join(", ");
-        return this.into(it.items.length > 1 ? `(${inner})` : inner, it.target, rounds);
+        const text = this.into(it.items.length > 1 ? `(${inner})` : inner, it.target, rounds);
+        // The join leaves the hook at the first stitch, and the space may be further on.
+        return rounds && it.items[0].type === "tch" && it.target.type === "sp" ? `${this.say("toSpace", { st: this.term("slst") })}, ${text}` : text;
       }
       case "stitch": return this.stitch(it, rounds);
     }

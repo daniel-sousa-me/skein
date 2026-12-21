@@ -249,9 +249,25 @@ describe("the sides of a piece", () => {
     for (const k of [0, 1]) { expect(box("b", k)[0]).toBeLessThan(box("p", k)[0] - 2); expect(box("b", k)[1]).toBeGreaterThan(box("p", k)[1] + 2); }
     for (const part of ["b", "p"]) expect(box(part, 2)[1] - box(part, 2)[0]).toBeLessThan(6);
   });
+  it("close into a ring under a round, or where they are sewn", () => {
+    const band = `${HEAD}part p (rows):\nR0: ch 7\nR1: skip 1, sc 6\nR2-R24: tch 1, blo sc 6\n`;
+    const hat = "part h (rounds spiral):\nR0: on side of p (24)\nR1-R5: sc 24\n", seam = "shape:\nsew p.R24 to p.R0\n";
+    const { stitchMm, rowMm } = compile(band).pattern!.contexts[0];
+    for (const source of [band + hat + seam, band + hat, band + seam]) {
+      const r = compile(source), p = r.pattern!, { positions: x, diagnostics } = simulate(p);
+      expect([...r.diagnostics, ...diagnostics]).toEqual([]);
+      const at = (i: number) => [0, 1, 2].map((k) => x[3 * i + k]), gap = (a: number, b: number) => Math.hypot(...at(a).map((v, k) => v - at(b)[k]));
+      // Rows on opposite sides of the ring are a diameter apart.
+      const mid = (n: number) => p.stitches.find((s) => s.part === "p" && s.row === n && s.indexInRow === 3)!.id;
+      const across = (24 * rowMm) / Math.PI;
+      expect(gap(mid(6), mid(18))).toBeGreaterThan(0.75 * across);
+      expect(gap(mid(6), mid(18))).toBeLessThan(1.25 * across);
+      if (source.includes("sew")) expect(gap(mid(24), mid(1))).toBeLessThan(3 * stitchMm);
+    }
+  });
   it("say once what is wrong", () => {
     for (const [rest, code, text] of [
-      ["part b (rounds joined):\nR0: on p.R6\nR1: tch 1, sc 8, join\n", "E_UNSUPPORTED", "on p.R6, on side of p"],
+      ["part b (rounds joined):\nR0: on p.R6, on side of p\nR1: tch 1, sc 14, join\n", "E_UNSUPPORTED", "on p.R6, on side of p"],
       ["part b (rows):\nR0: on side of p.R0..R5\nR1: tch 1, sc 5\n", "E_NO_TARGET", "Begin at R1"],
       ["part b (rows):\nR0: on side of p\nR1: tch 2, fpdc 6\n", "E_NO_TARGET", "plain stitch"],
       ["part b (rows):\nR0: on side of p, on side of p, on side of p\nR1: tch 1, sc 18\n", "E_NO_TARGET", "other side"],
@@ -450,6 +466,31 @@ describe("post stitches", () => {
     for (const row of [5, 6, 7, 8]) expect(Math.abs(relief(row)), `${row}`).toBeGreaterThan(1);
     expect(relief(5) * relief(7)).toBeGreaterThan(0);
     expect(relief(5) * relief(6)).toBeLessThan(0);
+  });
+});
+
+describe("a round that starts in a space", () => {
+  const granny = (r2: string, mode = "rounds joined") => compile(`${HEAD}part p (${mode}):\nR0: ch 4, join\nR1: tch 3 as dc, dc 2 in ring, ch 2, [dc 3 in ring, ch 2] x3, join (20)\nR2: ${r2}\nshape:\nlay p\n`);
+  const corners = "[(dc 3, ch 2, dc 3) in sp, ch 1] x3, join";
+  it("puts the turning chain in the group, as a classic granny square does", () => {
+    const r = granny(`(tch 3 as dc, dc 2, ch 2, dc 3) in sp, ch 1, ${corners} (36)`), p = r.pattern!;
+    expect(r.diagnostics).toEqual([]);
+    const made = p.stitches.filter((s) => s.row === 2 && s.counted && s.anchors.length);
+    expect(made.slice(0, 7).map((s) => p.stitches[s.anchors[0].stitch].indexInRow)).toEqual([4, 4, 4, 5, 5, 5, 9]);
+    expect(exportWritten(r, { terms: "us" })).toContain("sl st to the next ch-sp, (ch 3 (counts as dc), dc 2, ch 2, dc 3) in next ch-sp, ch 1, [(dc 3, ch 2, dc 3) in next ch-sp, ch 1] x3");
+    const step = workSteps(r, { terms: "us" }).find((s) => s.text.startsWith("Rnd 2"))!;
+    expect(step.moves[0].stitches).toHaveLength(8);
+    const { measurements, diagnostics } = simulate(p);
+    expect(diagnostics).toEqual([]);
+    expect(Math.abs(measurements.boundsCm.x / measurements.boundsCm.z - 1)).toBeLessThan(0.15);
+  });
+  it("takes chains that do not count as well", () => {
+    const made = granny(`(tch 1, sc, ch 2, sc) in sp, [(sc, ch 2, sc) in sp] x3, join (16)`);
+    expect(made.diagnostics).toEqual([]);
+  });
+  it("only has it at the very start", () => {
+    for (const row of [`(dc, tch 3 as dc) in sp, ${corners}`, `dc 3, (tch 3 as dc, dc) in sp, ${corners}`, `[(tch 3 as dc, dc) in sp] x4, join`])
+      expect(granny(row).diagnostics[0], row).toMatchObject({ code: "E_MODE" });
   });
 });
 

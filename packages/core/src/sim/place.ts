@@ -1,7 +1,7 @@
 import { noise } from "../math/random.js";
 import { cos, PI, sin, TAU } from "../math/trig.js";
 import type { Part, Pattern, SewCue } from "../types.js";
-import { atRowEnd, findJoints, foldsBack, inward, isBorder, type Floor } from "./joints.js";
+import { atRowEnd, findJoints, foldsBack, inward, isBand, isBorder, type Floor } from "./joints.js";
 import type { Model } from "./model.js";
 import { TUNING } from "./tuning.js";
 
@@ -32,7 +32,17 @@ export function place(pattern: Pattern, model: Model): Placement {
   const clusters = new Map(parts.map((p) => [p.id, { parts: [p], ids: members.get(p.id)! }]));
   const { floors, strandOf } = findJoints(pattern);
   const borders: Part[] = [];
+  /** Flat pieces that were bent into a ring. */
+  const rolled = new Set<string>();
   for (const p of parts) isBorder(pattern, p.id, floors.get(p.strands[0])) ? placeAround(p, floors.get(p.strands[0])!) : p.mode !== "rows" ? placeRounds(p) : floors.has(p.strands[0]) ? placeOnto(p, floors.get(p.strands[0])!) : placeRows(p);
+  // A band whose ends are sewn together is a ring from the start.
+  for (const c of pattern.cues) {
+    if (c.type !== "sew" || c.edge.length < 2 || c.target.length < 2) continue;
+    const part = stitches[c.edge[0]].part, { ids } = clusters.get(part)!;
+    if (part !== stitches[c.target[0]].part || rolled.has(part) || parts.find((p) => p.id === part)!.mode !== "rows") continue;
+    const from = centroid(c.target), way = sub(centroid(c.edge), from);
+    if (length(way) > 1e-6) roll(part, ids, from, unit(way, way), rowDirection(c.target[0], [0, 0, 1]), length(way));
+  }
   for (const { parts: [p], ids } of new Set(clusters.values())) {
     const o = at(startNode(pattern, p));
     translate(ids, [-o[0], -o[1], -o[2]]);
@@ -130,7 +140,7 @@ export function place(pattern: Pattern, model: Model): Placement {
     let y = 0, radius = -1, spreads = part.rows.length > 1, reach = 0;
     const floor = floors.get(part.strands[0]);
     let above = 0;                          // rounds since the pieces below
-    if (floor) { reach = radius = gather(part, floor) / TAU; spreads = false; }
+    if (floor) { reach = radius = (isBand(pattern, part.id, floor) ? closeBand(part, floor) : gather(part, floor)) / TAU; spreads = false; }
     for (const row of part.rows) {
       const counted = row.stitches.filter((id) => stitches[id].counted);
       if (!counted.length || row.offers !== undefined) continue;
@@ -356,6 +366,26 @@ export function place(pattern: Pattern, model: Model): Placement {
       const first = at(line[0]);
       for (const id of row.stitches) if (!stitches[id].counted) set(id, sub(first, scale(made[0]!, model.height[line[0]] / 2)));
     }
+  }
+
+  /** Bends a flat piece into a ring about the vertical. `along` goes around it, and `out` ends up pointing down. */
+  function roll(part: string, ids: number[], from: Vec, along: Vec, out: Vec, around: number): void {
+    const r = around / TAU;
+    for (const i of ids) { const d = sub(at(i), from); set(i, circle(r, dot(d, along) / r, -dot(d, out))); }
+    rolled.add(part);
+  }
+
+  /** The band below a round that goes along its edge. Returns the length of that edge. */
+  function closeBand(part: Part, floor: Floor): number {
+    const group = clusters.get(part.id)!, own = clusters.get(stitches[floor[0].stitch].part)!, n = floor.length;
+    group.parts.push(...own.parts); group.ids = group.ids.concat(own.ids);
+    for (const p of own.parts) clusters.set(p.id, group);
+    group.parts.sort((p, q) => parts.indexOf(p) - parts.indexOf(q));
+    const a = at(floor[0].stitch), way = sub(at(floor[n - 1].stitch), a), span = (length(way) * n) / Math.max(1, n - 1);
+    const around = Math.max(span, model.width[floor[0].stitch] * 3), along = unit(way, [1, 0, 0]);
+    const out = unit(reject(floor.map(outOf).reduce(add, [0, 0, 0]), along), [0, -1, 0]);
+    roll(stitches[floor[0].stitch].part, own.ids, a, along, out, around);
+    return around;
   }
 
   /** Moves a part so that `edge` meets `target`, pointing away from the part it joins. */

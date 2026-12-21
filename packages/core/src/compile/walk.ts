@@ -187,10 +187,12 @@ export class PartWalker {
       open.push(...made);
       offer.push(...made.map((id) => ({ id, kind: "ch" })));
     }
-    if (this.rounds && rows && !(sides.size === 2 && !runs.length && new Set(row.items.flatMap((i) => (i.type === "on" ? [`${i.ref.part} ${i.ref.copy}`] : []))).size === 1))
-{
+    const one = !runs.length && new Set(row.items.flatMap((i) => (i.type === "on" ? [`${i.ref.part} ${i.ref.copy}`] : []))).size === 1;
+    // A round goes around the whole piece, or along one edge of a band that closes into a ring.
+    const edge = pieces === 1 && rows?.item.ref.first === undefined && rows?.item.toRow === undefined;
+    if (this.rounds && rows && !(one && (sides.size === 2 || edge))) {
       const { ref } = rows.item, name = `${ref.part}${ref.copy === undefined ? "" : `[${ref.copy}]`}`;
-      fail("E_UNSUPPORTED", rows.item.span, `Part "${name}" is worked in rows, and a round can only go all the way around it.`, { hint: `Write \`on ${name}.R${rows.last}, on side of ${name}, on ${name}.R0, on side of ${name}\`, or make this part \`(rows)\`.` });
+      fail("E_UNSUPPORTED", rows.item.span, `Part "${name}" is worked in rows, and a round goes along one whole edge of it or all the way around.`, { hint: `Write \`on side of ${name}\` for a band that closes into a ring, or \`on ${name}.R${rows.last}, on side of ${name}, on ${name}.R0, on side of ${name}\`, or make this part \`(rows)\`.` });
     }
     if (this.rounds && runs.length && !open) {
       if (pieces !== 2) fail("E_MODE", row.span, "With more than two pieces, the round must say how it gets back to the first one.", { hint: "End with chains, for example `on a.R4, ch 2, on b.R4, ch 2, on c.R4, ch 2`, or join the pieces without chains." });
@@ -372,11 +374,14 @@ export class PartWalker {
     }
   }
 
-  private flatten(items: Item[]): { kind: string; name: string; site?: string; legs?: number; pops?: 1 | -1 | 0; loop?: string; label?: string; labelSpan?: Span; span: Span }[] {
+  private flatten(items: Item[]): { kind: string; name: string; counted?: boolean; site?: string; legs?: number; pops?: 1 | -1 | 0; loop?: string; label?: string; labelSpan?: Span; span: Span }[] {
     const out: ReturnType<PartWalker["flatten"]> = [];
     for (const it of items) {
       if (it.type === "repeat") {
         for (let i = 0; i < (it.times as number); i++) { out.push(...this.flatten(it.items)); if (out.length > MAX_STITCHES) tooLarge(it.span); }
+      } else if (it.type === "tch") {
+        if (it.as) out.push({ kind: it.as, name: it.as, span: it.span });
+        else for (let i = 0; i < it.n; i++) out.push({ kind: "ch", name: "ch", counted: false, span: it.span });
       } else if (it.type === "stitch") {
         const s = it.name === "mr" ? undefined : resolveStitch(it.name)!;
         if (!s || (it.target && items.length > 1)) fail("E_SYNTAX", it.span, `\`${it.name}${it.target ? " in" : ""}\` cannot be used inside a group.`, { hint: "A group holds plain stitches and chains, for example `(sc, ch 2, sc) in sp`." });
@@ -519,7 +524,11 @@ export class PartWalker {
     }
     items.forEach((it, i) => {
       if (it.type === "repeat") rejectInRepeat(it.items);
-      if (it.type === "tch") {
+      if (it.type === "group") {
+        const inner = it.items.find((q, k) => k > 0 && q.type === "tch") ?? it.items.find((q) => q.type === "repeat" && q.items.some((r) => r.type === "tch"));
+        if (inner) fail("E_MODE", inner.span, "A turning chain comes at the start of a row.", { hint: "Put it first in the group, or use `ch`." });
+      }
+      if (it.type === "tch" || (it.type === "group" && it.items[0].type === "tch")) {
         if (worked) fail("E_MODE", it.span, "A turning chain comes at the start of a row.", { hint: "Move `tch` to the start, or use `ch` for chains in the middle." });
         if (first) fail("E_MODE", it.span, "The first row has nothing to turn from.", { hint: "Use `ch` for a foundation chain." });
         if (mode === "rounds-spiral" && !(index === 1 && this.chainRing)) fail("E_MODE", it.span, "Spiral rounds have no turning chain, because they are never joined.", { hint: "Remove `tch`, or make the part `(rounds joined)` and end each round with `join`." });
@@ -551,6 +560,7 @@ function rejectInRepeat(items: Item[]): void {
     if (it.type === "tch" || it.type === "join" || it.type === "leave" || it.type === "on" || (it.type === "stitch" && it.name === "mr"))
       fail("E_MODE", it.span, `\`${it.type === "stitch" ? "mr" : it.type}\` cannot be repeated.`, { hint: "Move it out of the square brackets." });
     if (it.type === "repeat") rejectInRepeat(it.items);
+    if (it.type === "group") rejectInRepeat(it.items);
   }
 }
 

@@ -14,7 +14,7 @@ export type PhraseKey =
   | "materials" | "abbreviations" | "finishing" | "yarn" | "yarnNeed" | "hook" | "gauge" | "make" | "copyOf"
   | "round" | "rounds" | "row" | "rows" | "roundWord" | "rowWord"
   | "stitch" | "inc" | "incName" | "dec" | "decName" | "tog" | "togMany" | "togName"
-  | "inMagicRing" | "inNext" | "inSpace" | "inRing" | "inStitch" | "inLabel"
+  | "inMagicRing" | "inNext" | "toSpace" | "inSpace" | "inRing" | "inStitch" | "inLabel"
   | "bobble" | "bobbleName" | "popcorn" | "popcornName" | "puff" | "puffName" | "frontPost" | "backPost" | "frontPostName" | "backPostName" | "backLoop" | "frontLoop" | "repeat" | "aroundRound" | "aroundRow"
   | "skip" | "leave" | "join" | "color" | "startColor" | "turn" | "countsAs" | "close" | "fastenOff"
   | "stuffLight" | "stuffMedium" | "stuffFirm" | "sew" | "sewFlat"
@@ -28,7 +28,7 @@ const english = {
   yarn: "Yarn: {name}, {weight}, colour {color}", yarnNeed: ", about {m} m ({yd} yd)", hook: "Hook: {mm} mm", make: "{part} (make {n})", copyOf: "{part} {i} of {n}",
   round: "Rnd {n}", rounds: "Rnds {a}-{b}", row: "Row {n}", rows: "Rows {a}-{b}", roundWord: "round", rowWord: "row",
   stitch: "{st} {n}", inc: "inc", dec: "dec", tog: "{st}{n}tog", togMany: "{tog} {n}",
-  inMagicRing: "{items} in magic ring", inNext: "{items} in next st", inSpace: "{items} in next ch-sp", inRing: "{items} in ring",
+  inMagicRing: "{items} in magic ring", inNext: "{items} in next st", toSpace: "{st} to the next ch-sp", inSpace: "{items} in next ch-sp", inRing: "{items} in ring",
   inStitch: "{items} in st {i} of {row}", inLabel: "{items} in marked st \"{label}\"",
   bobble: "{n}-{st} bobble", bobbleName: "{n} {st} into one stitch, closed together as one", popcorn: "{n}-{st} popcorn", popcornName: "{n} {st} into one stitch, then take out the hook and pull the last loop through the first of them",
   puff: "{n}-{st} puff", puffName: "{n} half-made {st} with long loops into one stitch, closed together as one",
@@ -78,7 +78,7 @@ export const CONVENTIONS: Record<string, Convention> = {
       round: "Volta {n}", rounds: "Voltas {a}-{b}", row: "Carreira {n}", rows: "Carreiras {a}-{b}", roundWord: "volta", rowWord: "carreira",
       stitch: "{n} {st}", inc: "aum", incName: "aumento (2 {st} no mesmo ponto)", dec: "dim", decName: "diminuição (2 {st} fechados juntos)",
       tog: "{n} {st} juntos", togMany: "{n} vezes {tog}", togName: "{n} {st} fechados juntos",
-      inMagicRing: "{items} no anel mágico", inNext: "{items} no próximo pt", inSpace: "{items} no próximo esp de corr", inRing: "{items} no anel",
+      inMagicRing: "{items} no anel mágico", inNext: "{items} no próximo pt", toSpace: "{st} até ao próximo esp de corr", inSpace: "{items} no próximo esp de corr", inRing: "{items} no anel",
       inStitch: "{items} no pt {i} da {row}", inLabel: "{items} no pt marcado \"{label}\"",
       bobble: "bolha de {n} {st}", bobbleName: "{n} {st} no mesmo ponto, fechados juntos", popcorn: "pipoca de {n} {st}", popcornName: "{n} {st} no mesmo ponto; tirar a agulha e puxar a última laçada pelo primeiro",
       puff: "puff de {n} {st}", puffName: "{n} {st} por acabar, com laçadas compridas, no mesmo ponto, fechados juntos",

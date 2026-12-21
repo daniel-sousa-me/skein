@@ -6,7 +6,7 @@ Skein is an interface for patterns that exist. People and assistants write the p
 
 ## Next
 
-1. **Expressing more existing patterns**: starting in the last chain space, a round along one edge of a band. The language section has the list.
+1. **Expressing more existing patterns**: stitches out of order for cables, colour charts. The language section has the list.
 2. **Help for whoever writes the file**: a photo of the original beside the model in the viewer.
 3. **The work view**: hands-free counting by voice or volume keys, a note at a row, and time spent.
 4. Variables and sizes: `let`, arithmetic in counts, and one file for several sizes. The words are reserved.
@@ -14,9 +14,8 @@ Skein is an interface for patterns that exist. People and assistants write the p
 ## Language
 
 - Cables, which cross stitches over each other: working into stitches out of order.
-- `on` for a round along one edge of a band whose ends are sewn together, as in a ribbed brim, and for parts made `x2`.
+- `on` for parts made `x2`.
 - Colour charts for pictures in rows of sc.
-- Starting a round in the last chain space of the one before, as granny squares do.
 - Reusable stitch groups (`def`, `use`).
 
 ## Written pattern and tools

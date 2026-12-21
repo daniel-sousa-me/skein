@@ -329,7 +329,7 @@ function item(p: Line, inGroup: boolean): Item {
       return { type: "color", yarn: p.id("a yarn name").text, span: joinSpans(start, p.last()) };
     }
     case "tch": {
-      outside("`tch`"); p.next();
+      p.next();
       const n = p.int("a number of chains after `tch`");
       if (n.value < 1) fail("E_SYNTAX", n.span, "A turning chain needs at least one chain.", { hint: "Remove it, or write `tch 1`." });
       let as: Token | undefined;

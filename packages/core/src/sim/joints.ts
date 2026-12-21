@@ -17,7 +17,14 @@ export const atRowEnd = (site: string): boolean => site === "row-start" || site 
 
 /** The round goes all the way around a flat piece, over the ends of its rows. */
 export function isBorder(pattern: Pattern, part: string, floor: Floor | undefined): boolean {
-  return floor !== undefined && floor.some((f) => atRowEnd(f.site)) && pattern.parts.find((p) => p.id === part)!.mode !== "rows";
+  return floor !== undefined && floor.some((f) => atRowEnd(f.site)) && floor.some((f) => !atRowEnd(f.site)) && pattern.parts.find((p) => p.id === part)!.mode !== "rows";
+}
+
+/** The round goes along one edge of a piece worked in rows, which closes into a ring. */
+export function isBand(pattern: Pattern, part: string, floor: Floor | undefined): boolean {
+  if (!floor || isBorder(pattern, part, floor) || pattern.parts.find((p) => p.id === part)!.mode === "rows") return false;
+  const piece = pattern.stitches[floor[0].stitch].part;
+  return pattern.parts.find((p) => p.id === piece)!.mode === "rows" && floor.every((f) => pattern.stitches[f.stitch].part === piece);
 }
 
 /** The stitch next to the end of a row. In a row of one stitch there is none. */
