@@ -407,6 +407,30 @@ describe("patterns with errors", () => {
   });
 });
 
+describe("notes between rows", () => {
+  const src = `${HEAD}part p (rounds spiral):\n  note "Leave a long tail."\n  R1: mr 6\n  R2-R3: sc 6\n  note "Place the eyes now."  # as in the photo\n  note "Fill it."\n  R4: sc 6\n  close\n  note "Weave in the end."\n`;
+  it("are steps of their own, and make nothing", () => {
+    const r = compile(src);
+    expect(r.diagnostics).toEqual([]);
+    const steps = workSteps(r, { terms: "us" });
+    expect(steps.map((s) => s.id)).toEqual(["p.start.note1", "p.R1", "p.R2", "p.R3", "p.R3.note1", "p.R3.note2", "p.R4", "p.end", "p.end.note1"]);
+    expect(steps[4]).toMatchObject({ text: "Place the eyes now.", stitches: [], moves: [], madeTo: steps[3].madeTo });
+  });
+  it("are in the written pattern, at their place", () => {
+    const lines = exportWritten(compile(src), { terms: "us" }).split("\n"), at = (t: string) => lines.findIndex((l) => l.includes(t));
+    const order = ["Leave a long tail.", "Rnd 1:", "Rnds 2-3:", "Place the eyes now.", "Fill it.", "Rnd 4:", "Cut the yarn", "Weave in the end."].map(at);
+    expect(order).not.toContain(-1);
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+  });
+  it("stay with the rows that are drawn", () => {
+    expect(workSteps(excerpt(compile(src), "p.R2"), { terms: "us" }).map((s) => s.id)).toEqual(["p.start.note1", "p.R1", "p.R2", "p.end"]);
+  });
+  it("need text in quotes", () => {
+    for (const bad of ["note", "note hello", 'note ""', 'note "a" b', 'note "a'])
+      expect(codes(`${HEAD}part p (rounds spiral):\nR1: mr 6\n${bad}\nR2: sc 6\n`), bad).toEqual(["E_SYNTAX:7"]);
+  });
+});
+
 describe("one part by itself", () => {
   const whole = (name: string) => compile(read(`examples/${name}.skein`));
   const rows_ = (r: ReturnType<typeof compile>) => r.pattern!.parts.map((p) => `${p.id} ${p.rows.length}`);

@@ -106,6 +106,17 @@ export function parse(source: string): ParseResult {
       part.endingSpan = p.whole();
       return;
     }
+    if (word === "note") {
+      rejectBad(bad);
+      p.next();
+      const t = p.next();
+      if (t?.type !== "str") p.expected("text in double quotes after `note`", t, "For example: note \"Place the eyes now.\"");
+      p.end();
+      const text = t!.text.slice(1, -1).trim();
+      if (!text) fail("E_SYNTAX", t!.span, "The note is empty.", { hint: "Write something in it, or remove the line." });
+      part?.notes.push({ text, after: part.endingSpan ? Infinity : part.rows[part.rows.length - 1]?.to ?? -1, span: p.whole() });
+      return;
+    }
     if (part) part.damaged = true;
     if (UNSUPPORTED[word]) unsupported(word, head.span);
     if (CUES.includes(word))
@@ -225,7 +236,7 @@ function parsePart(p: Line, bad: Token | undefined): PartAst {
   } else p.expected(modes, kind);
   p.expect(")", "`)`"); p.expect(":", "`:` at the end of the part line"); p.end();
   return {
-    id: id.text, copies: times?.value ?? 1, indexed: times !== undefined, mode: mode!, rows: [], ending: "fasten-off", span: p.whole(), damaged: false,
+    id: id.text, copies: times?.value ?? 1, indexed: times !== undefined, mode: mode!, rows: [], notes: [], ending: "fasten-off", span: p.whole(), damaged: false,
   };
 }
 

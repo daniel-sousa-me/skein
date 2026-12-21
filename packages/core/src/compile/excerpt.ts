@@ -40,7 +40,7 @@ export function excerpt(whole: CompileResult, ref: string): CompileResult {
     const one = { ...p, copies: 1 };
     if (row === undefined || p.rows[p.rows.length - 1].to === row) return one;
     open = true;
-    return { ...one, rows: p.rows.filter((r) => r.from <= row).map((r) => (r.to > row ? { ...r, to: row } : r)), ending: "fasten-off", endingSpan: undefined };
+    return { ...one, rows: p.rows.filter((r) => r.from <= row).map((r) => (r.to > row ? { ...r, to: row } : r)), notes: p.notes.filter((n) => n.after <= row), ending: "fasten-off", endingSpan: undefined };
   });
   // Stuffing goes in before the piece is closed, and not while it is worked.
   const cues = ast.cues.filter((c) => !(open && c.type === "stuff"));

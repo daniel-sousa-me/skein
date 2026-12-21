@@ -17,11 +17,20 @@ export interface PartAst {
   indexed: boolean;
   mode: Mode;
   rows: RowAst[];
+  notes: NoteAst[];
   ending: "close" | "fasten-off";
   endingSpan?: Span;
   span: Span;
   /** A line inside the part could not be read at all. */
   damaged: boolean;
+}
+
+/** Something to do or to know at that point, in the words of the pattern. */
+export interface NoteAst {
+  text: string;
+  /** The row it follows: -1 before the first one, and Infinity after the ending. */
+  after: number;
+  span: Span;
 }
 
 export interface RowAst {

@@ -101,6 +101,10 @@ class Writer {
       const graph = parts.find((q) => q.id === (p.copies > 1 ? `${p.id}[${copy}]` : p.id))!;
       const name = capital(display(p.id)), heading = p.copies > 1 ? this.say("copyOf", { part: name, i: copy, n: p.copies }) : name;
       const inHand = this.standsOn(graph.id);
+      const notes = (after: number) => p.notes.filter((n) => n.after === after).forEach((n, i) => out.push({
+        id: `${graph.id}.${after === Infinity ? "end" : after < 0 ? "start" : `R${after}`}.note${i + 1}`, heading, text: n.text, source: n.span.line, stitches: [], madeTo, parts: inHand, moves: [],
+      }));
+      notes(-1);
       p.rows.forEach((row, index) => {
         for (let n = row.from; n <= row.to; n++) {
           const made = graph.rows.find((r) => r.number === n)!.stitches;
@@ -110,10 +114,12 @@ class Writer {
             stitches: made, madeTo, parts: inHand, moves: this.moves(row, made, p.mode !== "rows"),
           });
         }
+        notes(row.to);
       });
       for (const l of this.beforeClosing(p, ast).map(bare)) out.push({ id: `${graph.id} ${l.text}`, heading, ...l, stitches: [], madeTo, parts: inHand, moves: [] });
       for (const s of stitches) if (s.part === graph.id) madeTo = Math.max(madeTo, s.id + 1);
       out.push({ id: `${graph.id}.end`, heading, text: this.say(p.ending === "close" ? "close" : "fastenOff"), source: p.endingSpan?.line, stitches: [], madeTo, parts: inHand, moves: [] });
+      notes(Infinity);
     }
     for (const l of this.finishing(ast).map(bare)) out.push({ id: l.text, heading: this.say("finishing"), ...l, stitches: [], madeTo: stitches.length, moves: [] });
     return out;
@@ -189,9 +195,13 @@ class Writer {
     const rounds = p.mode !== "rows";
     if (rounds) this.note("roundKey", "roundName");
     const graph = this.pattern.parts.find((q) => q.id === p.id || q.id === `${p.id}[1]`)!;
-    p.rows.forEach((row, index) => out.push({ text: `- ${this.row(row, index, rounds, graph.rows)}`, source: row.span.line }));
+    const notes = (after: number) => p.notes.filter((n) => n.after === after).map((n) => ({ text: `- ${n.text}`, source: n.span.line }));
+    out.push(...notes(-1));
+    p.rows.forEach((row, index) => out.push({ text: `- ${this.row(row, index, rounds, graph.rows)}`, source: row.span.line }, ...notes(row.to)));
     out.push(...this.beforeClosing(p, ast));
     out.push({ text: "" }, { text: this.say(p.ending === "close" ? "close" : "fastenOff"), source: p.endingSpan?.line }, { text: "" });
+    const last = notes(Infinity);
+    if (last.length) out.push(...last, { text: "" });
     return out;
   }
 

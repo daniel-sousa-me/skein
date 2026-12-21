@@ -38,7 +38,7 @@ header  := ('skein' INT)? 'pattern' STRING  yarn+  hook  gauge     # other `name
 yarn    := 'yarn' ID ':' WEIGHT COLOR
 hook    := 'hook' NUMBER 'mm'
 gauge   := 'gauge' INT 'sc' 'x' INT 'rows' '=' NUMBER 'cm'
-part    := 'part' ID ('x' INT)? '(' mode ')' ':'  row+  ending?
+part    := 'part' ID ('x' INT)? '(' mode ')' ':'  (row | note)+  ending?  note*
 mode    := 'rounds' ('spiral' | 'joined') | 'rows'
 row     := 'R' INT ('-' 'R' INT)? ':' seq count?
 seq     := item (',' item)*
@@ -48,9 +48,9 @@ group   := '(' seq ')' target
 repeat  := '[' seq ']' ('x' INT | 'around')          # one item needs no brackets: inc x6, inc around
 target  := 'in' ('next' | 'sp' | 'ring' | 'ch' INT | ref)    # in ch 3: the 3rd chain from the hook
 loop    := 'blo' | 'flo'                             # back or front loop only
-label   := '@' ID
-count   := '(' INT ')'
+label   := '@' ID          count   := '(' INT ')'
 ending  := 'close' | 'fasten off'                    # fasten off is the default
+note    := 'note' STRING                             # on its own line: note "Place the eyes now." It is shown at that point of the written pattern
 ref     := ID ('[' INT ']')? '.' ( ID | 'R' INT ('[' INT ('..' INT)? ']')? )
 ```
 
