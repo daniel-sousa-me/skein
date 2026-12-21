@@ -66,11 +66,13 @@ describe("CLI and MCP agree", () => {
     });
   });
   it("errors", async () => {
-    for (const [tool, args, extra] of [["check", ["check", "-"], {}], ["simulate", ["sim", "-"], {}], ["export", ["export", "-"], {}], ["render", ["render", "-"], {}], ["inspect", ["inspect", "-", "x"], { ref: "x" }]] as [string, string[], object][]) {
+    for (const [tool, args, extra] of [["check", ["check", "-"], {}], ["simulate", ["sim", "-"], {}], ["export", ["export", "-"], {}], ["render", ["render", "-", "--out", dir], {}], ["inspect", ["inspect", "-", "x"], { ref: "x" }]] as [string, string[], object][]) {
       const cli = await run([...args, "--json"], broken);
       expect(cli.code, tool).toBe(1);
       const mcp = JSON.parse((await call(tool, { source: broken, ...extra })).content[0].text!);
-      expect(mcp, tool).toEqual(JSON.parse(cli.out));
+      // The CLI also names the format and path of each picture.
+      const bare = (r: { images?: { view: string; colorBy: string }[] }) => ({ ...r, ...(r.images && { images: r.images.map(({ view, colorBy }) => ({ view, colorBy })) }) });
+      expect(bare(mcp), tool).toEqual(bare(JSON.parse(cli.out)));
       expect(mcp.diagnostics[0].code).toBe("E_ROW_UNDERRUN");
     }
     expect((await call("check", {})).isError).toBe(true);

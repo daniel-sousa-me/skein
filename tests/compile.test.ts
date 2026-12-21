@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cameraFor, compile, exportWritten, pageOp, workSteps, workView, yarnNeeds, simulate, accessories, renderSvg } from "@skein/core";
+import { cameraFor, compile, missingText, renderOp, salvage, exportWritten, pageOp, workSteps, workView, yarnNeeds, simulate, accessories, renderSvg } from "@skein/core";
 import { codes, HEAD, into, names, problems, read, rows } from "./util.js";
 
 describe("examples", () => {
@@ -360,6 +360,34 @@ describe("yarn", () => {
     const two = yarnNeeds(compile(`${HEAD}yarn b: worsted #000000\npart p (rounds spiral):\nR1: mr 6\nR2: color b, inc x6\n`).pattern!);
     expect(two).toHaveLength(2);
     expect(two[1].yarn).toBe("b");
+  });
+});
+
+describe("patterns with errors", () => {
+  const src = (head: string, extra = "") => `${HEAD}part head (rounds spiral):\nR1: mr 6\nR2: inc x6\n${head}\nclose\npart leg x2 (rounds spiral):\nR1: mr 6\nR2-R4: sc 6\nfasten off\npart body (rounds spiral):\nR0: on leg[1].R4, ch 2, on leg[2].R4\nR1: sc around\n${extra}shape:\nstuff head firm\nsew leg[1].R4 to head.R2\n`;
+  const of = (source: string) => { const s = salvage(compile(source)); return s && { text: missingText(s.missing), rows: s.result.pattern!.parts.map((p) => `${p.id} ${p.rows.length}`) }; };
+  it("show each part up to its first mistake", () => {
+    expect(of(src("R3: sc 12"))).toBeUndefined();
+    expect(of(src("R3: sc 13\nR4: sc 12"))).toEqual({ text: "head from R3", rows: ["head 2", "leg[1] 4", "leg[2] 4", "body 2"] });
+    expect(of(src("R3: sc 12\nR4: scc 12\nR5: sc 12", "R2: sc 5\n"))).toEqual({ text: "head from R4 and body from R2", rows: ["head 3", "leg[1] 4", "leg[2] 4", "body 2"] });
+    expect(of(src("Rnd 3: sc 12"))!.text).toBe("head from R3");
+  });
+  it("leave out parts that stand on what is missing", () => {
+    expect(of(src("R3: sc 12").replace("R2-R4: sc 6", "R2-R3: sc 6\nR4: sc 7"))).toEqual({ text: "leg from R4 and body", rows: ["head 3", "leg[1] 3", "leg[2] 3"] });
+  });
+  it("can be read and followed as far as they go", () => {
+    for (const s of [src("R3: sc 13\nR4: sc 12"), src("R3: sc 12").replace("R2-R4: sc 6", "R2-R3: sc 6\nR4: sc 7")]) {
+      const { result } = salvage(compile(s))!;
+      expect(exportWritten(result, { terms: "us" })).toMatch(/Rnd 2: inc x6 \(12\)/);
+      expect(workSteps(result, { terms: "us" }).length).toBeGreaterThan(5);
+    }
+  });
+  it("are still drawn when the mistake is in the header or a cue", () => {
+    expect(of(src("R3: sc 12").replace(/hook.*\n/, ""))).toMatchObject({ text: "" });
+    expect(of(src("R3: sc 12") + "stuff head very\n")).toMatchObject({ text: "" });
+    expect(of("nonsense")).toBeUndefined();
+    expect(of(src("R3: sc 12\nR4: (sc 300000) in next, sc 11"))).toBeUndefined();
+    expect(renderOp(src("R3: sc 13"))).toMatchObject({ ok: false, missing: "head from R3", images: [{ view: "model" }] });
   });
 });
 

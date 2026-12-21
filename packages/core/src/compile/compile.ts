@@ -26,7 +26,7 @@ export function compile(source: string): CompileResult {
   return { ok, pattern: ok ? pattern : undefined, diagnostics, ast };
 }
 
-function build(ast: PatternAst, diagnostics: Diagnostic[]): Pattern {
+export function build(ast: PatternAst, diagnostics: Diagnostic[]): Pattern {
   const stitches: Stitch[] = [], strands: Strand[] = [], parts: Part[] = [], contexts: WorkContext[] = [];
   const unknown = new Set<string>();
   const isUnknown = (part: string, row: number) => unknown.has(`${part} ${row}`);

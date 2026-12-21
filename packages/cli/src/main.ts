@@ -118,7 +118,9 @@ async function main(argv: string[]): Promise<number> {
         await writeFile(path, toPng ? await toPng(i.svg) : i.svg);
         written.push({ view: i.view, colorBy, format, path });
       }
-      return finish({ ...rest, images: written } as { ok: boolean; diagnostics: Diagnostic[] }, () => written.map((w) => `Wrote ${w.path}`).join("\n"));
+      const wrote = () => written.map((w) => `Wrote ${w.path}`).join("\n"), code = finish({ ...rest, images: written } as { ok: boolean; diagnostics: Diagnostic[] }, wrote);
+      if (!rest.ok && written.length && !o.json) print(`${wrote()}\nBecause of the errors, ${written.length > 1 ? "these pictures leave" : "this picture leaves"} out ${rest.missing || "nothing but cues"}.`);
+      return code;
     }
     case "export": {
       const op = oneOf("format", o.format ?? "text", ["text", "html"]) === "html" ? pageOp : exportOp;

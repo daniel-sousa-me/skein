@@ -16,7 +16,7 @@ export function exportWritten(result: CompileResult, opts: { terms: Terms }): st
 }
 
 export function writtenLines(result: CompileResult, opts: { terms: Terms }): WrittenLine[] {
-  if (!result.ok || !result.pattern || !result.ast) throw new Error("Only a pattern without errors can be exported.");
+  if (!result.pattern || !result.ast) throw new Error("Only a compiled pattern can be exported.");
   const convention = CONVENTIONS[opts.terms];
   if (!convention) throw new Error(`Unknown terms "${opts.terms}". Use one of ${Object.keys(CONVENTIONS).join(", ")}.`);
   return new Writer(convention, result.pattern).write(result.ast);
@@ -52,7 +52,7 @@ export interface Move {
 
 /** Every row of every copy, in the order of work. */
 export function workSteps(result: CompileResult, opts: { terms: Terms }): WorkStep[] {
-  if (!result.ok || !result.pattern || !result.ast) throw new Error("Only a pattern without errors can be followed.");
+  if (!result.pattern || !result.ast) throw new Error("Only a compiled pattern can be followed.");
   return new Writer(CONVENTIONS[opts.terms], result.pattern).steps(result.ast);
 }
 

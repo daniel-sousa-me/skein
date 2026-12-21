@@ -32,7 +32,7 @@ export function createServer(): McpServer {
 
   server.registerTool("render", {
     title: "Draw a pattern", annotations: readOnly,
-    description: "Simulates the pattern and returns PNG pictures of it. The first part grows downward unless an `up` cue says otherwise, and a `view` cue sets the angle of `model` and `preview`.",
+    description: "Simulates the pattern and returns PNG pictures of it. A pattern with errors is drawn up to them, and `missing` says what was left out. The first part grows downward unless an `up` cue says otherwise, and a `view` cue sets the angle of `model` and `preview`.",
     inputSchema: {
       ...input,
       views: z.array(z.enum(VIEWS as [View, ...View[]])).min(1).max(VIEWS.length).optional().describe("Default: model, a sharp picture that shows every stitch. `preview` shows soft yarn, as in the finished piece. The others are drawn to scale."),

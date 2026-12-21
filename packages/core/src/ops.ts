@@ -1,4 +1,5 @@
 import { compile, type CompileResult } from "./compile/compile.js";
+import { missingText, salvage } from "./compile/salvage.js";
 import { exportWritten, type Terms } from "./export/written.js";
 import { exportPage } from "./export/page.js";
 import { yarnNeeds, type YarnNeed } from "./export/yarn.js";
@@ -17,7 +18,7 @@ export interface Outcome { ok: boolean; diagnostics: Diagnostic[] }
 export interface CheckOutcome extends Outcome { name?: string; stitches?: number; parts?: { id: string; mode: string; rows: number; stitches: number }[]; /** An estimate, with some to spare. */ yarn?: YarnNeed[] }
 export interface SimulateOutcome extends Outcome { converged?: boolean; steps?: number; measurements?: Measurements }
 export interface ExportOutcome extends Outcome { terms: Terms; text?: string }
-export interface RenderOutcome extends Outcome { images: { view: View; colorBy: ColorBy; svg: string }[] }
+export interface RenderOutcome extends Outcome { /** What the pictures leave out because of errors. */ missing?: string; images: { view: View; colorBy: ColorBy; svg: string }[] }
 export interface InspectOutcome extends Outcome { result?: InspectResult }
 
 export function checkOp(source: string): CheckOutcome {
@@ -58,11 +59,15 @@ export function pageOp(source: string, terms: Terms = "us"): ExportOutcome {
 }
 
 export function renderOp(source: string, opts: { views?: readonly View[]; colorBy?: ColorBy; width?: number } = {}): RenderOutcome {
-  const { pattern, sim, diagnostics } = solve(source);
+  const solved = solve(source), { diagnostics } = solved;
+  let { pattern, sim } = solved;
+  // With errors, the pictures show what comes before them.
+  const sound = pattern ? undefined : salvage(solved.compiled);
+  if (sound) { pattern = sound.result.pattern!; sim = simulate(pattern); }
   if (!pattern || !sim) return { ok: false, images: [], diagnostics };
   const colorBy = opts.colorBy ?? "yarn";
   const images = (opts.views ?? ["model"]).map((view) => ({ view, colorBy, svg: renderSvg(pattern, sim, { view, colorBy, width: opts.width }) }));
-  return { ok: true, images, diagnostics };
+  return sound ? { ok: false, missing: missingText(sound.missing), images, diagnostics } : { ok: true, images, diagnostics };
 }
 
 /** A reference that does not resolve is reported the same way as an error in the pattern. */

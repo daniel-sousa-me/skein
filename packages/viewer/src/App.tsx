@@ -1,4 +1,4 @@
-import { compile, EXAMPLES, exportPage, EXTENSION, refOf, TITLE, workSteps, type CompileResult, type Terms } from "@skein/core";
+import { compile, EXAMPLES, exportPage, EXTENSION, missingText, refOf, salvage, TITLE, workSteps, type CompileResult, type Terms } from "@skein/core";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Follow, readPlace, writePlace, type Place } from "./Follow.js";
 import { Editor, type EditorHandle } from "./Editor.js";
@@ -38,11 +38,15 @@ export function App({ source: initial, syncKey, notice: firstNotice }: Start) {
   const sync = useRef<Sync>(undefined);
 
   const compiled = useMemo(() => compile(source), [source]);
-  // While the source has errors, the last pattern without errors stays on screen.
+  // While the source has errors, the last pattern without errors stays on screen. A file that was
+  // opened with errors shows what comes before them.
   const lastGood = useRef<CompileResult>(undefined);
   if (compiled.ok) lastGood.current = compiled;
-  const shown = lastGood.current;
-  const diagnostics = useMemo(() => (compiled.ok && result ? [...compiled.diagnostics, ...result.diagnostics] : compiled.diagnostics), [compiled, result]);
+  const sound = useMemo(() => salvage(compiled), [compiled]);
+  const partial = lastGood.current ? undefined : sound;
+  const current = compiled.ok ? compiled : partial?.result;
+  const shown = lastGood.current ?? partial?.result;
+  const diagnostics = useMemo(() => (current && result ? [...compiled.diagnostics, ...result.diagnostics] : compiled.diagnostics), [compiled, current, result]);
 
   useEffect(() => {
     engine.onResult = setResult;
@@ -51,11 +55,11 @@ export function App({ source: initial, syncKey, notice: firstNotice }: Start) {
 
   // A solve starts shortly after the last keystroke, and a new one replaces it.
   useEffect(() => {
-    if (!compiled.pattern) return;
-    const pattern = compiled.pattern;
+    if (!current?.pattern) return;
+    const pattern = current.pattern;
     const t = setTimeout(() => { setPull(undefined); setPicked(undefined); setResult(undefined); engine.load(source, pattern); }, engine.pattern ? 180 : 0);
     return () => clearTimeout(t);
-  }, [compiled, source, engine]);
+  }, [current, source, engine]);
 
   useEffect(() => {
     if (!syncKey) return;
@@ -63,6 +67,7 @@ export function App({ source: initial, syncKey, notice: firstNotice }: Start) {
       onStatus: setStatus,
       onSource(text, name, conflict) {
         setFileName(name);
+        lastGood.current = undefined;
         editor.current!.replaceAll(text);
         if (conflict) setNotice("The file changed on disk at the same moment, so that version is shown. Undo brings your edit back.");
       },
@@ -99,7 +104,7 @@ export function App({ source: initial, syncKey, notice: firstNotice }: Start) {
     };
   }, [steps, at, step, done, shown]);
 
-  const lit = useMemo<ReadonlySet<number>>(() => (line === undefined || !compiled.pattern ? NONE : new Set(stitchesOfLine(compiled.pattern, line))), [compiled, line]);
+  const lit = useMemo<ReadonlySet<number>>(() => (line === undefined || !current?.pattern ? NONE : new Set(stitchesOfLine(current.pattern, line))), [current, line]);
 
   const fromLine = useCallback((n: number) => { setLine(n); setPicked(undefined); }, []);
   const pick = useCallback((stitch: number | undefined) => {
@@ -118,6 +123,7 @@ export function App({ source: initial, syncKey, notice: firstNotice }: Start) {
   };
 
   const open = (text: string) => {
+    lastGood.current = undefined;
     editor.current!.replaceAll(text.replace(/\r\n?/g, "\n"));
     if (sync.current) sync.current.edit(text); else writeDraft(text);
     setLine(undefined); setPicked(undefined); setFollowing(false); setFit((n) => n + 1);
@@ -185,7 +191,7 @@ export function App({ source: initial, syncKey, notice: firstNotice }: Start) {
         {strain && <div className="scale"><span>0%</span><i /><span>15% stretch</span></div>}
         {step ? <Follow steps={steps} index={at} done={done} lang={terms === "pt" ? "pt" : "en"} onGo={go} onStop={() => setFollowing(false)} /> : <div className="foot">
           {errors > 0 && shown && (
-            <button type="button" className="chip error" onClick={() => setTab("pattern")}>{errors === 1 ? "1 error" : `${errors} errors`} in the pattern. This is the last version without errors.</button>
+            <button type="button" className="chip error" onClick={() => setTab("pattern")}>{errors === 1 ? "1 error" : `${errors} errors`} in the pattern. {partial ? partial.missing.length ? `Not shown: ${missingText(partial.missing)}.` : "" : "This is the last version without errors."}</button>
           )}
           {pull && engine.pattern ? (
             <div className="chip pulling">

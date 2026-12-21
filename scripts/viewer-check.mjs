@@ -238,6 +238,13 @@ try {
     await snap(other, "wide-granny");
     await other.context().close();
   });
+  await step("wide: a file with errors shows what comes before them", async () => {
+    const before = await readout(sharing);
+    await sharing.locator("input[type=file]").setInputFiles({ name: "broken.skein", mimeType: "text/plain", buffer: Buffer.from(bear.replace("R12: [sc 3, dec]", "R12: [sc 4, dec]")) });
+    await sharing.locator(".chip.error", { hasText: "Not shown: head from R12." }).waitFor();
+    await changed(sharing, before);
+    await snap(sharing, "wide-partial");
+  });
   await step("the file cannot be reached without the key", async () => {
     const refused = await sharing.evaluate(() => new Promise((done) => { const w = new WebSocket(`ws://${location.host}/sync?key=wrong`); w.onopen = () => done(false); w.onerror = () => done(true); }));
     assert.equal(refused, true);
