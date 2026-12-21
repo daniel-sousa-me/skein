@@ -16,7 +16,7 @@ export type PhraseKey =
   | "stitch" | "inc" | "incName" | "dec" | "decName" | "tog" | "togMany" | "togName"
   | "inMagicRing" | "inNext" | "inSpace" | "inRing" | "inStitch" | "inLabel"
   | "backLoop" | "frontLoop" | "repeat" | "aroundRound" | "aroundRow"
-  | "skip" | "leave" | "join" | "color" | "turn" | "countsAs" | "close" | "fastenOff"
+  | "skip" | "leave" | "join" | "color" | "startColor" | "turn" | "countsAs" | "close" | "fastenOff"
   | "stuffLight" | "stuffMedium" | "stuffFirm" | "sew" | "sewFlat"
   | "placeRow" | "placeStitch" | "placeRange" | "placeLabel"
   | "stKey" | "stName" | "roundKey" | "roundName" | "spaceKey" | "spaceName" | "loopKeyBack" | "loopNameBack" | "loopKeyFront" | "loopNameFront";
@@ -29,7 +29,7 @@ const english = {
   inMagicRing: "{items} in magic ring", inNext: "{items} in next st", inSpace: "{items} in next ch-sp", inRing: "{items} in ring",
   inStitch: "{items} in st {i} of {row}", inLabel: "{items} in marked st \"{label}\"",
   backLoop: "{item} blo", frontLoop: "{item} flo", repeat: "{items} x{n}", aroundRound: "{items} around", aroundRow: "{items} across",
-  leave: "leave remaining sts unworked", color: "change to {yarn}", turn: "turn", countsAs: "{chains} (counts as {st})",
+  leave: "leave remaining sts unworked", color: "change to {yarn}", startColor: "with {yarn}", turn: "turn", countsAs: "{chains} (counts as {st})",
   close: "Cut the yarn, thread it through the last round and pull tight to close.", fastenOff: "Fasten off.",
   stuffLight: "{part}: stuff lightly.", stuffMedium: "{part}: stuff.", stuffFirm: "{part}: stuff firmly.",
   sew: "Sew {part} to {place}.", sewFlat: "Sew {part}, flattened, to {place}.",
@@ -71,7 +71,7 @@ export const CONVENTIONS: Record<string, Convention> = {
       inMagicRing: "{items} no anel mágico", inNext: "{items} no próximo pt", inSpace: "{items} no próximo esp de corr", inRing: "{items} no anel",
       inStitch: "{items} no pt {i} da {row}", inLabel: "{items} no pt marcado \"{label}\"",
       backLoop: "{item} na alça de trás", frontLoop: "{item} na alça da frente", repeat: "{items} x{n}", aroundRound: "{items} até ao fim da volta", aroundRow: "{items} até ao fim da carreira",
-      skip: "saltar {n}", leave: "deixar os restantes pts por trabalhar", join: "unir com {st} no primeiro pt", color: "mudar para {yarn}",
+      skip: "saltar {n}", leave: "deixar os restantes pts por trabalhar", join: "unir com {st} no primeiro pt", color: "mudar para {yarn}", startColor: "com {yarn}",
       turn: "virar", countsAs: "{chains} (conta como {st})",
       close: "Cortar o fio, passá-lo pela última volta e puxar para fechar.", fastenOff: "Rematar.",
       stuffLight: "{part}: encher com pouco enchimento.", stuffMedium: "{part}: encher.", stuffFirm: "{part}: encher com firmeza.",

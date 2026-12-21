@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { compile } from "@malha/core";
+import { compile, exportWritten } from "@malha/core";
 import { codes, HEAD, into, names, problems, read, rows } from "./util.js";
 
 describe("examples", () => {
@@ -63,6 +63,14 @@ describe("target rules", () => {
   it("records loops as sites", () => {
     const p = rows("rounds spiral", "R1: mr 6", "R2: blo sc 3, flo sc 3");
     expect(p.stitches.filter((s) => s.row === 2).map((s) => s.anchors[0].site)).toEqual(["back-loop", "back-loop", "back-loop", "front-loop", "front-loop", "front-loop"]);
+  });
+  it("starts a part in another yarn, and says so in the export", () => {
+    const r = compile(`${HEAD.replace("hook", "yarn green: worsted #00ff00\nhook")}part a (rounds spiral):\nR1: mr 6\npart b (rounds spiral):\nR1: color green, mr 6\nshape:\nsew b.R1 to a.R1\n`);
+    expect(r.diagnostics).toEqual([]);
+    expect(r.pattern!.stitches.filter((s) => s.counted && s.part === "b").every((s) => r.pattern!.contexts[s.context].yarns[0] === "green")).toBe(true);
+    const text = exportWritten(r, { terms: "us" });
+    expect(text).toContain("- Rnd 1: with main, sc 6 in magic ring (6)");
+    expect(text).toContain("- Rnd 1: with green, sc 6 in magic ring (6)");
   });
   it("closes with a cinch through the whole last round", () => {
     const p = rows("rounds spiral", "R1: mr 6", "R2: sc 6", "close");

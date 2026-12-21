@@ -9,6 +9,7 @@ Where iteration 1 departs from its spec or had to fill a gap, and why.
 - **`tch N as K` uses up a target**, except in the round worked into a chain ring.
 - **`in ring` straight after a chain ring** clears the queue, so the ring's own chains do not have to be skipped.
 - **Turning chains in spiral rounds** are an error, except in the first round after a chain ring.
+- **A part can start in another yarn** with `color green, mr 6`, and with several yarns the export says which one each part begins with.
 - **`color` makes one context per yarn.** Working into another part is reported as unsupported, although the graph allows it.
 - **A cue whose reference no longer resolves** is `E_UNKNOWN_REF` with severity `warning`, and the cue is dropped. The spec asks for both the code and the promise that cues never make a pattern invalid.
 - **Added codes:** `E_VERSION` (newer file), `E_UNSUPPORTED` (listed in the spec's prose), `E_LIMIT` (more than 200,000 stitches) and `W_UNKNOWN_SITE`. The language cannot produce the last one yet, so it has no file in `examples/broken/`.

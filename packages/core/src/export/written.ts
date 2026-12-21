@@ -74,7 +74,14 @@ class Writer {
     // The turn at the end of a row is written at the start of the next one, after its chain.
     // After a foundation chain it goes without saying.
     let turn = !rounds && index > 0;
+    // With several yarns, every part says which one it begins with.
+    const [head] = row.items;
+    if (index === 0 && this.pattern.contexts.length > 1) {
+      const yarn = head?.type === "color" ? head.yarn : Object.keys(this.pattern.yarns)[0];
+      items.push(this.say("startColor", { yarn: display(yarn) }));
+    }
     for (const it of row.items) {
+      if (index === 0 && it === head && it.type === "color") continue;
       if (turn && it.type !== "tch" && it.type !== "color") { if (index > 1) items.push(this.say("turn")); turn = false; }
       items.push(this.item(it, rounds));
       if (turn && it.type === "tch") { items.push(this.say("turn")); turn = false; }

@@ -71,7 +71,8 @@ One statement per line. Indentation does not matter. Terms are always US.
 - `inc` is `(sc 2) in next`. `dec` is `sc2tog`. For other stitches write `(hdc 2) in next` and `hdc2tog`.
 - `sc3tog` works one stitch over the next 3.
 - `(dc 2, ch 2, dc 2) in sp` works the whole group into the next chain space.
-- `mr 6` is a magic ring with 6 sc. It can only be the first item of a rounds part. For other stitches start with `R0: ch 4, join`, then `R1: tch 2, hdc 10 in ring, join`.
+- `mr 6` is a magic ring with 6 sc. It comes first in a rounds part. For other stitches start with `R0: ch 4, join`, then `R1: tch 2, hdc 10 in ring, join`.
+- `color green` changes to another declared yarn from there on. Every part starts in the first yarn, so begin a part in another colour with `R1: color green, mr 6 (6)`.
 - `sc @tip` names a stitch, so that cues can use `part.tip`.
 
 ## Rules
@@ -102,11 +103,11 @@ Cues go in one `shape:` block at the end. They only affect the 3D model and the 
 | `pin a.R1[1] at 3cm 4.5cm 0cm` | Pull a stitch toward x, y, z. May end with `strength 0.5`. |
 | `stiff brim 2.5` | Bend less (above 1) or more (below 1). |
 
-In the model the first part starts at the origin and grows downward, +Y is up, and its first stitch lies toward +X. Every part except one should be sewn to something. Sewing a round to a round of the same size makes a smooth joint.
+In the model the first part starts at the origin and grows downward, +Y is up, and its first stitch lies toward +X. Seen from above, rounds run counter-clockwise, from +X toward -Z, so stitch 4 of 12 lies toward -Z. `malha inspect file part.R2[4]` prints where a stitch ended up, which is the best start for a `pin`. Every part except one should be sewn to something. Sewing a round to a round of the same size makes a smooth joint.
 
 ## Diagnostics
 
-`E_` codes are errors, and `W_` codes are warnings. In the examples, rows follow `part p (rounds spiral):`, `R1: mr 6` and `R2: inc x6`, and cues stand in the shape block below.
+`E_` codes are errors, and `W_` codes are warnings. `check` does not simulate, so `W_STRAIN` and `W_NOT_CONVERGED` only appear in `sim`, `render` and `inspect`: always run `sim` too. If both appear, a pin or tie probably pulls through the model to the wrong side. In the examples, rows follow `part p (rounds spiral):`, `R1: mr 6` and `R2: inc x6`, and cues stand in the shape block below.
 
 | Code | Raised when | Before | After |
 | --- | --- | --- | --- |

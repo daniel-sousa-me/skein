@@ -433,7 +433,7 @@ export class PartWalker {
       if (it.type === "join" && mode === "rounds-spiral" && !first) fail("E_MODE", it.span, "Spiral rounds are not joined.", { hint: "Remove `join`, or make the part `(rounds joined)`." });
       if (it.type === "stitch" && it.name === "mr") {
         if (mode === "rows") fail("E_MODE", it.span, "A magic ring needs a part worked in rounds.", { hint: "Make the part `(rounds spiral)`, or start with a foundation chain such as `ch 21`." });
-        if (!first || i > 0) fail("E_MODE", it.span, "A magic ring can only be the very first item of a part.", { hint: "Move `mr` to the start of the first round." });
+        if (!first || items.slice(0, i).some((x) => x.type !== "color")) fail("E_MODE", it.span, "A magic ring can only come first in a part.", { hint: "Move `mr` to the start of the first round. Only `color` may stand before it." });
         if (it.target || it.loop) fail("E_SYNTAX", it.span, "`mr` takes only a number, for example `mr 6`.", { hint: "Write `mr 6`." });
       }
       if (it.type !== "color") worked = true;
