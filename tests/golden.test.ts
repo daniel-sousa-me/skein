@@ -26,7 +26,7 @@ describe.each(names("examples"))("%s", (name) => {
       steps: s.steps, measurements: s.measurements,
       sha256: { positions: hash(new Uint8Array(s.positions.buffer)), strain: hash(new Uint8Array(s.strain.buffer)), svg: Object.fromEntries(VIEWS.map((v) => [v, hash(svg[v])])) },
     }, null, 2) + "\n");
-    golden(`${name}.svg`, svg.iso);
+    golden(`${name}.svg`, svg.model);
   });
 });
 

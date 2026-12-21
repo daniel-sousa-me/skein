@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { compile, exportWritten } from "@skein/core";
+import { cameraFor, compile, exportWritten, simulate } from "@skein/core";
 import { codes, HEAD, into, names, problems, read, rows } from "./util.js";
 
 describe("examples", () => {
@@ -141,3 +141,28 @@ describe("format", () => {
     expect(JSON.parse(JSON.stringify(p))).toEqual(p);
   });
 });
+
+describe("picture cues", () => {
+  const tube = `${HEAD}part t (rounds spiral):\nR1: mr 6\nR2-R6: sc 6\nshape:\n`;
+  const x = Float64Array.from({ length: 200 }, (_, i) => (i % 3 === 1 ? -i : 0));
+  const near = (v: readonly number[], to: number[]) => v.forEach((n, k) => expect(n).toBeCloseTo(to[k], 9));
+  it("`view` turns the model and the preview only", () => {
+    const p = compile(tube + "view -90 0\n").pattern!;
+    for (const v of ["model", "preview"] as const) near(cameraFor(p, x, v).eye, [-1, 0, 0]);
+    near(cameraFor(p, x, "front").eye, [0, 0, 1]);
+  });
+  it("`up` turns every picture, even upside down", () => {
+    // The rows run down, so up from the first to the last turns the model over.
+    const p = compile(tube + "up t.R1 to t.R6\n").pattern!, c = cameraFor(p, x, "front");
+    near(c.up, [0, -1, 0]); near(c.sky, [0, -1, 0]);
+    near(cross(c.right, c.up), [...c.eye]);
+  });
+  it.each(["view 30", "view 400 10", "view 10 95", "up t.R1", "lay t flat"])("reports `%s`", (cue) => {
+    expect(compile(`${tube}${cue}\n`).diagnostics.map((d) => d.code)).toEqual(["E_SYNTAX"]);
+  });
+  it("leave the model alone", () => {
+    const at = (cues: string) => Buffer.from(simulate(compile(tube + cues).pattern!).positions.buffer).toString("hex");
+    expect(at("view 10 10\nup t.R1 to t.R6\n")).toBe(at("stiff t 1\n"));
+  });
+});
+const cross = (a: readonly number[], b: readonly number[]) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];

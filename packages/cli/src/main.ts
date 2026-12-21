@@ -15,7 +15,8 @@ const USAGE = `${NAME} ${VERSION}: compile, simulate and draw crochet patterns
       --out <file.json>          Also write positions and strain.
       --max-steps <n>            Stop the solver after n steps.
   ${NAME} render <file>           Draw the simulated model.
-      --view <list>              front, side, top, iso (default iso), separated by commas.
+      --view <list>              model, preview, front, side, top, iso (default model),
+                                 separated by commas. preview shows soft yarn.
       --format svg|png           Default svg.
       --color yarn|strain        Default yarn.
       --width <pixels>           Default 640.
@@ -101,7 +102,7 @@ async function main(argv: string[]): Promise<number> {
       return finish(r, () => simText(r) + (o.out !== undefined ? `\nWrote ${o.out}` : ""));
     }
     case "render": {
-      const views = (o.view ?? "iso").split(",").map((v) => oneOf("view", v.trim(), VIEWS));
+      const views = (o.view ?? "model").split(",").map((v) => oneOf("view", v.trim(), VIEWS));
       const format = oneOf("format", o.format ?? "svg", ["svg", "png"]);
       const colorBy = oneOf<ColorBy>("color", o.color ?? "yarn", ["yarn", "strain"]);
       const width = o.width === undefined ? undefined : integer("width", o.width, 64, 4096);

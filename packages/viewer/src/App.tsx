@@ -20,6 +20,7 @@ export function App({ source: initial, syncKey, notice: firstNotice }: Start) {
   const [drawer, setDrawer] = useState(false);
   const [tool, setTool] = useState<Tool>("turn");
   const [strain, setStrain] = useState(false);
+  const [soft, setSoft] = useState(false);
   const [terms, setTerms] = useState<Terms>("us");
   const [line, setLine] = useState<number>();
   const [picked, setPicked] = useState<number>();
@@ -142,9 +143,10 @@ export function App({ source: initial, syncKey, notice: firstNotice }: Start) {
       </section>
 
       <section className="pane model" aria-label="Model">
-        <Scene engine={engine} tool={tool} strain={strain} lit={lit} picked={picked} pull={pull} fit={fit} onPick={pick} onPull={drag} />
+        <Scene engine={engine} tool={tool} strain={strain} soft={soft} lit={lit} picked={picked} pull={pull} fit={fit} onPick={pick} onPull={drag} />
         <div className="tools">
           <Segmented label="Dragging" value={tool} onChange={setTool} options={[{ value: "turn", label: "Turn", title: "Drag to turn the model" }, { value: "pull", label: "Pull", title: "Drag a stitch to pull on the fabric" }]} />
+          <button type="button" aria-pressed={soft} title="Show soft yarn, as in the finished piece" onClick={() => setSoft(!soft)}>Preview</button>
           <button type="button" aria-pressed={strain} onClick={() => setStrain(!strain)}>Strain</button>
           <button type="button" onClick={() => setFit(fit + 1)}>Fit</button>
         </div>

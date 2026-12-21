@@ -32,10 +32,10 @@ export function createServer(): McpServer {
 
   server.registerTool("render", {
     title: "Draw a pattern", annotations: readOnly,
-    description: "Simulates the pattern and returns PNG pictures of it. +Y is up, the first part grows downward, and `front` looks along -Z.",
+    description: "Simulates the pattern and returns PNG pictures of it. The first part grows downward unless an `up` cue says otherwise, and a `view` cue sets the angle of `model` and `preview`.",
     inputSchema: {
       ...input,
-      views: z.array(z.enum(VIEWS as [View, ...View[]])).min(1).max(4).optional().describe("Default: iso."),
+      views: z.array(z.enum(VIEWS as [View, ...View[]])).min(1).max(VIEWS.length).optional().describe("Default: model, a sharp picture that shows every stitch. `preview` shows soft yarn, as in the finished piece. The others are drawn to scale."),
       color: z.enum(["yarn", "strain"]).optional().describe("`strain` colours the yarn from neutral to red at 15% stretch."),
       width: z.number().int().min(64).max(2048).optional().describe("Width in pixels. Default 640."),
     },

@@ -2,7 +2,7 @@
 
 Skein compiles a crochet pattern written as text into a checked stitch graph, a written pattern (US, UK, Portuguese) and a 3D model. This page is all you need to write one.
 
-**How to work:** write the file, run `skein check file.skein`, repair from the diagnostics, then look at it with `skein sim` (measurements) and `skein render --format png` (pictures). Every command takes `-` for stdin and `--json`.
+**How to work:** write the file, run `skein check file.skein`, repair from the diagnostics, then look at it with `skein sim` (measurements) and `skein render --format png` (pictures). `--view model` shows every stitch, `--view preview` shows soft yarn as in the finished piece, and `front`, `side` and `top` are drawn to scale. Every command takes `-` for stdin and `--json`.
 
 ## A complete file
 
@@ -93,7 +93,7 @@ One statement per line. Indentation does not matter. Terms are always US.
 
 ## Shaping cues
 
-Cues go in one `shape:` block at the end. They only affect the 3D model and the finishing notes, never whether the pattern is valid.
+Cues go in one `shape:` block at the end. They only affect the 3D model, its pictures and the finishing notes, never whether the pattern is valid.
 
 | Cue | Meaning |
 | --- | --- |
@@ -102,8 +102,13 @@ Cues go in one `shape:` block at the end. They only affect the 3D model and the 
 | `tie a.R1[1] to b.R1[1] 6cm` | Hold two stitches a distance apart (0 if left out). May end with `strength 0.5`. |
 | `pin a.R1[1] at 3cm 4.5cm 0cm` | Pull a stitch toward x, y, z. May end with `strength 0.5`. |
 | `stiff brim 2.5` | Bend less (above 1) or more (below 1). |
+| `lay square` | Keep a part flat, as on a table or after blocking. Without it, a flat piece may curl. |
+| `up cup.R1 to cup.R12` | In pictures, the direction from the first stitches to the second is up. |
+| `view 20 50` | Take pictures from 20 degrees around the model (0 is the front, 90 the right side) and 50 above it. The default is `view 30 25`. |
 
-In the model the first part starts at the origin and grows downward, +Y is up, and its first stitch lies toward +X. Seen from above, rounds run counter-clockwise, from +X toward -Z, so stitch 4 of 12 lies toward -Z. `skein inspect file part.R2[4]` prints where a stitch ended up, which is the best start for a `pin`. Every part except one should be sewn to something. Sewing a round to a round of the same size makes a smooth joint. A piece that nearly fits a flat plane, such as a granny square, lies flat as if on a table, unless a cue acts on it.
+The simulator cannot know everything you mean. When the shape is close but not right, nudge it with a cue: a weak `tie` or `pin` bends a part, `stiff` steadies it, and `sew` to another stitch turns it. `up` and `view` change only the pictures, not the model or its measurements.
+
+In the model the first part starts at the origin and grows downward, +Y is up, and its first stitch lies toward +X. Seen from above, rounds run counter-clockwise, from +X toward -Z, so stitch 4 of 12 lies toward -Z. `skein inspect file part.R2[4]` prints where a stitch ended up, which is the best start for a `pin`. Every part except one should be sewn to something. Sewing a round to a round of the same size makes a smooth joint.
 
 ## Diagnostics
 
@@ -175,6 +180,9 @@ part disc (rounds spiral):
   R5: [sc 3, inc] x6 (30)
   R6: [sc 4, inc] x6 (36)
   fasten off
+
+shape:
+  view 20 50
 ```
 
 ### cup
@@ -193,6 +201,10 @@ part cup (rounds spiral):
   R4: [sc 2, inc] x6 (24)
   R5-R12: sc 24 (24)
   fasten off
+
+shape:
+  up cup.R1 to cup.R12
+  view 20 35
 ```
 
 ### swatch-sc
@@ -209,6 +221,9 @@ part swatch (rows):
   R1: skip 1, sc 20 (20)
   R2-R20: tch 1, sc 20 (20)
   fasten off
+
+shape:
+  view 20 10
 ```
 
 ### swatch-dc
@@ -224,6 +239,9 @@ part swatch (rows):
   R0: ch 20 (20)
   R1-R10: tch 3 as dc, dc 19 (20)
   fasten off
+
+shape:
+  view 20 10
 ```
 
 ### ruffle
@@ -239,6 +257,9 @@ part ruffle (rounds spiral):
   R1: mr 6 (6)
   R2-R5: inc around
   fasten off
+
+shape:
+  view 20 40
 ```
 
 ### granny
@@ -256,6 +277,10 @@ part square (rounds joined):
   R2: tch 3 as dc, dc 2, (dc 2, ch 2, dc 2) in sp, [dc 3, (dc 2, ch 2, dc 2) in sp] x3, join (36)
   R3: tch 3 as dc, dc 4, (dc 2, ch 2, dc 2) in sp, dc 2, [dc 5, (dc 2, ch 2, dc 2) in sp, dc 2] x3, join (52)
   fasten off
+
+shape:
+  lay square
+  view 20 50
 ```
 
 ### beanie
@@ -314,4 +339,5 @@ shape:
   sew ear[1].R4 flat to head.R4[4]
   sew ear[2].R4 flat to head.R4[14]
   tie ear[1].R1[1] to ear[2].R1[1] 6cm
+  view 0 15
 ```

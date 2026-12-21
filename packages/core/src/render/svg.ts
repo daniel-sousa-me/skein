@@ -1,32 +1,22 @@
 import type { SimResult } from "../sim/simulate.js";
 import { TUNING } from "../sim/tuning.js";
+import type { Vec } from "../sim/place.js";
 import type { Pattern } from "../types.js";
-import { mix, segments, strainColor, toHex, yarnColor, type Rgb } from "./segments.js";
+import { cameraFor, VIEWS, type View } from "./camera.js";
+import { INK, PAPER, renderPhoto } from "./photo.js";
+import { mix, segments, strainColor, toHex, yarnColor } from "./segments.js";
 
-export type View = "front" | "side" | "top" | "iso";
-export const VIEWS: readonly View[] = ["front", "side", "top", "iso"];
 export type ColorBy = "yarn" | "strain";
 export interface SvgOptions { view: View; colorBy?: ColorBy; width?: number }
 
-type Axis = readonly [number, number, number];
-const R2 = 1 / Math.sqrt(2), R3 = 1 / Math.sqrt(3), R6 = 1 / Math.sqrt(6);
-/** Screen right, screen up and the direction toward the eye, in the model frame. */
-const CAMERAS: Record<View, { right: Axis; up: Axis; eye: Axis }> = {
-  front: { right: [1, 0, 0], up: [0, 1, 0], eye: [0, 0, 1] },
-  side: { right: [0, 0, -1], up: [0, 1, 0], eye: [1, 0, 0] },
-  top: { right: [1, 0, 0], up: [0, 0, -1], eye: [0, 1, 0] },
-  iso: { right: [R2, 0, -R2], up: [-R6, 2 * R6, -R6], eye: [R3, R3, R3] },
-};
-
-const PAPER: Rgb = [0xfa, 0xf8, 0xf4], INK: Rgb = [0x2b, 0x27, 0x22];
-
-/** Draws the solved model as an orthographic projection. */
+/** Draws the solved model: `model` and `preview` lit and in perspective, and the other views to scale. */
 export function renderSvg(pattern: Pattern, sim: SimResult, opts: SvgOptions): string {
-  const camera = CAMERAS[opts.view];
-  if (!camera) throw new Error(`Unknown view "${opts.view}". Use one of ${VIEWS.join(", ")}.`);
+  if (!VIEWS.includes(opts.view)) throw new Error(`Unknown view "${opts.view}". Use one of ${VIEWS.join(", ")}.`);
+  if (opts.view === "model" || opts.view === "preview") return renderPhoto(pattern, sim, opts);
+  const camera = cameraFor(pattern, sim.positions, opts.view);
   const width = Math.max(64, Math.min(4096, Math.round(opts.width ?? 640)));
   const x = sim.positions, n = pattern.stitches.length;
-  const along = (i: number, axis: Axis) => x[3 * i] * axis[0] + x[3 * i + 1] * axis[1] + x[3 * i + 2] * axis[2];
+  const along = (i: number, axis: Vec) => x[3 * i] * axis[0] + x[3 * i + 1] * axis[1] + x[3 * i + 2] * axis[2];
 
   let left = Infinity, rightmost = -Infinity, bottom = Infinity, top = -Infinity, far = Infinity, near = -Infinity;
   const px = new Float64Array(n), py = new Float64Array(n), depth = new Float64Array(n);
@@ -96,8 +86,8 @@ function lettering(text: string, x: number, y: number): string {
   return out;
 }
 
-function f2(v: number): number { return Math.round(v * 100) / 100 + 0; }
-function escapeXml(s: string): string {
+export function f2(v: number): number { return Math.round(v * 100) / 100 + 0; }
+export function escapeXml(s: string): string {
   // Control characters are not allowed in XML at all.
   return s.replace(/[\u0000-\u001f\ufffe\uffff]/g, " ").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }

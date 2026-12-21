@@ -9,7 +9,9 @@ export { exportWritten, writtenLines, type Terms, type WrittenLine } from "./exp
 export { inspect, type InspectResult } from "./inspect/inspect.js";
 export * from "./ops.js";
 export { segments, strainColor, yarnColor, type Rgb, type Segment } from "./render/segments.js";
-export { renderSvg, VIEWS, type ColorBy, type SvgOptions, type View } from "./render/svg.js";
+export { plumpStrands, type Strand } from "./render/plump.js";
+export { renderSvg, type ColorBy, type SvgOptions } from "./render/svg.js";
+export { cameraFor, VIEWS, type Camera, type View } from "./render/camera.js";
 export { simulate, Simulation, type Measurements, type SimOptions, type SimResult, type Size } from "./sim/simulate.js";
 export { TUNING } from "./sim/tuning.js";
 export { CODES, DiagnosticError, formatDiagnostic } from "./validate/diagnostics.js";

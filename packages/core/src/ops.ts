@@ -1,7 +1,8 @@
 import { compile, type CompileResult } from "./compile/compile.js";
 import { exportWritten, type Terms } from "./export/written.js";
 import { inspect, type InspectResult } from "./inspect/inspect.js";
-import { renderSvg, type ColorBy, type View } from "./render/svg.js";
+import type { View } from "./render/camera.js";
+import { renderSvg, type ColorBy } from "./render/svg.js";
 import { simulate, type Measurements, type SimResult } from "./sim/simulate.js";
 import type { Diagnostic, Pattern } from "./types.js";
 import { DiagnosticError } from "./validate/diagnostics.js";
@@ -52,7 +53,7 @@ export function renderOp(source: string, opts: { views?: readonly View[]; colorB
   const { pattern, sim, diagnostics } = solve(source);
   if (!pattern || !sim) return { ok: false, images: [], diagnostics };
   const colorBy = opts.colorBy ?? "yarn";
-  const images = (opts.views ?? ["iso"]).map((view) => ({ view, colorBy, svg: renderSvg(pattern, sim, { view, colorBy, width: opts.width }) }));
+  const images = (opts.views ?? ["model"]).map((view) => ({ view, colorBy, svg: renderSvg(pattern, sim, { view, colorBy, width: opts.width }) }));
   return { ok: true, images, diagnostics };
 }
 

@@ -89,10 +89,12 @@ function cuesOn(pattern: Pattern, ids: number[], parts: string[]): CueInfo[] {
   const set = new Set(ids);
   const touches = (c: Cue): boolean => {
     switch (c.type) {
-      case "stuff": case "stiff": return c.parts.some((p) => parts.includes(p));
+      case "stuff": case "stiff": case "lay": return c.parts.some((p) => parts.includes(p));
       case "sew": return c.edge.some((i) => set.has(i)) || c.target.some((i) => set.has(i));
       case "tie": return set.has(c.a) || set.has(c.b);
       case "pin": return set.has(c.stitch);
+      case "up": return c.from.some((i) => set.has(i)) || c.to.some((i) => set.has(i));
+      case "view": return false;
     }
   };
   return pattern.cues.filter(touches).map((c) => ({ type: c.type, line: c.line }));

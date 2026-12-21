@@ -41,6 +41,8 @@ export function stitchesOfLine(pattern: Pattern, line: number): number[] {
       case "sew": return [...c.edge, ...c.target];
       case "tie": return [c.a, c.b];
       case "pin": return [c.stitch];
+      case "up": return [...c.from, ...c.to];
+      case "view": return [];
       default: return pattern.stitches.filter((s) => c.parts.includes(s.part)).map((s) => s.id);
     }
   });

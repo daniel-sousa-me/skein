@@ -51,10 +51,12 @@
     "positions": "d2af98c98b5f721e9d76b7bcb8dbde8a48d50edd6d6df5cf525daed24e2c3dba",
     "strain": "8372ca736bd3173c5b80c8cda0533e110dff215bd6be873d516765a55cc68014",
     "svg": {
+      "model": "f73346e096b080ac1e185dfafdcd467bdbd1b85bfe97586fdb7198fff3d847fb",
+      "preview": "e5ce03ddea2d411b0c04fc747ff7e1aad48cea417f3a35d7eb175d3db6ecad91",
       "front": "712eb9b7430be5fea02c5bf7b4c149773f656be0d7ed0a5e4d176b66f1650e27",
       "side": "97be5391a1525323d00245cf7ccd02ecf7fb57fa8ba93483e9cea76ba09b3754",
       "top": "177e95abc23c8783b41518a05ab6e55b6d591343d8bbe86906163320190d9e9d",
-      "iso": "ce0852cc102b08f3158fadc4f0c13ceb4e5c74c4b3043036f1d228ab39b016f9"
+      "iso": "d35c9aed29c1bbab9020bea704d6f25635e54cddcd81ad47c567d1ee3c6d91da"
     }
   }
 }

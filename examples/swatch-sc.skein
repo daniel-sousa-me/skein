@@ -9,3 +9,6 @@ part swatch (rows):
   R1: skip 1, sc 20 (20)
   R2-R20: tch 1, sc 20 (20)
   fasten off
+
+shape:
+  view 20 10

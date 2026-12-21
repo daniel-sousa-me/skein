@@ -38,7 +38,8 @@ async function open(options, address) {
 }
 const readout = (page) => page.locator(".readout").innerText();
 const settled = (page) => page.waitForFunction(() => /\d cm/.test(document.querySelector(".readout")?.textContent ?? ""));
-const text = (page) => page.evaluate(() => [...document.querySelectorAll(".cm-line")].map((l) => l.textContent).join("\n"));
+// The editor only draws the lines in sight, so the page is no measure of its text.
+const text = (page) => page.evaluate(() => window.skeinText());
 const snap = (page, name) => (shots ? page.screenshot({ path: join(shots, `${name}.png`) }) : undefined);
 const tab = (page, name) => page.getByRole("navigation").getByRole("button", { name }).click();
 async function changed(page, before) {
@@ -168,6 +169,9 @@ try {
     await wide.waitForTimeout(400);
     await snap(wide, "wide-row");
     await wide.getByRole("button", { name: "Written pattern" }).click();
+    await wide.getByRole("button", { name: "Preview" }).click();
+    await snap(wide, "wide-preview");
+    await wide.getByRole("button", { name: "Preview" }).click();
     await wide.getByRole("button", { name: "Strain" }).click();
     await wide.locator(".cm-line", { hasText: "# A stuffed head" }).click();
     await wide.waitForTimeout(400);

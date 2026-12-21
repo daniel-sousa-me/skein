@@ -120,6 +120,9 @@ function resolveCue(c: CueAst, parts: Part[], stitches: Stitch[], isUnknown: (pa
   switch (c.type) {
     case "stuff": return { type: "stuff", line, parts: resolveParts(c.part, parts).map((p) => p.id), level: c.level };
     case "stiff": return { type: "stiff", line, parts: resolveParts(c.part, parts).map((p) => p.id), value: c.value };
+    case "lay": return { type: "lay", line, parts: resolveParts(c.part, parts).map((p) => p.id) };
+    case "up": return { type: "up", line, from: many(c.from), to: many(c.to) };
+    case "view": return { type: "view", line, around: c.around, above: c.above };
     case "sew": return { type: "sew", line, from: refText(c.from), to: refText(c.to), edge: many(c.from), target: many(c.to), flat: c.flat };
     case "tie": return { type: "tie", line, from: refText(c.from), to: refText(c.to), a: one(c.from), b: one(c.to), lengthMm: c.lengthMm, strength: c.strength };
     case "pin": return { type: "pin", line, ref: refText(c.ref), stitch: one(c.ref), atMm: c.atMm, strength: c.strength };

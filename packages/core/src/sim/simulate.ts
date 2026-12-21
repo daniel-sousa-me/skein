@@ -3,7 +3,7 @@ import { noise } from "../math/random.js";
 import type { Diagnostic, Pattern } from "../types.js";
 import { diagnostic, plural } from "../validate/diagnostics.js";
 import { buildModel, POST, YARN, type Model } from "./model.js";
-import { add, cross, dot, length, place, scale, startNode, sub, type Vec } from "./place.js";
+import { add, cross, dot, length, place, scale, startNode, sub, type FlatPiece, type Vec } from "./place.js";
 import { TUNING } from "./tuning.js";
 
 export interface Size { x: number; y: number; z: number }
@@ -58,9 +58,9 @@ export class Simulation {
   private readonly frameRow: number[] = [];
   private readonly framePart: number[] = [];
   private readonly frameIsRound: boolean;
-  private readonly flat: { stitches: number[]; normal: Vec }[];
-  /** Flat pieces that the yarn allows to lie flat, as they would on a table. */
-  private readonly resting: { stitches: number[]; normal: Vec }[] = [];
+  private readonly flat: FlatPiece[];
+  /** Pieces that a `lay` cue keeps flat, as on a table. */
+  private readonly resting: FlatPiece[];
   private pass = 0;
   /** The step at which the model was last pulled on. */
   private disturbed = 0;
@@ -97,7 +97,7 @@ export class Simulation {
     }
     this.a = Int32Array.from(a); this.b = Int32Array.from(b);
     this.rest = Float64Array.from(rest); this.compliance = Float64Array.from(compliance);
-    if (start) for (const piece of placed.flat) if (this.liesFlat(piece)) this.resting.push(piece);
+    this.resting = placed.flat.filter((piece) => piece.laid);
   }
 
   /** Pulls a stitch toward a point until `release`. */
@@ -231,21 +231,18 @@ export class Simulation {
 
   /**
    * Presses flat pieces into their plane. A square starts out as a circle, and would crumple on
-   * the way to its corners. On release, a piece that fits its plane stays there. Any other gets
-   * its jitter back, so that a piece with too much fabric still ruffles.
+   * the way to its corners. On release every stitch gets its jitter back, so that a piece with too
+   * much fabric still ruffles, unless a cue lays it flat.
    */
   private keepFlat(): void {
     const release = this.steps === TUNING.flatSteps - 1;
     for (const piece of this.flat) {
-      this.press(piece, 1, 0);
-      if (!release) continue;
-      if (this.liesFlat(piece)) this.resting.push(piece);
-      else this.press(piece, 1, TUNING.jitterMm);
+      this.press(piece, 1, release && !piece.laid ? TUNING.jitterMm : 0);
     }
   }
 
   /** Moves a piece toward its plane by a share of the distance, leaving some jitter. */
-  private press({ stitches, normal }: { stitches: number[]; normal: Vec }, share: number, jitter: number): void {
+  private press({ stitches, normal }: FlatPiece, share: number, jitter: number): void {
     const x = this.positions, v = this.velocity;
     const level = this.drag ? this.tableLevel(stitches, normal) : this.level(stitches, normal);
     // Pulling on a stitch lifts the fabric around it, and the rest stays on the table.
@@ -275,35 +272,6 @@ export class Simulation {
     let level = 0;
     for (const i of stitches) level += (x[3 * i] * normal[0] + x[3 * i + 1] * normal[1] + x[3 * i + 2] * normal[2]) / stitches.length;
     return level;
-  }
-
-  /**
-   * Whether a piece in its plane fits there. Fabric on a table lies flat if that only takes a little
-   * stretch. With too little fabric it stretches too far and stays a bowl, and with too much it
-   * bunches up and ruffles. A piece that a cue acts on is not on a table.
-   */
-  private liesFlat({ stitches, normal }: { stitches: number[]; normal: Vec }): boolean {
-    const { pattern, model, positions: x } = this;
-    const part = pattern.stitches[stitches[0]].part;
-    const mine = (id: number) => pattern.stitches[id].part === part;
-    for (const c of pattern.cues) {
-      if (c.type === "stuff" && c.parts.includes(part)) return false;
-      if (c.type === "sew" && (c.edge.some(mine) || c.target.some(mine))) return false;
-      if (c.type === "tie" && (mine(c.a) || mine(c.b))) return false;
-      if (c.type === "pin" && mine(c.stitch)) return false;
-    }
-    const level = this.level(stitches, normal);
-    for (const i of stitches) if (Math.abs(x[3 * i] * normal[0] + x[3 * i + 1] * normal[1] + x[3 * i + 2] * normal[2] - level) > model.width[i]) return false;
-    let total = 0, bunched = 0;
-    for (let c = 0; c < model.a.length; c++) {
-      if (!mine(model.a[c]) || (model.kind[c] !== YARN && model.kind[c] !== POST)) continue;
-      const p = 3 * model.a[c], q = 3 * model.b[c], rest = model.rest[c];
-      const dx = x[p] - x[q], dy = x[p + 1] - x[q + 1], dz = x[p + 2] - x[q + 2];
-      const d = Math.sqrt(dx * dx + dy * dy + dz * dz);
-      if (d > rest * (1 + TUNING.strainLimit)) return false;
-      if (model.kind[c] === YARN) { total += rest; bunched += Math.max(0, rest - d); }
-    }
-    return bunched <= TUNING.flatBunch * total;
   }
 
   private toward(stitch: number, at: Vec, compliance: number): void {

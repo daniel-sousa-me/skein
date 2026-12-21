@@ -1,0 +1,39 @@
+import { add, length, scale, sub, type Vec } from "../sim/place.js";
+import type { Pattern } from "../types.js";
+
+/** A strand of yarn as it looks in finished crochet. `r` is its radius in mm. */
+export interface Strand { stitch: number; from: Vec; to: Vec; r: number; /** Lies behind the others. */ under: boolean }
+
+/**
+ * The finished look of the stitches. The model joins the middle of each stitch to the one below with
+ * a single line, but in real crochet the two legs of a stitch open into a V that fills its width.
+ */
+export function plumpStrands(pattern: Pattern, x: ArrayLike<number>): Strand[] {
+  const { stitches } = pattern;
+  const at = (i: number): Vec => [x[3 * i], x[3 * i + 1], x[3 * i + 2]];
+  const out: Strand[] = [];
+  const free = (i: number) => stitches[i].kind === "ch" && stitches[i].anchors.length === 0;
+  for (const { stitches: y } of pattern.strands) {
+    y.forEach((id, p) => {
+      const s = stitches[id], w = pattern.contexts[s.context].stitchMm, here = at(id);
+      const next = y[p + 1];
+      if (next !== undefined) {
+        const chain = free(id) || free(next);
+        out.push({ stitch: id, from: here, to: at(next), r: (chain ? 0.3 : 0.24) * w, under: !chain });
+      }
+      if (!s.anchors.length || s.kind === "ring" || s.kind === "cinch") return;
+      // The width of a stitch runs along its row.
+      const beside = (q: number | undefined): Vec => {
+        if (q === undefined) return [0, 0, 0];
+        const d = sub(at(q), here), l = length(d);
+        return l > 1.8 * w || l < 1e-6 ? [0, 0, 0] : scale(d, 1 / l);
+      };
+      const d = sub(beside(next), beside(y[p - 1])), l = length(d);
+      const side = scale(d, l > 1e-6 ? w / l : 0);
+      const first = at(s.anchors[0].stitch), last = at(s.anchors[s.anchors.length - 1].stitch);
+      out.push({ stitch: id, from: add(first, scale(side, -0.08)), to: add(here, scale(side, -0.27)), r: 0.27 * w, under: false });
+      out.push({ stitch: id, from: add(last, scale(side, 0.08)), to: add(here, scale(side, 0.27)), r: 0.27 * w, under: false });
+    });
+  }
+  return out;
+}

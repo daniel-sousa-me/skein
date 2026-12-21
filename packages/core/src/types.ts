@@ -85,4 +85,10 @@ export interface SewCue extends CueBase { type: "sew"; from: string; to: string;
 export interface TieCue extends CueBase { type: "tie"; from: string; to: string; a: number; b: number; lengthMm: number; strength: number }
 export interface PinCue extends CueBase { type: "pin"; ref: string; stitch: number; atMm: [number, number, number]; strength: number }
 export interface StiffCue extends CueBase { type: "stiff"; parts: string[]; value: number }
-export type Cue = StuffCue | SewCue | TieCue | PinCue | StiffCue;
+/** The part lies flat, as on a table. */
+export interface LayCue extends CueBase { type: "lay"; parts: string[] }
+/** In pictures, the direction from one group of stitches to the other is up. */
+export interface UpCue extends CueBase { type: "up"; from: number[]; to: number[] }
+/** Where pictures are taken from, in degrees: around the model from the front, and above it. */
+export interface ViewCue extends CueBase { type: "view"; around: number; above: number }
+export type Cue = StuffCue | SewCue | TieCue | PinCue | StiffCue | LayCue | UpCue | ViewCue;

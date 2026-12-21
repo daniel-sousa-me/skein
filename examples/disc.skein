@@ -12,3 +12,6 @@ part disc (rounds spiral):
   R5: [sc 3, inc] x6 (30)
   R6: [sc 4, inc] x6 (36)
   fasten off
+
+shape:
+  view 20 50

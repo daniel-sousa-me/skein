@@ -9,7 +9,7 @@ import { lexLine, type Token } from "./lexer.js";
 export interface ParseResult { ast?: PatternAst; diagnostics: Diagnostic[] }
 
 const MAX_INT = 100_000;
-const CUES = ["stuff", "sew", "tie", "pin", "stiff"];
+const CUES = ["stuff", "sew", "tie", "pin", "stiff", "lay", "up", "view"];
 const HEADER = ["pattern", "yarn", "hook", "gauge", "part", "shape"];
 
 /** Recursive descent over one statement per line. A bad line is reported and skipped. */
@@ -468,6 +468,21 @@ function parseCue(p: Line, word: string): CueAst {
     case "stiff": {
       const part = parsePartRef(p);
       return done({ type: "stiff", part, value: p.number("a number, where 1 is the default").value, span });
+    }
+    case "lay": return done({ type: "lay", part: parsePartRef(p), span });
+    case "up": {
+      const from = parseRef(p);
+      p.expect("to", "`to`");
+      return done({ type: "up", from, to: parseRef(p), span });
+    }
+    case "view": {
+      const angle = (what: string, most: number) => {
+        const sign = p.accept("-") ? -1 : 1;
+        const n = p.number(what);
+        if (n.value > most) fail("E_SYNTAX", n.span, `This angle goes from -${most} to ${most} degrees.`, { hint: "The first angle goes around the model from the front, and the second above it: `view 30 20`." });
+        return sign * n.value;
+      };
+      return done({ type: "view", around: angle("degrees around the model from the front", 360), above: angle("degrees above the model", 90), span });
     }
   }
   if (Object.hasOwn(UNSUPPORTED_CUES, word))

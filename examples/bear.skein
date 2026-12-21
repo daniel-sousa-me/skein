@@ -27,3 +27,4 @@ shape:
   sew ear[1].R4 flat to head.R4[4]
   sew ear[2].R4 flat to head.R4[14]
   tie ear[1].R1[1] to ear[2].R1[1] 6cm
+  view 0 15

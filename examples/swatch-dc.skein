@@ -8,3 +8,6 @@ part swatch (rows):
   R0: ch 20 (20)
   R1-R10: tch 3 as dc, dc 19 (20)
   fasten off
+
+shape:
+  view 20 10

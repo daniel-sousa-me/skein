@@ -11,3 +11,7 @@ part cup (rounds spiral):
   R4: [sc 2, inc] x6 (24)
   R5-R12: sc 24 (24)
   fasten off
+
+shape:
+  up cup.R1 to cup.R12
+  view 20 35

@@ -52,7 +52,7 @@ describe("shape tests of the spec", () => {
     within(b.x, b.z, 5);
     expect(b.y).toBeLessThan(0.5);
   });
-  it("a square lies flat after every round, in the proportions of a real one", () => {
+  it("a square that is laid flat has the proportions of a real one after every round", () => {
     // Published sides after rounds 2 to 5 of a solid square with 12, 12 and 20 more stitches: 2.75, 3.75, 5 and 6 inches.
     const corner = "(dc 2, ch 2, dc 2) in sp", wide = "(dc 3, ch 2, dc 3) in sp";
     const rounds = [
@@ -63,7 +63,7 @@ describe("shape tests of the spec", () => {
       `R5: tch 2, dc 8, [${wide}, skip 1, dc 11] x3, ${wide}, skip 1, dc 3, join (76)`,
     ];
     const side = [2, 3, 4, 5].map((n) => {
-      const p = compile(`${HEAD}part q (rounds joined):\n${rounds.slice(0, n + 1).join("\n")}\n`).pattern!;
+      const p = compile(`${HEAD}part q (rounds joined):\n${rounds.slice(0, n + 1).join("\n")}\nshape:\nlay q\n`).pattern!;
       const s = simulate(p);
       expect(s.converged).toBe(true);
       expect(s.diagnostics).toEqual([]);
@@ -81,9 +81,11 @@ describe("shape tests of the spec", () => {
     });
     [2.75, 3.75, 5].forEach((inches, i) => within(side[i] / side[3], inches / 6, 6));
   });
-  it("a piece with too few increases stays a bowl", () => {
-    const p = compile(`${HEAD}part q (rounds spiral):\nR1: mr 4\nR2: inc x4\nR3: [sc, inc] x4\nR4: [sc 2, inc] x4\nR5: [sc 3, inc] x4\n`).pattern!;
-    expect(simulate(p).measurements.boundsCm.y).toBeGreaterThan(1);
+  it("a piece lies flat only when a cue says so", () => {
+    const bowl = `${HEAD}part q (rounds spiral):\nR1: mr 4\nR2: inc x4\nR3: [sc, inc] x4\nR4: [sc 2, inc] x4\nR5: [sc 3, inc] x4\n`;
+    const height = (source: string) => simulate(compile(source).pattern!).measurements.boundsCm.y;
+    expect(height(bowl)).toBeGreaterThan(1);
+    expect(height(bowl + "shape:\nlay q\n")).toBeLessThan(0.2);
   });
   it("beanie", () => within(row(solve("beanie").s, "hat", 18).circumferenceCm, 30, 5));
   it("bear", () => {
@@ -152,8 +154,8 @@ describe("solver", () => {
   });
   it("makes a weaker cue pull less", () => {
     const reach = (strength: string) => {
-      const p = compile(read("examples/cup.skein") + `\nshape:\npin cup.R12[1] at 6cm -3cm 0cm ${strength}\n`).pattern!;
-      const s = simulate(p), id = p.cues[0].type === "pin" ? p.cues[0].stitch : 0;
+      const p = compile(read("examples/cup.skein") + `\npin cup.R12[1] at 6cm -3cm 0cm ${strength}\n`).pattern!;
+      const s = simulate(p), pin = p.cues.find((c) => c.type === "pin"), id = pin!.stitch;
       return s.positions[3 * id];
     };
     expect(reach("")).toBeGreaterThan(reach("strength 0.3") + 0.5);

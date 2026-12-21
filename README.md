@@ -29,7 +29,7 @@ pnpm skein view examples/bear.skein --host 0.0.0.0   # also from a phone on the 
 | --- | --- |
 | `skein check <file>` | Reports problems, each with its line, the arithmetic and a hint |
 | `skein sim <file>` | Prints the simulated size, row lengths and yarn stretch |
-| `skein render <file>` | Draws the model as SVG or PNG from the front, side, top or an angle |
+| `skein render <file>` | Draws the model as SVG or PNG: sharp (`model`), as finished yarn (`preview`), or from the front, side and top to scale |
 | `skein export <file>` | Prints the written pattern |
 | `skein inspect <file> <ref>` | Describes a stitch, row or part |
 | `skein reference`, `skein examples` | Print the language reference and the examples |

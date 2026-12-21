@@ -7,7 +7,7 @@ import { STITCH_DEFS, type Diagnostic } from "@skein/core";
 import { useEffect, useImperativeHandle, useRef, type Ref } from "react";
 
 const KEYWORDS = new Set(["skein", "pattern", "yarn", "hook", "gauge", "part", "rounds", "rows", "spiral", "joined", "shape", "close", "fasten", "off"]);
-const VERBS = new Set(["in", "next", "sp", "ring", "around", "skip", "leave", "tch", "as", "join", "color", "blo", "flo", "stuff", "sew", "flat", "to", "tie", "pin", "at", "stiff", "strength", "light", "medium", "firm"]);
+const VERBS = new Set(["in", "next", "sp", "ring", "around", "skip", "leave", "tch", "as", "join", "color", "blo", "flo", "stuff", "sew", "flat", "to", "tie", "pin", "at", "stiff", "lay", "up", "view", "strength", "light", "medium", "firm"]);
 const STITCH = new RegExp(`^(?:${Object.keys(STITCH_DEFS).join("|")}|inc|dec|mr|[a-z]+\\d+tog)$`);
 
 const language = StreamLanguage.define({
@@ -126,6 +126,8 @@ export function Editor({ ref, initial, diagnostics, line, onChange, onLine }: Pr
         ],
       }),
     }));
+    // Lets the automated tests read the whole text.
+    (window as unknown as { skeinText?: unknown }).skeinText = () => v.state.doc.toString();
     return () => v.destroy();
     // The editor owns its text after this. Later changes come through the handle.
     // eslint-disable-next-line react-hooks/exhaustive-deps

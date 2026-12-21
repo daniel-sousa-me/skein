@@ -10,3 +10,7 @@ part square (rounds joined):
   R2: tch 3 as dc, dc 2, (dc 2, ch 2, dc 2) in sp, [dc 3, (dc 2, ch 2, dc 2) in sp] x3, join (36)
   R3: tch 3 as dc, dc 4, (dc 2, ch 2, dc 2) in sp, dc 2, [dc 5, (dc 2, ch 2, dc 2) in sp, dc 2] x3, join (52)
   fasten off
+
+shape:
+  lay square
+  view 20 50

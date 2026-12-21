@@ -8,11 +8,14 @@ export type Vec = [number, number, number];
 
 export interface Sewing { edge: number; target: number }
 
+/** A part that lies in a plane at first. If it is laid, it stays there. */
+export interface FlatPiece { stitches: number[]; normal: Vec; laid: boolean }
+
 export interface Placement {
   positions: Float64Array;
   sewing: Sewing[];
-  /** Parts that can lie flat, because their rounds only ever spread outward, and the way they face. */
-  flat: { stitches: number[]; normal: Vec }[];
+  /** Parts that a cue lays flat, and those that may lie flat because their rounds only ever spread outward. */
+  flat: FlatPiece[];
 }
 
 /** A starting shape close to the final one. The solver accepts any other start as well. */
@@ -44,7 +47,8 @@ export function place(pattern: Pattern, model: Model): Placement {
     if (loose) { standAside(loose); placed.add(loose.id); progress = true; }
   }
 
-  const flat = spreading.map((id) => ({ stitches: members.get(id)!, normal: partNormal(id) }));
+  const laid = new Set(pattern.cues.flatMap((c) => (c.type === "lay" ? c.parts : [])));
+  const flat = parts.filter((p) => laid.has(p.id) || spreading.includes(p.id)).map((p) => ({ stitches: members.get(p.id)!, normal: partNormal(p.id), laid: laid.has(p.id) }));
   const sewing = sews.flatMap(sewPairs);
   const start = parts.length ? startNode(pattern, parts[0]) : -1;
   for (let i = 0; i < stitches.length; i++)

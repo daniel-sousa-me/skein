@@ -23,13 +23,20 @@ Where iteration 1 departs from its spec or had to fill a gap, and why.
 - **Chain corners.** Loops of chains get a soft outward spacing from the stitches beside them. Without it the corners of a granny square folded over.
 - **Ring and cinch sizes.** A magic ring closes almost fully. A cinch closes to the natural size of its round or one stitch width, whichever is smaller. A quarter stitch width for both, as in the spec, strained the yarn.
 - **Flat first.** Pieces that only spread outward settle in their plane for 100 steps before they may bend.
-- **A table.** After that, a piece stays in its plane if it fits there with at most 15% stretch and 5% bunching. The solver has no gravity, and without this a real solid square folded into a saddle, although its designer and photos show it flat. Bowls and ruffles do not fit and bend as before. A piece that is stuffed, sewn, tied or pinned is not on the table, and pulling on a stitch in the viewer lifts only the fabric around it.
+- **Nudges, not guesses.** One stitch graph can take many shapes, and the simulator cannot tell which one is meant. A rule that decided by itself when a piece should lie flat was tried and removed: tuning defaults for one case spoils others. Defaults stay general, and the file says the rest with a cue. `lay` keeps a part flat, `up` and `view` choose the picture. With `lay`, pulling on a stitch in the viewer lifts only the fabric around it.
 - **Stuffing** is divided by the part's radius, so `firm` means the same tightness at every size.
 - **Cues have limited strength.** An impossible tie or pin strains the yarn and is reported, but cannot tear the model apart.
 - **The model frame** is held by turning the model back after every step, which answers the open question about rotation drift.
 - **Momentum fades** after 300 steps. Some ruffles otherwise rocked for ever.
 - **Bounds** include half a stitch width along the yarn at each end of a row.
 - `SimResult` also carries `diagnostics`, and `CompileResult` carries the syntax tree.
+
+## Pictures
+
+- **Two looks.** `model`, the default, is sharp and keeps every stitch and gap visible, for working on a pattern. `preview` shows plump, fuzzy yarn and the V that the legs of a real stitch make, for seeing what the finished piece will look like. The viewer has a switch between them. The shape is the same in both.
+- **Light and perspective.** Both have a light from the upper left, shadows and a ground, and no scale bar, because perspective has no single scale. The other views are drawn to scale.
+- **Shadows** are kept simple. The nearest yarn to the light is noted on a coarse grid, and the ground shadow is a blurred outline. Both use only operations that agree on every engine.
+- **A dark skin** behind the yarn closes the gaps between stitches, because the model draws yarn thinner than it is.
 
 ## Tools
 
@@ -45,7 +52,7 @@ Three free patterns with photos were encoded from their published stitches. Thei
 | Pattern | Published | Simulated |
 | --- | --- | --- |
 | [Beach ball](https://www.planetjune.com/beachball/), June Gilbank | Round, about 7 cm | 6.4 cm wide, 6.0 cm high at the default gauge |
-| [Solid granny square](https://jototheworld.com/solid-granny-square-crochet-pattern), Jo to the World | Flat. Sides after rounds 2 to 5, as a share of the last: 0.46, 0.63, 0.83, 1 in light yarn and 0.43, 0.61, 0.79, 1 in medium | Flat: 0.46, 0.64, 0.82, 1 |
+| [Solid granny square](https://jototheworld.com/solid-granny-square-crochet-pattern), Jo to the World | Flat. Sides after rounds 2 to 5, as a share of the last: 0.46, 0.63, 0.83, 1 in light yarn and 0.43, 0.61, 0.79, 1 in medium | With `lay`, flat: 0.46, 0.64, 0.82, 1. Without it, it curls and does not settle within 1,500 steps |
 | [Konqui](https://kde.org/fundraisers/yearend2025/thanks_paypal/konqipattern.pdf), Alicia F. Sela, CC BY-SA 3.0 | Pear-shaped head, two legs, tail, arms | The same shapes, once the parts were sewn on by eye from the photo |
 
 What the language could not say:

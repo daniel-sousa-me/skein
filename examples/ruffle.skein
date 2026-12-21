@@ -8,3 +8,6 @@ part ruffle (rounds spiral):
   R1: mr 6 (6)
   R2-R5: inc around
   fasten off
+
+shape:
+  view 20 40
