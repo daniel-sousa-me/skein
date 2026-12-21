@@ -201,25 +201,22 @@ export function buildModel(pattern: Pattern): Model {
       sideways[i] = upColumn ? 0 : 1;
       rest[i] = upColumn ? Math.max(rise, width[a] / 4) : Math.sqrt(w * w + rise * rise);
     }
-    for (let i = 0; i + 1 < y.length; i++) {
-      const cord = [y[i], y[i + 1]].some((id) => stitches[id].counted && !stitches[id].anchors.length);
-      add(y[i], y[i + 1], rest[i], TUNING.yarn, YARN, cord ? TUNING.cord : TUNING.bunch);
-    }
+    for (let i = 0; i + 1 < y.length; i++) add(y[i], y[i + 1], rest[i], TUNING.yarn, YARN);
     const loops = modes.get(strand.part) !== "rows";
+    const seams: [number, number][] = [];              // the last and the first stitch of each round
     if (loops) {
       // The last stitch of a round lies beside the first, although no yarn runs between them.
       const first = new Map<number, number>(), last = new Map<number, number>();
       for (const id of y) if (stitches[id].counted) { if (!first.has(course[id])) first.set(course[id], id); last.set(course[id], id); }
       for (const [k, b] of first) {
         const a = last.get(k)!;
-        if (size(a) >= 3) add(a, b, (width[a] + width[b]) / 2, TUNING.yarn, SEAM);
+        if (size(a) >= 3) seams.push([a, b]);
       }
+      for (const [a, b] of seams) add(a, b, (width[a] + width[b]) / 2, TUNING.yarn, SEAM);
     }
-    for (let i = 1; i + 1 < y.length; i++) {
-      const a = y[i - 1], b = y[i], c = y[i + 1];
-      if (!sideways[i - 1] || !sideways[i] || stitches[c].anchors.some((x) => x.stitch === a)) continue;
+    const bendAlong = (a: number, b: number, c: number, before: number, after: number) => {
       const base = stitches[b].anchors[0]?.stitch ?? footOf(b);
-      if (base === undefined) continue;                // a foundation chain is loose until it is worked into
+      if (base === undefined) return;                  // a foundation chain is loose until it is worked into
       let bulge = 0;
       const n = loops ? size(b) : 0;
       if (n >= 3) {
@@ -228,19 +225,50 @@ export function buildModel(pattern: Pattern): Model {
         const grow = isRing(base) ? 1 : Math.max(-1, Math.min(1, ((n - size(base)) * width[b]) / TAU / height[b]));
         bulge = ((n * width[b]) / TAU) * (1 - cos(TAU / n)) * Math.sqrt(1 - grow * grow);
       }
-      bends.push({ m: b, a, b: c, w: rest[i] / (rest[i - 1] + rest[i]), frame: [a, c, b, base], rest: bulge, compliance: bendCompliance(b) });
+      bends.push({ m: b, a, b: c, w: after / (before + after), frame: [a, c, b, base], rest: bulge, compliance: bendCompliance(b) });
+    };
+    for (let i = 1; i + 1 < y.length; i++) {
+      const a = y[i - 1], b = y[i], c = y[i + 1];
+      if (sideways[i - 1] && sideways[i] && !stitches[c].anchors.some((x) => x.stitch === a)) bendAlong(a, b, c, rest[i - 1], rest[i]);
     }
 
-    for (let i = 0; i + 1 < y.length; i++) {
-      const a = y[i], b = y[i + 1];
+    const shear = (a: number, b: number, adjacent: (A: number, B: number) => boolean) => {
       const sa = stitches[a], sb = stitches[b];
-      if (!sideways[i] || course[a] !== course[b] || !sa.anchors.length || !sb.anchors.length || isJoin(a) || isJoin(b)) continue;
+      if (course[a] !== course[b] || !sa.anchors.length || !sb.anchors.length || isJoin(a) || isJoin(b)) return;
       const A = sa.anchors[sa.anchors.length - 1].stitch, B = sb.anchors[0].stitch;
-      if (A === B || isRing(A) || isRing(B) || strandOf[A] !== strandOf[B] || Math.abs(position[A] - position[B]) !== 1) continue;
+      if (A === B || isRing(A) || isRing(B) || strandOf[A] !== strandOf[B] || !adjacent(A, B)) return;
       const w = (width[a] + width[b]) / 2;
       const right = w - offset(a, sa.anchors.length - 1), left = w + offset(b, 0);
       add(a, B, Math.sqrt(height[a] * height[a] + right * right), TUNING.shear, SHEAR, 0);
       add(b, A, Math.sqrt(height[b] * height[b] + left * left), TUNING.shear, SHEAR, 0);
+    };
+    for (let i = 0; i + 1 < y.length; i++) if (sideways[i]) shear(y[i], y[i + 1], (A, B) => Math.abs(position[A] - position[B]) === 1);
+    // Chains between two worked stitches, such as the corner of a square, stand out from the bases of
+    // those stitches. Without this they fold back over their neighbours.
+    for (let i = 1; i < y.length; i++) {
+      if (stitches[y[i]].anchors.length || !stitches[y[i]].counted || !stitches[y[i - 1]].anchors.length) continue;
+      let end = i;
+      while (end < y.length && !stitches[y[end]].anchors.length) end++;
+      if (end === y.length) break;
+      const left = y[i - 1];
+      const right = isJoin(y[end]) ? stitches[y[end]].anchors[0].stitch : y[end];
+      if (isJoin(left) || !stitches[right].anchors.length) continue;
+      for (let k = i; k < end; k++) {
+        const near = 2 * k < i + end - 1 ? left : right;
+        const from = near === left ? stitches[left].anchors[stitches[left].anchors.length - 1].stitch : stitches[right].anchors[0].stitch;
+        const out = height[near] + (isRing(from) ? hubRadius[from] : 0) + (Math.min(k - i, end - 1 - k) + TUNING.loop) * width[y[k]];
+        add(y[k], from, out, TUNING.shear, SHEAR, 0);
+      }
+    }
+    if (modes.get(strand.part) === "rounds-joined") {
+      // The join and the turning chain interrupt the yarn here, but the fabric runs on.
+      const beside = (id: number, way: 1 | -1): number | undefined => y[position[id] + way];
+      for (const [a, b] of seams) {
+        shear(a, b, (A, B) => seams.some(([p, q]) => p === A && q === B));
+        const before = beside(a, -1), after = beside(b, 1);
+        if (before !== undefined && course[before] === course[a]) bendAlong(before, a, b, width[a], width[a]);
+        if (after !== undefined && course[after] === course[b]) bendAlong(a, b, after, width[b], width[b]);
+      }
     }
   }
 

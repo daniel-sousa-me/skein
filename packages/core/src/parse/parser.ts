@@ -412,7 +412,7 @@ function unknownStitch(t: Token): never {
   return fail("E_UNKNOWN_STITCH", t.span, `\`${name}\` is not a known stitch.`, extra);
 }
 
-function parsePartRef(p: Line): PartRef {
+export function parsePartRef(p: Line): PartRef {
   const id = p.id("a part name");
   let copy: number | undefined;
   if (p.accept("[")) { copy = p.int("a part number").value; p.expect("]", "`]`"); }

@@ -1,7 +1,15 @@
 export * from "./brand.js";
 export * from "./types.js";
 export { compile, type CompileResult } from "./compile/compile.js";
-export { exportWritten, writtenLines, type Terms, type WrittenLine } from "./export/written.js";
-export { CONVENTIONS } from "./data/conventions.js";
-export { simulate, Simulation, type SimResult, type SimOptions, type Measurements, type Size } from "./sim/simulate.js";
 export { refOf } from "./compile/refs.js";
+export { CONVENTIONS } from "./data/conventions.js";
+export { STITCH_DEFS } from "./data/stitches.js";
+export { EXAMPLES, REFERENCE } from "./embedded.js";
+export { exportWritten, writtenLines, type Terms, type WrittenLine } from "./export/written.js";
+export { inspect, type InspectResult } from "./inspect/inspect.js";
+export * from "./ops.js";
+export { segments, strainColor, yarnColor, type Rgb, type Segment } from "./render/segments.js";
+export { renderSvg, VIEWS, type ColorBy, type SvgOptions, type View } from "./render/svg.js";
+export { simulate, Simulation, type Measurements, type SimOptions, type SimResult, type Size } from "./sim/simulate.js";
+export { TUNING } from "./sim/tuning.js";
+export { CODES, DiagnosticError, formatDiagnostic } from "./validate/diagnostics.js";

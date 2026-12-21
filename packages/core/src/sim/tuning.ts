@@ -19,10 +19,10 @@ export const TUNING = {
   post: 0.02,
   /** Extra compliance of the fabric when it is squeezed and not stretched. */
   bunch: 30,
-  /** The same for free chains, which keep their length and push the corners of a square outward. */
-  cord: 4,
   /** Turning chains are made a little longer than the stitch they stand beside. */
   chainSlack: 1.15,
+  /** How far a loop of chains stands out above the stitches beside it, in stitch widths. */
+  loop: 1.5,
   shear: 18,
   bend: 36,
   hub: 0.05,
