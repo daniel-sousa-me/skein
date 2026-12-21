@@ -83,8 +83,7 @@ try {
     for (let i = 0; i < 5 && (await text(phone)) !== bear; i++) await phone.keyboard.press("ControlOrMeta+z");
     assert.equal(await text(phone), bear);
     await tab(phone, "Model");
-    await settled(phone);
-    assert.equal(await readout(phone), before);
+    await phone.waitForFunction((b) => document.querySelector(".readout").textContent === b, before);
     await tab(phone, "Pattern");
     // A shorter head: the middle rows and those after them are renumbered.
     await phone.locator(".cm-content").click();
@@ -145,6 +144,22 @@ try {
     const after = await phone.evaluate(() => window.skeinScreen(50));
     assert.ok(Math.hypot(after.x - before.x, after.y - before.y) > 5);
     assert.equal(await phone.locator(".chip.pulling").count(), 0);
+  });
+  await step("phone: following the pattern row by row keeps the place", async () => {
+    await phone.getByRole("button", { name: "Follow" }).click();
+    const now = phone.locator(".follow-now"), next = phone.getByRole("button", { name: "Done, next" });
+    await phone.getByText(/^1 (of|de) \d+$/).waitFor();
+    for (let i = 0; i < 6; i++) await next.click();
+    assert.match(await now.innerText(), /^(Rnd|Volta) 7: /);
+    await snap(phone, "phone-follow");
+    await phone.getByRole("button", { name: "Stop" }).click();
+    assert.equal(await phone.locator(".follow").count(), 0);
+    await phone.getByRole("button", { name: "Follow" }).click();
+    assert.match(await now.innerText(), /^(Rnd|Volta) 7: /);
+    // The written pattern jumps to a row.
+    await tab(phone, "Written");
+    await phone.locator(".written-body button", { hasText: /^(Rnd|Volta) 3:/ }).first().click();
+    assert.match(await now.innerText(), /^(Rnd|Volta) 3: /);
   });
   await phone.context().close();
 

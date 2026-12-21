@@ -8,6 +8,8 @@ import type { Engine } from "./engine.js";
 export type Tool = "turn" | "pull";
 export interface Pull { stitch: number; at: [number, number, number] }
 
+export interface Progress { madeTo: number; lines: ReadonlySet<number | undefined> }
+
 interface Props {
   engine: Engine;
   tool: Tool;
@@ -16,6 +18,8 @@ interface Props {
   soft: boolean;
   /** Stitches to light up: those of the selected line, and the one that was tapped. */
   lit: ReadonlySet<number>;
+  /** While following the pattern: what is made so far. */
+  progress: Progress | undefined;
   picked: number | undefined;
   pull: Pull | undefined;
   /** Changes when the camera should look at the whole model again. */
@@ -35,7 +39,7 @@ export function Scene(props: Props) {
 
 const MARK = new THREE.Color("#ffb300"), PICKED = new THREE.Color("#ff3d6e");
 
-function Model({ engine, tool, strain, soft, lit, picked, pull, fit, onPick, onPull }: Props) {
+function Model({ engine, tool, strain, soft, lit, progress, picked, pull, fit, onPick, onPull }: Props) {
   const { gl, camera, scene, invalidate } = useThree();
   const yarn = useMemo(() => new YarnMesh(), []);
   const handle = useMemo(() => new PullHandle(), []);
@@ -44,8 +48,8 @@ function Model({ engine, tool, strain, soft, lit, picked, pull, fit, onPick, onP
   const controls = useRef<OrbitControls>(undefined);
   /** Follow the model with the camera until the person moves it. */
   const follow = useRef(true);
-  const now = useRef({ tool, strain, soft, lit, picked, pull, onPick, onPull });
-  now.current = { tool, strain, soft, lit, picked, pull, onPick, onPull };
+  const now = useRef({ tool, strain, soft, lit, progress, picked, pull, onPick, onPull });
+  now.current = { tool, strain, soft, lit, progress, picked, pull, onPick, onPull };
 
   useEffect(() => {
     const fill = new THREE.DirectionalLight("#ffffff", 0.5);
@@ -89,8 +93,9 @@ function Model({ engine, tool, strain, soft, lit, picked, pull, fit, onPick, onP
       const s = now.current;
       yarn.setPattern(pattern, s.soft);
       yarn.setShape(frame.positions);
-      extras.show(accessories(pattern, frame.positions, cameraFor(pattern, frame.positions, "model").sky), yarn.bounds());
-      yarn.setColors(s.strain ? frame.strain : undefined, s.lit, s.picked);
+      const worn = s.progress ? { ...pattern, cues: pattern.cues.filter((c) => s.progress!.lines.has(c.line)) } : pattern;
+      extras.show(accessories(worn, frame.positions, cameraFor(pattern, frame.positions, "model").sky), yarn.bounds());
+      yarn.setColors(s.strain ? frame.strain : undefined, s.lit, s.picked, s.progress?.madeTo);
       handle.show(s.pull, frame.positions, pattern.contexts[0].stitchMm);
       if (follow.current) look();
       const box = yarn.bounds();
@@ -109,7 +114,7 @@ function Model({ engine, tool, strain, soft, lit, picked, pull, fit, onPick, onP
     return () => { engine.onFrame = undefined; seen.disconnect(); };
   }, [engine, yarn, handle, stage, extras, camera, gl, invalidate]);
 
-  useEffect(() => { engine.onFrame?.(); }, [engine, strain, soft, lit, picked, pull]);
+  useEffect(() => { engine.onFrame?.(); }, [engine, strain, soft, lit, progress, picked, pull]);
   useEffect(() => { follow.current = true; engine.onFrame?.(); }, [engine, fit]);
 
   useEffect(() => {
@@ -178,7 +183,7 @@ function nearest(engine: Engine, camera: THREE.Camera, el: HTMLElement, e: Point
   return found.filter((f) => f.depth <= front).sort((a, b) => a.off - b.off || a.id - b.id)[0]?.id;
 }
 
-interface Link { a: number; b: number; post: boolean }
+interface Link { a: number; b: number; post: boolean; r: number }
 
 /** All yarn as one instanced capsule. Its two ends are placed on the graphics card. */
 class YarnMesh {
@@ -192,6 +197,7 @@ class YarnMesh {
   private start!: THREE.InstancedBufferAttribute;
   private end!: THREE.InstancedBufferAttribute;
   private color!: THREE.InstancedBufferAttribute;
+  private radius!: THREE.InstancedBufferAttribute;
   private box: THREE.Box3 | undefined;
 
   constructor() {
@@ -256,18 +262,17 @@ class YarnMesh {
     if (pattern === this.pattern && soft === (this.soft.value === 1)) return;
     this.pattern = pattern;
     this.soft.value = soft ? 1 : 0;
-    const radius: number[] = [];
     if (soft) {
       // Which strands there are does not depend on the shape.
       const strands = plumpStrands(pattern, new Float32Array(3 * pattern.stitches.length));
-      this.links = strands.map((s) => { radius.push(s.r); return { a: s.stitch, b: s.stitch, post: !s.under }; });
-    } else this.links = segments(pattern).map((l) => { radius.push(pattern.contexts[0].stitchMm * 0.28 * l.bulk); return { a: l.a, b: l.b, post: l.kind === "post" }; });
+      this.links = strands.map((s) => ({ a: s.stitch, b: s.stitch, post: !s.under, r: s.r }));
+    } else this.links = segments(pattern).map((l) => ({ a: l.a, b: l.b, post: l.kind === "post", r: pattern.contexts[0].stitchMm * 0.28 * l.bulk }));
     const n = this.links.length;
     this.mesh.geometry.dispose();
     const g = capsule();
     const attribute = () => new THREE.InstancedBufferAttribute(new Float32Array(3 * n), 3).setUsage(THREE.DynamicDrawUsage) as THREE.InstancedBufferAttribute;
     g.setAttribute("aStart", (this.start = attribute())); g.setAttribute("aEnd", (this.end = attribute())); g.setAttribute("aColor", (this.color = attribute()));
-    g.setAttribute("aRadius", new THREE.InstancedBufferAttribute(Float32Array.from(radius), 1));
+    g.setAttribute("aRadius", (this.radius = new THREE.InstancedBufferAttribute(Float32Array.from(this.links, (l) => l.r), 1)));
     g.instanceCount = n;
     this.mesh.geometry = g;
     for (const f of this.fuzz) { f.geometry = g; f.visible = soft; }
@@ -281,7 +286,7 @@ class YarnMesh {
     this.box = x.length ? new THREE.Box3().setFromArray(x) : undefined;
   }
 
-  setColors(strain: Float32Array | undefined, lit: ReadonlySet<number>, picked: number | undefined): void {
+  setColors(strain: Float32Array | undefined, lit: ReadonlySet<number>, picked: number | undefined, madeTo = Infinity): void {
     const c = new THREE.Color(), pattern = this.pattern!, out = this.color.array, soft = this.soft.value === 1;
     this.links.forEach((l, i) => {
       const [r, g, b] = strain ? strainColor(Math.min(strain[l.a], strain[l.b]), TUNING.strainLimit) : yarnColor(pattern, l.a);
@@ -292,7 +297,9 @@ class YarnMesh {
       else if (lit.has(l.a) && (l.post || lit.has(l.b))) c.lerp(MARK, 0.7);
       out[3 * i] = c.r; out[3 * i + 1] = c.g; out[3 * i + 2] = c.b;
     });
-    this.color.needsUpdate = true;
+    const radius = this.radius.array;
+    this.links.forEach((l, i) => { radius[i] = l.a < madeTo && l.b < madeTo ? l.r : 0; });
+    this.color.needsUpdate = this.radius.needsUpdate = true;
   }
 
   bounds(): THREE.Box3 | undefined { return this.box; }

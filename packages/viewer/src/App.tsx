@@ -1,5 +1,6 @@
-import { compile, EXAMPLES, EXTENSION, refOf, TITLE, type CompileResult, type Terms } from "@skein/core";
+import { compile, EXAMPLES, EXTENSION, refOf, TITLE, workSteps, type CompileResult, type Terms } from "@skein/core";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Follow, readPlace, writePlace } from "./Follow.js";
 import { Editor, type EditorHandle } from "./Editor.js";
 import { Engine } from "./engine.js";
 import { writeDraft, type Start } from "./initial.js";
@@ -22,6 +23,8 @@ export function App({ source: initial, syncKey, notice: firstNotice }: Start) {
   const [strain, setStrain] = useState(false);
   const [soft, setSoft] = useState(false);
   const [terms, setTerms] = useState<Terms>("us");
+  const [place, setPlace] = useState<string>();
+  const [following, setFollowing] = useState(false);
   const [line, setLine] = useState<number>();
   const [picked, setPicked] = useState<number>();
   const [pull, setPull] = useState<Pull>();
@@ -73,6 +76,21 @@ export function App({ source: initial, syncKey, notice: firstNotice }: Start) {
     if (sync.current) sync.current.edit(text); else writeDraft(text);
   }, []);
 
+  const steps = useMemo(() => (following && shown ? workSteps(shown, { terms }) : []), [following, shown, terms]);
+  const at = Math.max(0, steps.findIndex((s) => s.id === place)), step = steps[at];
+  const name = shown?.pattern?.name;
+  const go = useCallback((i: number) => { setPlace(steps[i].id); if (name !== undefined) writePlace(name, steps[i].id); }, [steps, name]);
+  const follow = () => {
+    setPull(undefined); setPicked(undefined); setLine(undefined); setTool("turn"); setStrain(false); engine.release();
+    setPlace(readPlace(name!)); setFollowing(true); setTab("model");
+  };
+  /** What is on the hook now, and which finishing touches are already there. */
+  const progress = useMemo(() => {
+    if (!step || !shown?.pattern) return undefined;
+    const lines = new Set(steps.slice(0, at + 1).map((s) => s.source));
+    return { madeTo: step.madeTo, lines, lit: new Set(step.stitches.length || step.source === undefined ? step.stitches : stitchesOfLine(shown.pattern, step.source)) };
+  }, [steps, at, step, shown]);
+
   const lit = useMemo<ReadonlySet<number>>(() => (line === undefined || !compiled.pattern ? NONE : new Set(stitchesOfLine(compiled.pattern, line))), [compiled, line]);
 
   const fromLine = useCallback((n: number) => { setLine(n); setPicked(undefined); }, []);
@@ -94,7 +112,7 @@ export function App({ source: initial, syncKey, notice: firstNotice }: Start) {
   const open = (text: string) => {
     editor.current!.replaceAll(text.replace(/\r\n?/g, "\n"));
     if (sync.current) sync.current.edit(text); else writeDraft(text);
-    setLine(undefined); setPicked(undefined); setFit((n) => n + 1);
+    setLine(undefined); setPicked(undefined); setFollowing(false); setFit((n) => n + 1);
   };
   const share = async () => {
     const url = await shareUrl(source);
@@ -117,7 +135,11 @@ export function App({ source: initial, syncKey, notice: firstNotice }: Start) {
   const warnings = diagnostics.length - errors;
   const size = result?.measurements.boundsCm;
   const pickedStitch = picked !== undefined && !pull ? engine.pattern?.stitches[picked] : undefined;
-  const written = shown && <Written result={shown} terms={terms} line={line} onTerms={setTerms} onLine={(n) => { fromLine(n); editor.current?.reveal(n); }} />;
+  const written = shown && <Written result={shown} terms={terms} line={step ? step.source : line} onTerms={setTerms} onLine={(n) => {
+    const to = steps.findIndex((s) => s.source === n);
+    if (to >= 0) { go(to); setTab("model"); return; }
+    fromLine(n); editor.current?.reveal(n);
+  }} />;
 
   return (
     <div className="app" data-tab={tab} data-drawer={drawer || undefined}>
@@ -143,15 +165,16 @@ export function App({ source: initial, syncKey, notice: firstNotice }: Start) {
       </section>
 
       <section className="pane model" aria-label="Model">
-        <Scene engine={engine} tool={tool} strain={strain} soft={soft} lit={lit} picked={picked} pull={pull} fit={fit} onPick={pick} onPull={drag} />
+        <Scene engine={engine} tool={tool} strain={strain} soft={soft} lit={progress?.lit ?? lit} progress={progress} picked={picked} pull={pull} fit={fit} onPick={step ? ignore : pick} onPull={drag} />
         <div className="tools">
-          <Segmented label="Dragging" value={tool} onChange={setTool} options={[{ value: "turn", label: "Turn", title: "Drag to turn the model" }, { value: "pull", label: "Pull", title: "Drag a stitch to pull on the fabric" }]} />
+          {!step && <Segmented label="Dragging" value={tool} onChange={setTool} options={[{ value: "turn", label: "Turn", title: "Drag to turn the model" }, { value: "pull", label: "Pull", title: "Drag a stitch to pull on the fabric" }]} />}
           <button type="button" aria-pressed={soft} title="Show soft yarn, as in the finished piece" onClick={() => setSoft(!soft)}>Preview</button>
-          <button type="button" aria-pressed={strain} onClick={() => setStrain(!strain)}>Strain</button>
+          {!step && <button type="button" aria-pressed={strain} onClick={() => setStrain(!strain)}>Strain</button>}
           <button type="button" onClick={() => setFit(fit + 1)}>Fit</button>
+          {!step && shown && <button type="button" title="Go through the pattern row by row" onClick={follow}>Follow</button>}
         </div>
         {strain && <div className="scale"><span>0%</span><i /><span>15% stretch</span></div>}
-        <div className="foot">
+        {step ? <Follow steps={steps} index={at} lang={terms === "pt" ? "pt" : "en"} onGo={go} onStop={() => setFollowing(false)} /> : <div className="foot">
           {errors > 0 && shown && (
             <button type="button" className="chip error" onClick={() => setTab("pattern")}>{errors === 1 ? "1 error" : `${errors} errors`} in the pattern. This is the last version without errors.</button>
           )}
@@ -169,7 +192,7 @@ export function App({ source: initial, syncKey, notice: firstNotice }: Start) {
             {size ? `${size.x.toFixed(1)} × ${size.y.toFixed(1)} × ${size.z.toFixed(1)} cm` : shown ? "Settling…" : syncKey && status === "connecting" ? "Connecting…" : "No pattern to show yet"}
             {warnings > 0 && <button type="button" className="link" onClick={() => setTab("pattern")}>{warnings === 1 ? "1 warning" : `${warnings} warnings`}</button>}
           </div>
-        </div>
+        </div>}
       </section>
 
       <section className="pane written-pane" aria-label="Written pattern">{written ?? <p className="empty">The written pattern appears once the source has no errors.</p>}</section>
@@ -183,6 +206,8 @@ export function App({ source: initial, syncKey, notice: firstNotice }: Start) {
     </div>
   );
 }
+
+const ignore = () => {};
 
 function statusText(s: SyncStatus, name: string | undefined): string {
   if (typeof s === "object") return s.error;

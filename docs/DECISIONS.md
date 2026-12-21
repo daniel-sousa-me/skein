@@ -26,6 +26,7 @@ Where iteration 1 departs from its spec or had to fill a gap, and why.
 - **Ring and cinch sizes.** A magic ring closes almost fully. A cinch closes to the natural size of its round or one stitch width, whichever is smaller. A quarter stitch width for both, as in the spec, strained the yarn.
 - **Pieces under one round** are found from the anchors alone. Stitches of different pieces that the round takes one after the other lie side by side. The pieces start out standing next to each other, and the outline of both turns into a circle over a few rounds.
 - **Rows** start out evenly spaced, like rounds, and the diagonals know when a stitch stands beside a taller one. Before that, two increases side by side folded a flat piece, and rows of alternating sc and dc shrank to a quarter of their width.
+- **The written pattern** puts safety eyes and stuffing before the closing of the part that shuts them in, not under finishing, where the spec had them. Nobody can stuff a closed ball.
 - **Clusters** are one stitch for the simulator, and only the pictures show their legs.
 - **Picots** are kept apart from the fabric around them: they have no faces, add no height and do not stand up like a turning chain.
 - **Flat first.** Pieces that only spread outward settle in their plane for 100 steps before they may bend.

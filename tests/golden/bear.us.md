@@ -25,6 +25,7 @@
 - Rnd 13: [sc 2, dec] x6 (18)
 - Rnd 14: [sc, dec] x6 (12)
 - Rnd 15: dec x6 (6)
+- Head: stuff firmly.
 
 Cut the yarn, thread it through the last round and pull tight to close.
 
@@ -38,6 +39,5 @@ Fasten off.
 
 ## Finishing
 
-- Head: stuff firmly.
 - Sew ear 1, flattened, to round 4 of the head at stitch 4.
 - Sew ear 2, flattened, to round 4 of the head at stitch 14.

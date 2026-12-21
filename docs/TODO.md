@@ -4,11 +4,10 @@ The order within a section is the order of priority. Finished work is deleted he
 
 ## Next
 
-1. **Following a pattern while crocheting.** The viewer shows the row you are on, large and tappable, keeps your place, and lights up that row in the model.
-2. **How much yarn** a pattern needs, per colour, in the written pattern and the tools.
-3. **Printing.** The written pattern on paper or as a PDF, with a picture.
-4. **Variables and sizes.** `let`, arithmetic in counts, and one file for several sizes. The words are reserved.
-5. **Errors stay in their part.** A mistake in one part should not hide the model and the text of the others.
+1. **How much yarn** a pattern needs, per colour, in the written pattern and the tools.
+2. **Printing.** The written pattern on paper or as a PDF, with a picture.
+3. **Variables and sizes.** `let`, arithmetic in counts, and one file for several sizes. The words are reserved.
+4. **Errors stay in their part.** A mistake in one part should not hide the model and the text of the others.
 
 ## Language
 
@@ -31,6 +30,7 @@ The order within a section is the order of priority. Finished work is deleted he
 
 ## Viewer
 
+- Counting stitches within a row while following a pattern.
 - Sharing keeps the whole pattern in the address, which grows too long for large ones.
 - Completion for references in cues.
 - An accessible description of the model.

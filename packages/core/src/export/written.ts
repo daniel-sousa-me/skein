@@ -21,14 +21,36 @@ export function writtenLines(result: CompileResult, opts: { terms: Terms }): Wri
   return new Writer(convention, result.pattern).write(result.ast);
 }
 
+/** One thing to do at a time, for following the pattern with the hook in hand. */
+export interface WorkStep {
+  /** Stays the same when other rows change: `ear[2].R3`, `ear[2].end`, or the text of a finishing step. */
+  id: string;
+  /** The piece it belongs to, or the finishing. */
+  heading: string;
+  text: string;
+  source?: number;
+  /** The stitches it makes. */
+  stitches: number[];
+  /** Stitches from this one on are not made yet. */
+  madeTo: number;
+}
+
+/** Every row of every copy, in the order of work. */
+export function workSteps(result: CompileResult, opts: { terms: Terms }): WorkStep[] {
+  if (!result.ok || !result.pattern || !result.ast) throw new Error("Only a pattern without errors can be followed.");
+  return new Writer(CONVENTIONS[opts.terms], result.pattern).steps(result.ast);
+}
+
+type Ast = NonNullable<CompileResult["ast"]>;
+
 class Writer {
   /** Abbreviations met while writing, in order of the stitch table and then of appearance. */
   private readonly key = new Map<string, string>();
   constructor(private readonly c: Convention, private readonly pattern: Pattern) {}
 
-  write(ast: NonNullable<CompileResult["ast"]>): WrittenLine[] {
+  write(ast: Ast): WrittenLine[] {
     const parts: WrittenLine[] = [];
-    for (const p of ast.parts) parts.push(...this.part(p));
+    for (const p of ast.parts) parts.push(...this.part(p, ast));
     const finishing = this.finishing(ast);
     const gauge = ast.gauge;
     const sc = this.term("sc");
@@ -52,7 +74,44 @@ class Writer {
     return out;
   }
 
-  private part(p: PartAst): WrittenLine[] {
+  steps(ast: Ast): WorkStep[] {
+    const { stitches, parts } = this.pattern, out: WorkStep[] = [];
+    let madeTo = 0;
+    const bare = (l: WrittenLine) => ({ text: l.text.replace(/^- /, ""), source: l.source });
+    for (const p of ast.parts) for (let copy = 1; copy <= p.copies; copy++) {
+      const graph = parts.find((q) => q.id === (p.copies > 1 ? `${p.id}[${copy}]` : p.id))!;
+      const name = capital(display(p.id)), heading = p.copies > 1 ? this.say("copyOf", { part: name, i: copy, n: p.copies }) : name;
+      p.rows.forEach((row, index) => {
+        for (let n = row.from; n <= row.to; n++) {
+          const made = graph.rows.find((r) => r.number === n)!.stitches;
+          for (const id of made) madeTo = Math.max(madeTo, id + 1);
+          out.push({ id: `${graph.id}.R${n}`, heading, text: this.row({ ...row, from: n, to: n }, index, p.mode !== "rows", graph.rows), source: row.span.line, stitches: made, madeTo });
+        }
+      });
+      for (const l of this.beforeClosing(p, ast).map(bare)) out.push({ id: `${graph.id} ${l.text}`, heading, ...l, stitches: [], madeTo });
+      for (const s of stitches) if (s.part === graph.id) madeTo = Math.max(madeTo, s.id + 1);
+      out.push({ id: `${graph.id}.end`, heading, text: this.say(p.ending === "close" ? "close" : "fastenOff"), source: p.endingSpan?.line, stitches: [], madeTo });
+    }
+    for (const l of this.finishing(ast).map(bare)) out.push({ id: l.text, heading: this.say("finishing"), ...l, stitches: [], madeTo: stitches.length });
+    return out;
+  }
+
+  /** The part whose closing shuts this one, if any: itself, or one that is worked onto it. */
+  private shutBy(id: string, ast: Ast): string | undefined {
+    const p = ast.parts.find((q) => q.id === id);
+    if (p?.ending === "close") return id;
+    const next = ast.parts.find((q) => q.id !== id && q.rows.some((r) => r.items.some((i) => i.type === "on" && i.ref.part === id)));
+    return next && this.shutBy(next.id, ast);
+  }
+
+  /** Eyes are fastened from the inside, and stuffing goes in, while there is still a way in. */
+  private beforeClosing(p: PartAst, ast: Ast): WrittenLine[] {
+    const mine = (c: Ast["cues"][number]) => (c.type === "stuff" ? c.part.part : inside(c) ? c.ref.part : undefined);
+    const cues = ast.cues.filter((c) => { const part = mine(c); return part !== undefined && this.shutBy(part, ast) === p.id; });
+    return this.cueLines([...cues.filter((c) => c.type !== "stuff"), ...cues.filter((c) => c.type === "stuff")]);
+  }
+
+  private part(p: PartAst, ast: Ast): WrittenLine[] {
     const name = capital(display(p.id));
     const out: WrittenLine[] = [
       { text: `## ${p.copies > 1 ? this.say("make", { part: name, n: p.copies }) : name}`, source: p.span.line }, { text: "" },
@@ -61,6 +120,7 @@ class Writer {
     if (rounds) this.note("roundKey", "roundName");
     const graph = this.pattern.parts.find((q) => q.id === p.id || q.id === `${p.id}[1]`)!;
     p.rows.forEach((row, index) => out.push({ text: `- ${this.row(row, index, rounds, graph.rows)}`, source: row.span.line }));
+    out.push(...this.beforeClosing(p, ast));
     out.push({ text: "" }, { text: this.say(p.ending === "close" ? "close" : "fastenOff"), source: p.endingSpan?.line }, { text: "" });
     return out;
   }
@@ -183,10 +243,14 @@ class Writer {
     return [...found.values()].map((f) => ({ text: `- ${f.text(f.n)}` }));
   }
 
-  private finishing(ast: NonNullable<CompileResult["ast"]>): WrittenLine[] {
+  private finishing(ast: Ast): WrittenLine[] {
+    return this.cueLines(ast.cues.filter((c) => !(c.type === "stuff" || inside(c)) || !this.shutBy(c.type === "stuff" ? c.part.part : c.ref.part, ast)));
+  }
+
+  private cueLines(cues: Ast["cues"]): WrittenLine[] {
     const kept = new Set(this.pattern.cues.map((c) => c.line));
     const out: WrittenLine[] = [];
-    for (const cue of ast.cues) {
+    for (const cue of cues) {
       if (!kept.has(cue.span.line)) continue;
       if (cue.type === "stuff")
         out.push({ text: `- ${this.say(`stuff${capital(cue.level)}` as PhraseKey, { part: capital(refName(cue.part)) })}`, source: cue.span.line });
@@ -225,6 +289,9 @@ class Writer {
     return this.c.phrases[key].replace(/\{(\w+)\}/g, (_, name: string) => String(values[name] ?? ""));
   }
 }
+
+/** A safety eye has a washer on the inside. Googly eyes are glued on. */
+function inside<C extends { type: string }>(c: C): c is Extract<C, { type: "eye" }> { return c.type === "eye" && !("googly" in c && c.googly); }
 
 function display(id: string): string { return id.replace(/_/g, " "); }
 function capital(s: string): string { return s.charAt(0).toUpperCase() + s.slice(1); }

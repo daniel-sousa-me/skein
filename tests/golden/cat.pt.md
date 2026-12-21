@@ -39,6 +39,10 @@ Rematar.
 - Volta 19: [2 pb, dim] até ao fim da volta (18)
 - Volta 20: [pb, dim] até ao fim da volta (12)
 - Volta 21: dim até ao fim da volta (6)
+- Fixar um olho de 8 mm em: body, volta 15, ponto 26.
+- Fixar um olho de 8 mm em: body, volta 15, ponto 4.
+- Leg: encher com firmeza.
+- Body: encher com firmeza.
 
 Cortar o fio, passá-lo pela última volta e puxar para fechar.
 
@@ -51,11 +55,7 @@ Rematar.
 
 ## Acabamentos
 
-- Leg: encher com firmeza.
-- Body: encher com firmeza.
 - Coser tail a: body, volta 6, ponto 14.
-- Fixar um olho de 8 mm em: body, volta 15, ponto 26.
-- Fixar um olho de 8 mm em: body, volta 15, ponto 4.
 - Fixar uma conta ou botão de 6 mm em: body, volta 14, ponto 30.
 - Bordar com pink: body, volta 13, ponto 27 → body, volta 12, ponto 30 → body, volta 13, ponto 3.
 - Colar ear em: body, volta 19, ponto 16.

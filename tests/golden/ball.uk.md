@@ -23,9 +23,6 @@
 - Rnd 9: [dc 2, dec] x6 (18)
 - Rnd 10: [dc, dec] x6 (12)
 - Rnd 11: dec x6 (6)
+- Ball: stuff firmly.
 
 Cut the yarn, thread it through the last round and pull tight to close.
-
-## Finishing
-
-- Ball: stuff firmly.

@@ -39,6 +39,10 @@ Fasten off.
 - Rnd 19: [dc 2, dec] around (18)
 - Rnd 20: [dc, dec] around (12)
 - Rnd 21: dec around (6)
+- Fix one 8 mm eye to round 15 of the body at stitch 26.
+- Fix one 8 mm eye to round 15 of the body at stitch 4.
+- Leg: stuff firmly.
+- Body: stuff firmly.
 
 Cut the yarn, thread it through the last round and pull tight to close.
 
@@ -51,12 +55,8 @@ Fasten off.
 
 ## Finishing
 
-- Leg: stuff firmly.
-- Body: stuff firmly.
 - Sew tail to round 6 of the body at stitch 14.
-- Fix a 8 mm eye to round 15 of the body at stitch 26.
-- Fix a 8 mm eye to round 15 of the body at stitch 4.
-- Fix a 6 mm bead or button to round 14 of the body at stitch 30.
+- Fix one 6 mm bead or button to round 14 of the body at stitch 30.
 - Embroider with pink: round 13 of the body at stitch 27 → round 12 of the body at stitch 30 → round 13 of the body at stitch 3.
 - Glue the ear to round 19 of the body at stitch 16.
 - Glue the ear to round 19 of the body at stitch 3.

@@ -5,7 +5,7 @@ export { refOf } from "./compile/refs.js";
 export { CONVENTIONS } from "./data/conventions.js";
 export { STITCH_DEFS } from "./data/stitches.js";
 export { EXAMPLES, REFERENCE } from "./embedded.js";
-export { exportWritten, writtenLines, type Terms, type WrittenLine } from "./export/written.js";
+export { exportWritten, workSteps, writtenLines, type Terms, type WorkStep, type WrittenLine } from "./export/written.js";
 export { inspect, type InspectResult } from "./inspect/inspect.js";
 export * from "./ops.js";
 export { segments, strainColor, yarnColor, type Rgb, type Segment } from "./render/segments.js";

@@ -52,14 +52,14 @@ export class Sync {
     // A file with Windows line ends keeps them.
     const text = this.base.includes("\r\n") ? source.replace(/\n/g, "\r\n") : source;
     this.pending = text;
+    if (this.ws?.readyState === WebSocket.OPEN) this.events.onStatus("saving");
     clearTimeout(this.timer);
     this.timer = window.setTimeout(() => this.flush(), 350);
   }
 
   private flush(): void {
     if (this.pending === undefined || this.inFlight !== undefined || this.ws?.readyState !== WebSocket.OPEN) return;
-    if (this.pending === this.base) { this.pending = undefined; return; }
-    this.events.onStatus("saving");
+    if (this.pending === this.base) { this.pending = undefined; this.events.onStatus("saved"); return; }
     this.ws.send(JSON.stringify({ type: "save", source: this.pending, base: this.base }));
     this.inFlight = this.pending; this.pending = undefined;
   }

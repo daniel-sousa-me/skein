@@ -23,6 +23,8 @@ pnpm skein view examples/bear.skein      # opens on this computer
 pnpm skein view examples/bear.skein --host 0.0.0.0   # also from a phone on the same network
 ```
 
+In the viewer, `Follow` goes through the pattern one row at a time while you crochet, shows the piece as far as it is made, and remembers your place.
+
 `view` prints an address with a random key. Anyone with that address can edit the file, so share it with care.
 
 | Command | Does |

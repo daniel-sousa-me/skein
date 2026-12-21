@@ -11,7 +11,7 @@ export interface Convention {
 }
 
 export type PhraseKey =
-  | "materials" | "abbreviations" | "finishing" | "yarn" | "hook" | "gauge" | "make"
+  | "materials" | "abbreviations" | "finishing" | "yarn" | "hook" | "gauge" | "make" | "copyOf"
   | "round" | "rounds" | "row" | "rows" | "roundWord" | "rowWord"
   | "stitch" | "inc" | "incName" | "dec" | "decName" | "tog" | "togMany" | "togName"
   | "inMagicRing" | "inNext" | "inSpace" | "inRing" | "inStitch" | "inLabel"
@@ -25,7 +25,7 @@ export type PhraseKey =
 
 const english = {
   materials: "Materials", abbreviations: "Abbreviations", finishing: "Finishing",
-  yarn: "Yarn: {name}, {weight}, colour {color}", hook: "Hook: {mm} mm", make: "{part} (make {n})",
+  yarn: "Yarn: {name}, {weight}, colour {color}", hook: "Hook: {mm} mm", make: "{part} (make {n})", copyOf: "{part} {i} of {n}",
   round: "Rnd {n}", rounds: "Rnds {a}-{b}", row: "Row {n}", rows: "Rows {a}-{b}", roundWord: "round", rowWord: "row",
   stitch: "{st} {n}", inc: "inc", dec: "dec", tog: "{st}{n}tog", togMany: "{tog} {n}",
   inMagicRing: "{items} in magic ring", inNext: "{items} in next st", inSpace: "{items} in next ch-sp", inRing: "{items} in ring",
@@ -39,7 +39,7 @@ const english = {
   placeRange: "{word} {n} of the {part} from stitch {i} to {j}", placeLabel: "the {part} at marked stitch \"{label}\"",
   onto: "{label}: join the pieces. The next round goes around {items} ({count})", ontoRow: "{label}: join the yarn. The next row goes across {items} ({count})", ontoStart: "{word} {n} of the {part}, starting at stitch {i}", ontoBack: "the other side of the {ch}", inChain: "{items} in ch {n} from hook",
   eyes: "Safety eyes: {n} x {mm} mm{color}", googlyEyes: "Googly eyes: {n} x {mm} mm{color}", beads: "Beads or buttons: {n} x {mm} mm{color}",
-  cuts: "Felt or foam for the {name}: {n} x, {mm} mm thick{color}", fixEye: "Fix a {mm} mm eye to {place}.", fixBead: "Fix a {mm} mm bead or button to {place}.",
+  cuts: "Felt or foam for the {name}: {n} x, {mm} mm thick{color}", fixEye: "Fix one {mm} mm eye to {place}.", fixBead: "Fix one {mm} mm bead or button to {place}.",
   glue: "Glue the {name} to {place}.", embroider: "Embroider with {yarn}: {place}.",
   stKey: "st(s)", stName: "stitch(es)", roundKey: "Rnd", roundName: "round", spaceKey: "ch-sp", spaceName: "chain space",
   loopKeyBack: "blo", loopNameBack: "back loop only", loopKeyFront: "flo", loopNameFront: "front loop only",
@@ -70,7 +70,7 @@ export const CONVENTIONS: Record<string, Convention> = {
     names: { ch: "corrente", slst: "ponto baixíssimo", sc: "ponto baixo", hdc: "meio ponto alto", dc: "ponto alto", tr: "ponto alto duplo" },
     phrases: {
       materials: "Materiais", abbreviations: "Abreviaturas", finishing: "Acabamentos",
-      yarn: "Fio: {name}, {weight}, cor {color}", hook: "Agulha: {mm} mm", gauge: "Amostra: {n} {st} x {rows} carreiras = {cm} cm", make: "{part} (fazer {n})",
+      yarn: "Fio: {name}, {weight}, cor {color}", hook: "Agulha: {mm} mm", gauge: "Amostra: {n} {st} x {rows} carreiras = {cm} cm", make: "{part} (fazer {n})", copyOf: "{part} {i} de {n}",
       round: "Volta {n}", rounds: "Voltas {a}-{b}", row: "Carreira {n}", rows: "Carreiras {a}-{b}", roundWord: "volta", rowWord: "carreira",
       stitch: "{n} {st}", inc: "aum", incName: "aumento (2 {st} no mesmo ponto)", dec: "dim", decName: "diminuição (2 {st} fechados juntos)",
       tog: "{n} {st} juntos", togMany: "{n} vezes {tog}", togName: "{n} {st} fechados juntos",

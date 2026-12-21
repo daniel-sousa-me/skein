@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cameraFor, compile, exportWritten, simulate, accessories, renderSvg } from "@skein/core";
+import { cameraFor, compile, exportWritten, workSteps, simulate, accessories, renderSvg } from "@skein/core";
 import { codes, HEAD, into, names, problems, read, rows } from "./util.js";
 
 describe("examples", () => {
@@ -220,6 +220,26 @@ describe("rows on finished pieces", () => {
   it("continues in the same way on a round", () => {
     const p = compile(`${HEAD}part a (rounds spiral):\nR1: mr 6\nR2: inc x6\npart b (rows):\nR0: on a.R2[2..5]\nR1: tch 1, sc 4\n`).pattern!;
     expect(p.stitches.filter((s) => s.part === "b" && s.counted).map((s) => p.stitches[s.anchors[0].stitch].indexInRow)).toEqual([2, 3, 4, 5]);
+  });
+});
+
+describe("the order of work", () => {
+  const eyes = `${HEAD}part leg x2 (rounds spiral):\nR1: mr 6\nR2-R3: sc 6\npart body (rounds spiral):\nR0: on leg[1].R3, on leg[2].R3\nR1: sc 12\nR2: [sc, dec] x4\nR3: dec x4\nclose\npart hat (rounds spiral):\nR1: mr 6\nshape:\nstuff leg firm\nstuff body firm\nstuff hat light\neye 8mm on body.R1[2]\neye 8mm googly on body.R1[4]\nsew hat.R1 to body.R2\n`;
+  it("stuffs and fastens eyes before the last way in is closed", () => {
+    const r = compile(eyes);
+    expect(r.diagnostics).toEqual([]);
+    const text = exportWritten(r, { terms: "us" });
+    expect(text).toContain("(4)\n- Fix one 8 mm eye to round 1 of the body at stitch 2.\n- Leg: stuff firmly.\n- Body: stuff firmly.\n\nCut the yarn");
+    expect(text).toContain("## Finishing\n\n- Hat: stuff lightly.\n- Fix one 8 mm eye to round 1 of the body at stitch 4.\n- Sew hat");
+  });
+  it("can be followed one row at a time", () => {
+    const r = compile(eyes), steps = workSteps(r, { terms: "us" }), n = r.pattern!.stitches.length;
+    expect(steps.map((s) => s.id).slice(0, 9)).toEqual(["leg[1].R1", "leg[1].R2", "leg[1].R3", "leg[1].end", "leg[2].R1", "leg[2].R2", "leg[2].R3", "leg[2].end", "body.R0"]);
+    expect(steps[6]).toMatchObject({ heading: "Leg 2 of 2", text: "Rnd 3: sc 6 (6)" });
+    expect(new Set(steps.map((s) => s.id)).size).toBe(steps.length);
+    expect(steps.every((s, i) => i === 0 || s.madeTo >= steps[i - 1].madeTo)).toBe(true);
+    expect(steps.every((s) => s.stitches.every((id) => id < s.madeTo))).toBe(true);
+    expect(steps[steps.length - 1].madeTo).toBe(n);
   });
 });
 

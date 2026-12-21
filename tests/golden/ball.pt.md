@@ -23,9 +23,6 @@
 - Volta 9: [2 pb, dim] x6 (18)
 - Volta 10: [pb, dim] x6 (12)
 - Volta 11: dim x6 (6)
+- Ball: encher com firmeza.
 
 Cortar o fio, passá-lo pela última volta e puxar para fechar.
-
-## Acabamentos
-
-- Ball: encher com firmeza.

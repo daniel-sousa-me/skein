@@ -25,6 +25,7 @@
 - Volta 13: [2 pb, dim] x6 (18)
 - Volta 14: [pb, dim] x6 (12)
 - Volta 15: dim x6 (6)
+- Head: encher com firmeza.
 
 Cortar o fio, passá-lo pela última volta e puxar para fechar.
 
@@ -38,6 +39,5 @@ Rematar.
 
 ## Acabamentos
 
-- Head: encher com firmeza.
 - Coser ear 1, em plano, a: head, volta 4, ponto 4.
 - Coser ear 2, em plano, a: head, volta 4, ponto 14.
