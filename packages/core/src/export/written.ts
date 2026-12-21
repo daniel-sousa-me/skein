@@ -1,7 +1,7 @@
 import type { CompileResult } from "../compile/compile.js";
 import { CONVENTIONS, type Convention, type PhraseKey } from "../data/conventions.js";
 import { STITCH_DEFS, SUGAR, VIRTUAL_KINDS } from "../data/stitches.js";
-import type { Item, PartAst, PartRef, Ref, RowAst, StitchItem, Target } from "../parse/ast.js";
+import type { Item, OnItem, PartAst, PartRef, Ref, RowAst, StitchItem, Target } from "../parse/ast.js";
 import { resolveStitch } from "../parse/parser.js";
 import type { Pattern } from "../types.js";
 import { yarnNeeds } from "./yarn.js";
@@ -225,17 +225,17 @@ class Writer {
   private onto(row: RowAst, label: string, graph: Pattern["parts"][number]["rows"], rounds: boolean): string {
     const items = row.items.map((it) => {
       if (it.type !== "on") return this.item(it, true);
-      if (!rounds || it.ref.first === undefined || it.ref.first !== it.ref.last) return this.place(it.ref);
+      if (it.side || !rounds || it.ref.first === undefined || it.ref.first !== it.ref.last) return this.onPlace(it);
       return this.say("ontoStart", { part: refName(it.ref), word: this.say("roundWord"), n: it.ref.row!, i: it.ref.first });
     });
     const last = row.items[row.items.length - 1];
     if (rounds && last.type === "on" && row.items.some((i) => i.type === "stitch")) items.push(this.say("ontoBack", { ch: this.term("ch") }));
-    return this.say(rounds ? "onto" : "ontoRow", { label, items: items.join(", "), count: graph.find((r) => r.number === row.from)!.offers! });
+    return this.say(!rounds ? "ontoRow" : row.items.some((i) => i.type === "on" && i.side) ? "ontoOne" : "onto", { label, items: items.join(", "), count: graph.find((r) => r.number === row.from)!.offers! });
   }
 
   private item(it: Item, rounds: boolean): string {
     switch (it.type) {
-      case "on": return this.place(it.ref);
+      case "on": return this.onPlace(it);
       case "skip": return this.say("skip", { n: it.n });
       case "leave": this.note("stKey", "stName"); return this.say("leave");
       case "join": this.note("stKey", "stName"); return this.say("join", { st: this.term("slst") });
@@ -332,6 +332,18 @@ class Writer {
         out.push({ text: `- ${this.say(cue.flat ? "sewFlat" : "sew", { part: refName(cue.from), place: this.place(cue.to) })}`, source: cue.span.line });
     }
     return out;
+  }
+
+  /** Where a row on a finished piece goes: a row of it, the ends of its rows, or the far side of its chain. */
+  private onPlace(it: OnItem): string {
+    const part = refName(it.ref);
+    if (it.side) {
+      const place = this.say(it.side === "side" ? "placeSide" : "placeOtherSide", { part });
+      return it.ref.row === undefined ? place : this.say("placeEnds", { place, a: it.ref.row, b: it.toRow! });
+    }
+    const piece = this.pattern.parts.find((p) => p.id === it.ref.part || p.id === `${it.ref.part}[${it.ref.copy}]`)!;
+    const chain = piece.mode === "rows" && it.ref.first === undefined && piece.rows[0].number === it.ref.row && piece.rows.length > 1 && piece.rows[0].stitches.every((id) => this.pattern.stitches[id].kind === "ch");
+    return chain ? this.say("placeUnder", { part, ch: this.term("ch") }) : this.place(it.ref);
   }
 
   private place(r: Ref): string {

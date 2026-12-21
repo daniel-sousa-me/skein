@@ -11,7 +11,7 @@ export const UNSUPPORTED: Record<string, string> = {
   tdc: "Tunisian crochet", tunisian: "Tunisian crochet",
   stitch: "custom stitch definitions", def: "custom definitions", use: "reusable sub-patterns", let: "variables",
   size: "sizes", strand: "extra strands", rejoin: "rejoined yarn", attach: "attached yarn", until: "conditional repeats",
-  grid: "colour charts", below: "working into rows below", side: "working into row ends", tlo: "third loop work",
+  grid: "colour charts", below: "working into rows below", tlo: "third loop work",
 };
 
 /** Shaping cues that are planned but not implemented. */

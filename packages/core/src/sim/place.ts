@@ -1,7 +1,7 @@
 import { noise } from "../math/random.js";
 import { cos, PI, sin, TAU } from "../math/trig.js";
 import type { Part, Pattern, SewCue } from "../types.js";
-import { findJoints, foldsBack } from "./joints.js";
+import { atRowEnd, findJoints, foldsBack, inward, isBorder, type Floor } from "./joints.js";
 import type { Model } from "./model.js";
 import { TUNING } from "./tuning.js";
 
@@ -31,7 +31,8 @@ export function place(pattern: Pattern, model: Model): Placement {
   /** Parts worked in one piece, such as two legs and the body that stands on them. They move together. */
   const clusters = new Map(parts.map((p) => [p.id, { parts: [p], ids: members.get(p.id)! }]));
   const { floors, strandOf } = findJoints(pattern);
-  for (const p of parts) p.mode !== "rows" ? placeRounds(p) : floors.has(p.strands[0]) ? placeOnto(p, floors.get(p.strands[0])!) : placeRows(p);
+  const borders: Part[] = [];
+  for (const p of parts) isBorder(pattern, p.id, floors.get(p.strands[0])) ? placeAround(p, floors.get(p.strands[0])!) : p.mode !== "rows" ? placeRounds(p) : floors.has(p.strands[0]) ? placeOnto(p, floors.get(p.strands[0])!) : placeRows(p);
   for (const { parts: [p], ids } of new Set(clusters.values())) {
     const o = at(startNode(pattern, p));
     translate(ids, [-o[0], -o[1], -o[2]]);
@@ -62,6 +63,8 @@ export function place(pattern: Pattern, model: Model): Placement {
     const lying = cluster.parts.filter((p) => laid.has(p.id));
     if (lying.length) flat.push({ stitches: lying.flatMap((p) => members.get(p.id)!), normal: partNormal(lying[0].id), laid: true });
   }
+  // A border starts in the plane of the piece it goes around.
+  for (const p of borders) if (!laid.has(p.id)) flat.push({ stitches: clusters.get(p.id)!.ids, normal: partNormal(partOf(floors.get(p.strands[0])!.map((f) => f.stitch))), laid: false });
   const sewing = sews.flatMap(sewPairs);
   const start = parts.length ? startNode(pattern, parts[0]) : -1;
   for (let i = 0; i < stitches.length; i++)
@@ -255,6 +258,7 @@ export function place(pattern: Pattern, model: Model): Placement {
     const nearby = (i: number, way: 1 | -1) => (ids[i + way] !== undefined && stitches[ids[i + way]].part === stitches[ids[i]].part ? at(ids[i + way]) : at(ids[i]));
     /** The way of work at a stitch of the floor. */
     const heading = (i: number): Vec => {
+      if (atRowEnd(floor[i].site) && ids.length === 1) return [0, 1, 0];
       const d = sub(nearby(i, 1), nearby(i, -1));
       return length(d) > 1e-6 ? unit(d, [1, 0, 0]) : scale(rowDirection(ids[i], [0, 0, 1]), parts.find((p) => p.id === stitches[ids[i]].part)!.mode === "rows" ? -1 : 1);
     };
@@ -284,7 +288,7 @@ export function place(pattern: Pattern, model: Model): Placement {
     });
     // One direction for the whole piece keeps it from fanning out over a curved edge.
     let grow: Vec = [0, 0, 0];
-    for (const id of ids) { const base = stitches[id].anchors[0]?.stitch; if (base !== undefined) grow = add(grow, unit(sub(at(id), at(base)), [0, 0, 0])); }
+    for (const id of ids) { const base = stitches[id].anchors[0]?.stitch; if (floor[ids.indexOf(id)].site !== "top") grow = add(grow, outOf(floor[ids.indexOf(id)])); else if (base !== undefined) grow = add(grow, unit(sub(at(id), at(base)), [0, 0, 0])); }
     grow = unit(grow, [0, -1, 0]);
     let along = unit(sub(at(ids[ids.length - 1]), at(ids[0])), heading(0)), before = add(at(ids[0]), scale(along, -model.width[ids[0]]));
     const straight = length(sub(at(ids[ids.length - 1]), at(ids[0]))) > 0.9 * ids.slice(1).reduce((sum, id) => sum + model.width[id], 0);
@@ -308,6 +312,49 @@ export function place(pattern: Pattern, model: Model): Placement {
       });
       if (straight) { evenOut(row.stitches, along); before = at(row.stitches[row.stitches.length - 1]); }
       along = scale(along, -1);
+    }
+  }
+
+  /** Away from a finished piece, at one place of its edge. */
+  function outOf(place: Floor[number]): Vec {
+    const inner = atRowEnd(place.site) ? inward(pattern, place) : place.site === "underside" ? stitches.find((s) => s.part === stitches[place.stitch].part && s.anchors.some((a) => a.stitch === place.stitch))?.id : stitches[place.stitch].anchors[0]?.stitch;
+    if (inner !== undefined) return unit(sub(at(place.stitch), at(inner)), [0, -1, 0]);
+    // A row of one stitch looks away from the middle of its piece.
+    const d = sub(at(place.stitch), centroid(members.get(stitches[place.stitch].part)!));
+    return unit([d[0], 0, d[2]], [1, 0, 0]);
+  }
+
+  /** Rounds that go around a flat piece. Each lies outside the one before, in the same plane. */
+  function placeAround(part: Part, floor: Floor): void {
+    const own = clusters.get(stitches[floor[0].stitch].part)!, group = clusters.get(part.id)!;
+    group.parts.push(...own.parts); group.ids = group.ids.concat(own.ids);
+    for (const p of own.parts) clusters.set(p.id, group);
+    group.parts.sort((p, q) => parts.indexOf(p) - parts.indexOf(q));
+    borders.push(part);
+    const out = new Map(floor.map((f) => [`${f.stitch} ${f.site}`, outOf(f)]));
+    /** The way out at each stitch of the round before. */
+    const ways = new Map<number, Vec>();
+    for (const row of part.rows) {
+      if (row.offers !== undefined) continue;
+      const line = row.stitches.filter((id) => stitches[id].counted), n = line.length;
+      const way: (Vec | undefined)[] = line.map((id) => {
+        let sum: Vec = [0, 0, 0];
+        for (const a of stitches[id].anchors) sum = add(sum, out.get(`${a.stitch} ${a.site}`) ?? ways.get(a.stitch) ?? out.get(`${a.stitch} top`) ?? [0, 0, 0]);
+        return length(sum) > 1e-6 ? unit(sum, sum) : undefined;
+      });
+      const near = (i: number, step: 1 | -1) => { for (let d = 1; d < n; d++) { const k = (i + step * d + n * d) % n; if (way[k]) return k; } return i; };
+      const made = way.slice();
+      line.forEach((id, i) => {
+        const a = near(i, -1), b = near(i, 1), foot = stitches[id].anchors;
+        // Chains at a corner point halfway between its two sides.
+        made[i] = way[i] ?? unit(add(way[a] ?? [0, 0, 0], way[b] ?? [0, 0, 0]), [0, -1, 0]);
+        const base = foot.length ? centroid(foot.map((f) => f.stitch)) : centroid([...stitches[line[a]].anchors, ...stitches[line[b]].anchors].map((f) => f.stitch));
+        const along = unit(sub(at(stitches[line[b]].anchors[0]?.stitch ?? line[b]), at(stitches[line[a]].anchors[0]?.stitch ?? line[a])), [0, 0, 0]);
+        set(id, add(base, add(scale(made[i]!, foot.length ? model.height[id] : 1.4 * model.height[line[a]]), scale(along, foot.length ? model.shift[id] : 0))));
+      });
+      line.forEach((id, i) => ways.set(id, made[i]!));
+      const first = at(line[0]);
+      for (const id of row.stitches) if (!stitches[id].counted) set(id, sub(first, scale(made[0]!, model.height[line[0]] / 2)));
     }
   }
 

@@ -223,6 +223,46 @@ describe("rows on finished pieces", () => {
   });
 });
 
+describe("the sides of a piece", () => {
+  const body = `${HEAD}part p (rows):\nR0: ch 9\nR1: skip 1, sc 8\nR2-R6: tch 1, sc 8\n`;
+  const with_ = (rest: string) => compile(body + rest);
+  const places = (r: ReturnType<typeof compile>, part: string) => { const p = r.pattern!; return p.stitches.filter((s) => s.part === part && s.row === 1 && s.counted).map((s) => { const b = p.stitches[s.anchors[0].stitch]; return `${b.row}.${b.indexInRow} ${s.anchors[0].site}`; }); };
+  const border = "part b (rounds joined):\nR0: on p.R6, on side of p, on p.R0, on side of p (28)\nR1: tch 1, [(sc 3) in next, sc 7, (sc 3) in next, sc 5] x2, join\n";
+  it("go on from where the last row ended, one place for each row", () => {
+    const r = with_("part b (rows):\nR0: on side of p\nR1: tch 1, sc 6\npart c (rows):\nR0: on other side of p.R2..R4\nR1: tch 1, sc 3\n");
+    expect(r.diagnostics).toEqual([]);
+    expect(places(r, "b")).toEqual(["6.8 row-end", "5.1 row-start", "4.8 row-end", "3.1 row-start", "2.8 row-end", "1.1 row-start"]);
+    expect(places(r, "c")).toEqual(["2.1 row-start", "3.8 row-end", "4.1 row-start"]);
+    expect(exportWritten(r, { terms: "us" })).toContain("across the row ends along the other side of the p, rows 2 to 4 (3)");
+  });
+  it("let a round go all the way around, always on to the nearest corner", () => {
+    const r = with_(border);
+    expect(r.diagnostics).toEqual([]);
+    const at = places(r, "b").filter((q, i, all) => q !== all[i - 1]);
+    expect(at).toHaveLength(28);
+    expect([at[0], at[7], at[8], at[13], at[14], at[21], at[22], at[27]]).toEqual(["6.8 top", "6.1 top", "6.1 row-start", "1.8 row-end", "0.1 underside", "0.8 underside", "1.1 row-start", "6.8 row-end"]);
+  });
+  it("carry a border that lies flat outside the piece", () => {
+    const r = with_(border), p = r.pattern!, { positions: x, diagnostics } = simulate(p);
+    expect(diagnostics).toEqual([]);
+    const box = (part: string, k: number) => { const v = p.stitches.filter((s) => s.part === part && s.counted).map((s) => x[3 * s.id + k]); return [Math.min(...v), Math.max(...v)]; };
+    for (const k of [0, 1]) { expect(box("b", k)[0]).toBeLessThan(box("p", k)[0] - 2); expect(box("b", k)[1]).toBeGreaterThan(box("p", k)[1] + 2); }
+    for (const part of ["b", "p"]) expect(box(part, 2)[1] - box(part, 2)[0]).toBeLessThan(6);
+  });
+  it("say once what is wrong", () => {
+    for (const [rest, code, text] of [
+      ["part b (rounds joined):\nR0: on p.R6\nR1: tch 1, sc 8, join\n", "E_UNSUPPORTED", "on p.R6, on side of p"],
+      ["part b (rows):\nR0: on side of p.R0..R5\nR1: tch 1, sc 5\n", "E_NO_TARGET", "Begin at R1"],
+      ["part b (rows):\nR0: on side of p\nR1: tch 2, fpdc 6\n", "E_NO_TARGET", "plain stitch"],
+      ["part b (rows):\nR0: on side of p, on side of p, on side of p\nR1: tch 1, sc 18\n", "E_NO_TARGET", "other side"],
+    ]) {
+      const errors = with_(rest).diagnostics.filter((d) => d.severity === "error");
+      expect(errors.map((d) => d.code)).toEqual([code]);
+      expect(errors[0].hint).toContain(text);
+    }
+  });
+});
+
 describe("the order of work", () => {
   const eyes = `${HEAD}part leg x2 (rounds spiral):\nR1: mr 6\nR2-R3: sc 6\npart body (rounds spiral):\nR0: on leg[1].R3, on leg[2].R3\nR1: sc 12\nR2: [sc, dec] x4\nR3: dec x4\nclose\npart hat (rounds spiral):\nR1: mr 6\nshape:\nstuff leg firm\nstuff body firm\nstuff hat light\neye 8mm on body.R1[2]\neye 8mm googly on body.R1[4]\nsew hat.R1 to body.R2\n`;
   it("stuffs and fastens eyes before the last way in is closed", () => {

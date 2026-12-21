@@ -58,7 +58,8 @@ export interface TchItem { type: "tch"; n: number; as?: string; asSpan?: Span; s
 export interface JoinItem { type: "join"; span: Span }
 export interface ColorItem { type: "color"; yarn: string; span: Span }
 /** Takes the last round of a finished part, for the next round to work into. */
-export interface OnItem { type: "on"; ref: Ref; span: Span }
+/** `side` works into the ends of rows. Its reference may leave out the row, which means all of them. */
+export interface OnItem { type: "on"; ref: Ref; side?: "side" | "other side"; /** The last row, for the ends of some rows only. */ toRow?: number; span: Span }
 export type Item = OnItem | StitchItem | GroupItem | RepeatItem | SkipItem | LeaveItem | TchItem | JoinItem | ColorItem;
 
 export interface PartRef { part: string; copy?: number; span: Span }

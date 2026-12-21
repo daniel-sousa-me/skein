@@ -1,10 +1,11 @@
 import { KNOWN_SITES, STITCH_DEFS } from "../data/stitches.js";
-import type { CueAst, PatternAst, Ref } from "../parse/ast.js";
+import type { CueAst, OnItem, PatternAst, Ref } from "../parse/ast.js";
 import { parse } from "../parse/parser.js";
 import type { Cue, Cut, Diagnostic, Part, Pattern, Span, Stitch, Strand, WorkContext } from "../types.js";
 import { closest, diagnostic, DiagnosticError, fail, plural } from "../validate/diagnostics.js";
+import { alongRow, alongSide, workedRows, type EdgePlace, type Reached } from "./edges.js";
 import { baseName, resolveParts, resolveRef } from "./refs.js";
-import { PartWalker, refText, type Builder } from "./walk.js";
+import { onText, PartWalker, refText, type Builder } from "./walk.js";
 
 export interface CompileResult {
   ok: boolean;
@@ -45,7 +46,7 @@ function build(ast: PatternAst, diagnostics: Diagnostic[]): Pattern {
 
   const seen = new Set<string>();
   /** Stitches that a part already stands on, and the parts joined that way. */
-  const taken = new Set<number>(), joined = new Set<string>();
+  const taken = new Set<string>(), joined = new Set<string>();
   let tooLarge = false;
   for (const p of ast.parts) {
     if (seen.has(p.id)) {
@@ -65,19 +66,33 @@ function build(ast: PatternAst, diagnostics: Diagnostic[]): Pattern {
           }
           return resolveRef({ ...ref, copy: undefined }, [{ ...within, id: ref.part }], stitches, (_, row) => isUnknown(within.id, row));
         },
-        pick(ref: Ref, within: Part) {
+        pick({ ref, side, toRow, ...item }: OnItem, within: Part, before: Reached | undefined) {
           const others = parts.filter((q) => q !== within);
           if (!others.some((q) => baseName(q.id) === ref.part) && ast.parts.some((q) => q.id === ref.part))
             fail("E_UNKNOWN_REF", ref.span, `Part "${ref.part}" is not finished yet at this point.`, { hint: `Move it above part "${p.id}".` });
+          if (side) {
+            const found = resolveParts(ref, others), piece = found[0];
+            if (found.length > 1) fail("E_UNKNOWN_REF", ref.span, `Part "${ref.part}" is made ${found.length} times, so the reference must say which one.`, { hint: `Write \`on ${side} of ${ref.part}[1]\`.` });
+            if (piece.mode !== "rows") fail("E_MODE", ref.span, `Part "${piece.id}" is worked in rounds, so it has no sides.`, { hint: "Name a round, for example `on body.R4`." });
+            for (const n of ref.row === undefined ? [] : [ref.row, toRow!]) resolveRef({ ...ref, row: n }, others, stitches);
+            const all = workedRows(piece, stitches), rows = all.filter((r) => ref.row === undefined || (r.number >= ref.row && r.number <= toRow!));
+            if (!rows.length || (ref.row !== undefined && ref.row < all[0].number)) fail("E_NO_TARGET", ref.span, all.length ? `Row ${ref.row} of "${piece.id}" is not a row of stitches, so it has no ends.` : `Part "${piece.id}" has no rows of stitches, so it has no sides.`, { hint: all.length ? `Begin at R${all[0].number}.` : "Work a row on it first." });
+            joined.add(piece.id); joined.add(within.id);
+            const { places, reached } = alongSide(piece, rows, stitches, side === "other side", before);
+            if (rows.some((r) => isUnknown(piece.id, r.number))) return { reached, flat: true };
+            const busy = places.filter((q) => taken.has(key(q)));
+            if (busy.length) fail("E_NO_TARGET", ref.span, `${plural(busy.length, "row end")} of \`${onText({ ref, side, toRow, ...item })}\` ${busy.length === 1 ? "has" : "have"} already been worked into.`, { hint: "Name the other side, or other rows." });
+            for (const q of places) taken.add(key(q));
+            return { places, reached, flat: true };
+          }
           const whole = resolveRef({ ...ref, first: undefined, last: undefined }, others, stitches);
           const piece = resolveParts(ref, others)[0], row = piece.rows.find((r) => r.number === ref.row), last = piece.rows[piece.rows.length - 1];
           const named = (n: number) => refText({ ...ref, label: undefined, row: n, first: undefined, last: undefined });
           if (ref.label !== undefined || !row) return fail("E_UNKNOWN_REF", ref.span, "`on` takes a row and not a label.", { hint: `Write \`on ${named(last.number)}\`.` });
-          if (piece.mode === "rows" && within.mode !== "rows") fail("E_UNSUPPORTED", ref.span, `Part "${piece.id}" is worked in rows, and a part in rounds cannot stand on it yet.`, { hint: "Make this part `(rows)`, or join the two with a `sew` cue." });
           if (piece.ending === "close" && row === last) fail("E_NO_TARGET", ref.span, `Part "${piece.id}" is closed, so its last round has no free stitches.`, { hint: `End part "${ref.part}" with \`fasten off\`.` });
           joined.add(piece.id); joined.add(within.id);
-          const flat = piece.mode === "rows", direction = flat ? (-row.direction as 1 | -1) : 1;
-          if (isUnknown(piece.id, row.number)) return { direction };
+          const flat = piece.mode === "rows";
+          if (isUnknown(piece.id, row.number)) return { flat, ...(flat && { reached: alongRow(piece, row, [], false, before).reached }) };
           let ids = whole;
           if (ref.first !== undefined) {
             const some = resolveRef(ref, others, stitches);
@@ -85,16 +100,24 @@ function build(ast: PatternAst, diagnostics: Diagnostic[]): Pattern {
             ids = ref.first === ref.last && within.mode !== "rows" ? [...whole.slice(ref.first - 1), ...whole.slice(0, ref.first - 1)] : some;
           }
           const used = new Set(taken);
-          for (const s of stitches) if (s.counted) for (const a of s.anchors) used.add(a.stitch);
-          const busy = ids.filter((id) => used.has(id));
+          for (const s of stitches) if (s.counted) for (const a of s.anchors) used.add(key({ id: a.stitch, site: a.site === "underside" || a.site === "row-start" || a.site === "row-end" ? a.site : "top" }));
+          // Once a foundation chain has a row on it, its other side is free.
+          const under = flat && row === piece.rows[0] && whole.every((id) => !stitches[id].anchors.length) && whole.some((id) => used.has(key({ id, site: "top" })));
+          const site = under ? "underside" : "top";
+          if (under) {
+            // The chains that turned up into the first row are part of its side.
+            const held = (id: number) => used.has(key({ id, site: "top" })), from = whole.findIndex(held), to = whole.length - whole.slice().reverse().findIndex(held);
+            const kept = new Set(whole.slice(from, to));
+            ids = ids.filter((id) => kept.has(id));
+          }
+          const busy = ids.filter((id) => used.has(key({ id, site })));
           if (busy.length) {
-            const free = whole.filter((id) => !used.has(id)).map((id) => stitches[id].indexInRow);
+            const free = whole.filter((id) => !used.has(key({ id, site }))).map((id) => stitches[id].indexInRow);
             fail("E_NO_TARGET", ref.span, `${plural(busy.length, "stitch")} of \`${refText(ref)}\` ${busy.length === 1 ? "has" : "have"} already been worked into.`, {
               hint: free.length ? `Stitches ${rangesText(free)} of that row are free.` : row === last ? "Name another copy or other stitches." : `Nothing in that row is free. The last one is \`${named(last.number)}\`.` });
           }
-          for (const id of ids) taken.add(id);
-          // Rows are turned, so the work goes back over the row from its last stitch.
-          return { ids: flat ? ids.slice().reverse() : ids, direction };
+          for (const id of ids) taken.add(key({ id, site }));
+          return flat ? { ...alongRow(piece, row, ids, under, before), flat } : { places: ids.map((id): EdgePlace => ({ id, site: "top" })), flat };
         },
         bridge(chains: number[], within: Part) { within.strands.push(strands.length); strands.push({ part: within.id, stitches: chains }); },
       };
@@ -181,6 +204,9 @@ function resolveCue(c: Exclude<CueAst, { type: "cut" }>, parts: Part[], stitches
     case "pin": return { type: "pin", line, ref: refText(c.ref), stitch: one(c.ref), atMm: c.atMm, strength: c.strength };
   }
 }
+
+/** Names one place of a stitch that can be worked into. */
+function key(p: EdgePlace): string { return `${p.id} ${p.site}`; }
 
 /** Numbers as text, such as `1..14, 20`. */
 function rangesText(numbers: number[]): string {

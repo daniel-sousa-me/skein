@@ -27,7 +27,7 @@ export const LOOPS: Record<string, string> = { blo: "back-loop", flo: "front-loo
 export const POSTS: Record<string, string> = { fp: "front-post", bp: "back-post" };
 
 /** Anchor sites the simulator knows. Anything else is treated as "top", with a warning. */
-export const KNOWN_SITES = ["top", "front-loop", "back-loop", "space", "ring", "underside", "front-post", "back-post"];
+export const KNOWN_SITES = ["top", "front-loop", "back-loop", "space", "ring", "underside", "front-post", "back-post", "row-start", "row-end"];
 
 /** Kinds that stand for a point in the fabric and not for a stitch. */
 export const VIRTUAL_KINDS = ["ring", "cinch"];

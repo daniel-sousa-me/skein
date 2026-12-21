@@ -1,5 +1,6 @@
 import { LOOPS, STITCH_DEFS } from "../data/stitches.js";
-import type { Item, PartAst, RepeatItem, Ref, RowAst, StitchItem, Target } from "../parse/ast.js";
+import type { Item, OnItem, PartAst, RepeatItem, Ref, RowAst, StitchItem, Target } from "../parse/ast.js";
+import type { EdgePlace, Reached } from "./edges.js";
 import { resolveStitch } from "../parse/parser.js";
 import type { Anchor, Diagnostic, Part, Span, Stitch } from "../types.js";
 import { diagnostic, DiagnosticError, fail, plural } from "../validate/diagnostics.js";
@@ -11,8 +12,11 @@ export interface Builder {
   stitches: Stitch[];
   contextOf(yarn: string | undefined, span: Span): number;
   resolve(ref: Ref, within: Part): number[];
-  /** Free stitches of a finished piece in the order they are worked, and the side of the row on them. No stitches if an error hides them. */
-  pick(ref: Ref, within: Part): { ids?: number[]; direction: 1 | -1 };
+  /**
+   * Free places of a finished piece in the order they are worked. There are none if an error hides them.
+   * On a piece worked in rows, `reached` says where that leaves the work, for the next item to go on from.
+   */
+  pick(item: OnItem, within: Part, before: Reached | undefined): { places?: EdgePlace[]; reached?: Reached; flat: boolean };
   /** Gives chains that bridge two pieces a strand of their own. */
   bridge(chains: number[], within: Part): void;
 }
@@ -142,7 +146,7 @@ export class PartWalker {
 
   /** Replaces a failed row with stand-ins, so that the next row is judged as if this one were right. */
   private recover(row: RowAst, start: number): void {
-    const expected = row.count ?? (this.unknown || row.broken ? undefined : measure(row.items)?.makes);
+    const expected = row.count ?? (this.unknown || row.broken || row.items.some((i) => i.type === "on") ? undefined : measure(row.items)?.makes);
     for (const [label, id] of Object.entries(this.part.labels)) if (id >= start) delete this.part.labels[label];
     this.b.stitches.length = start;
     this.current = []; this.counted = 0; this.offer = undefined;
@@ -161,13 +165,17 @@ export class PartWalker {
    */
   private joinPieces(row: RowAst): void {
     const offer: Slot[] = [], runs: number[][] = [];
-    let pieces = 0, open: number[] | undefined, hidden = false;
+    let pieces = 0, open: number[] | undefined, hidden = false, reached: Reached | undefined, rows: { item: OnItem; last: number } | undefined;
+    const sides = new Set<string>();
     for (const it of row.items) {
       if (it.type === "on") {
-        const { ids, direction } = this.b.pick(it.ref, this.part);
-        this.lead ??= direction;
-        if (!ids) hidden = true;
-        else offer.push(...ids.map((id) => ({ id, kind: this.b.stitches[id].kind })));
+        const found = this.b.pick(it, this.part, reached);
+        reached = found.reached;
+        this.lead ??= reached?.face ?? 1;
+        if (found.flat) rows ??= { item: it, last: reached!.piece.rows[reached!.piece.rows.length - 1].number };
+        if (it.side && reached) sides.add(`${reached.piece.id} ${reached.side}`);
+        if (!found.places) hidden = true;
+        else offer.push(...found.places.map(({ id, site }) => (site === "top" ? { id, kind: this.b.stitches[id].kind } : { id, site, kind: site === "underside" ? "ch" : "side" })));
         pieces++; open = undefined;
         continue;
       }
@@ -178,6 +186,11 @@ export class PartWalker {
       if (!open) runs.push((open = []));
       open.push(...made);
       offer.push(...made.map((id) => ({ id, kind: "ch" })));
+    }
+    if (this.rounds && rows && !(sides.size === 2 && !runs.length && new Set(row.items.flatMap((i) => (i.type === "on" ? [`${i.ref.part} ${i.ref.copy}`] : []))).size === 1))
+{
+      const { ref } = rows.item, name = `${ref.part}${ref.copy === undefined ? "" : `[${ref.copy}]`}`;
+      fail("E_UNSUPPORTED", rows.item.span, `Part "${name}" is worked in rows, and a round can only go all the way around it.`, { hint: `Write \`on ${name}.R${rows.last}, on side of ${name}, on ${name}.R0, on side of ${name}\`, or make this part \`(rows)\`.` });
     }
     if (this.rounds && runs.length && !open) {
       if (pieces !== 2) fail("E_MODE", row.span, "With more than two pieces, the round must say how it gets back to the first one.", { hint: "End with chains, for example `on a.R4, ch 2, on b.R4, ch 2, on c.R4, ch 2`, or join the pieces without chains." });
@@ -308,15 +321,15 @@ export class PartWalker {
     }
     const site = it.loop ? LOOPS[it.loop] : s.site;
     for (let i = 0; i < n; i++) {
-      const bases = this.take(s.over, it.span, row).map((b) => ({ stitch: b.id, site: site ?? b.site ?? "top" }));
-      if (s.site) for (const b of bases) this.hasPost(b.stitch, it);
+      const bases = this.take(s.over, it.span, row).map((b) => ({ stitch: b.id, site: b.site ?? site ?? "top" }));
+      if (s.site) for (const b of bases) this.hasPost(b, it);
       for (let k = 0; k < s.make; k++) this.emit(s.kind, bases.map((a) => ({ ...a })), it.span, { label: it.label, labelSpan: it.labelSpan });
     }
   }
 
   /** A chain has no post to work around. */
-  private hasPost(id: number, it: { span: Span; name: string }): void {
-    if (!this.unknown && this.b.stitches[id].kind === "ch") fail("E_NO_TARGET", it.span, `\`${it.name}\` goes around the post of a stitch, but the next one is a chain.`, { hint: "Skip the chain, or work a plain stitch into it." });
+  private hasPost(base: Anchor, it: { span: Span; name: string }): void {
+    if (!this.unknown && (this.b.stitches[base.stitch].kind === "ch" || base.site.startsWith("row-"))) fail("E_NO_TARGET", it.span, `\`${it.name}\` goes around the post of a stitch, but the next one is ${base.site.startsWith("row-") ? "the end of a row" : "a chain"}.`, { hint: "Skip it, or work a plain stitch into it." });
   }
 
   private group(items: Item[], target: Target, span: Span, row: RowAst): void {
@@ -346,7 +359,7 @@ export class PartWalker {
       if (STITCH_DEFS[f.kind].bases === 0) { this.emit(f.kind, [], f.span, f); continue; }
       // Stitches in a chain space spread evenly over its chains, in work order.
       const base = bases[Math.floor((k++ * bases.length) / worked)];
-      if (f.site) this.hasPost(base.stitch, f);
+      if (f.site) this.hasPost(base, f);
       this.emit(f.kind, [{ stitch: base.stitch, site: base.site !== "top" ? base.site : f.loop ? LOOPS[f.loop] : f.site ?? "top" }], f.span, f);
     }
   }
@@ -555,7 +568,7 @@ function itemsText(it: RepeatItem): string {
 export function sourceText(it: Item): string {
   switch (it.type) {
     case "skip": return `skip ${it.n}`;
-    case "on": return `on ${refText(it.ref)}`;
+    case "on": return onText(it);
     case "tch": return `tch ${it.n}${it.as ? ` as ${it.as}` : ""}`;
     case "color": return `color ${it.yarn}`;
     case "repeat": return `${itemsText(it)} ${it.times === "around" ? "around" : `x${it.times}`}`;
@@ -567,6 +580,12 @@ export function sourceText(it: Item): string {
 
 function targetText(t: Target): string {
   return t.type === "ref" ? refText(t.ref) : t.type === "chain" ? `ch ${t.n}` : t.type;
+}
+
+export function onText(it: OnItem): string {
+  if (!it.side) return `on ${refText(it.ref)}`;
+  const { part, copy, row } = it.ref;
+  return `on ${it.side} of ${part}${copy === undefined ? "" : `[${copy}]`}${row === undefined ? "" : `.R${row}${it.toRow === row ? "" : `..R${it.toRow}`}`}`;
 }
 
 export function refText(r: Ref): string {

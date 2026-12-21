@@ -19,7 +19,7 @@ export type PhraseKey =
   | "skip" | "leave" | "join" | "color" | "startColor" | "turn" | "countsAs" | "close" | "fastenOff"
   | "stuffLight" | "stuffMedium" | "stuffFirm" | "sew" | "sewFlat"
   | "placeRow" | "placeStitch" | "placeRange" | "placeLabel"
-  | "onto" | "ontoRow" | "ontoStart" | "ontoBack" | "inChain"
+  | "placeSide" | "placeOtherSide" | "placeEnds" | "placeUnder" | "onto" | "ontoOne" | "ontoRow" | "ontoStart" | "ontoBack" | "inChain"
   | "eyes" | "googlyEyes" | "beads" | "cuts" | "fixEye" | "fixBead" | "glue" | "embroider"
   | "stKey" | "stName" | "roundKey" | "roundName" | "spaceKey" | "spaceName" | "loopKeyBack" | "loopNameBack" | "loopKeyFront" | "loopNameFront";
 
@@ -38,7 +38,8 @@ const english = {
   sew: "Sew {part} to {place}.", sewFlat: "Sew {part}, flattened, to {place}.",
   placeRow: "{word} {n} of the {part}", placeStitch: "{word} {n} of the {part} at stitch {i}",
   placeRange: "{word} {n} of the {part} from stitch {i} to {j}", placeLabel: "the {part} at marked stitch \"{label}\"",
-  onto: "{label}: join the pieces. The next round goes around {items} ({count})", ontoRow: "{label}: join the yarn. The next row goes across {items} ({count})", ontoStart: "{word} {n} of the {part}, starting at stitch {i}", ontoBack: "the other side of the {ch}", inChain: "{items} in ch {n} from hook",
+  placeSide: "the row ends along the side of the {part}", placeOtherSide: "the row ends along the other side of the {part}", placeEnds: "{place}, rows {a} to {b}", placeUnder: "the other side of the {ch} at the start of the {part}",
+  onto: "{label}: join the pieces. The next round goes around {items} ({count})", ontoOne: "{label}: join the yarn. The next round goes around {items} ({count})", ontoRow: "{label}: join the yarn. The next row goes across {items} ({count})", ontoStart: "{word} {n} of the {part}, starting at stitch {i}", ontoBack: "the other side of the {ch}", inChain: "{items} in ch {n} from hook",
   eyes: "Safety eyes: {n} x {mm} mm{color}", googlyEyes: "Googly eyes: {n} x {mm} mm{color}", beads: "Beads or buttons: {n} x {mm} mm{color}",
   cuts: "Felt or foam for the {name}: {n} x, {mm} mm thick{color}", fixEye: "Fix one {mm} mm eye to {place}.", fixBead: "Fix one {mm} mm bead or button to {place}.",
   glue: "Glue the {name} to {place}.", embroider: "Embroider with {yarn}: {place}.",
@@ -85,7 +86,8 @@ export const CONVENTIONS: Record<string, Convention> = {
       stuffLight: "{part}: encher com pouco enchimento.", stuffMedium: "{part}: encher.", stuffFirm: "{part}: encher com firmeza.",
       sew: "Coser {part} a: {place}.", sewFlat: "Coser {part}, em plano, a: {place}.",
       placeRow: "{part}, {word} {n}", placeStitch: "{part}, {word} {n}, ponto {i}", placeRange: "{part}, {word} {n}, do ponto {i} ao {j}", placeLabel: "{part}, ponto marcado \"{label}\"",
-      onto: "{label}: unir as peças. A volta seguinte trabalha-se sobre: {items} ({count})", ontoRow: "{label}: unir o fio. A carreira seguinte trabalha-se sobre: {items} ({count})", ontoStart: "{part}, {word} {n}, a começar no ponto {i}", ontoBack: "o outro lado das {ch}", inChain: "{items} na {n}.ª corr a contar da agulha",
+      placeSide: "{part}, pontas das carreiras ao longo do lado", placeOtherSide: "{part}, pontas das carreiras ao longo do outro lado", placeEnds: "{place}, carreiras {a} a {b}", placeUnder: "{part}, o outro lado das {ch} iniciais",
+      onto: "{label}: unir as peças. A volta seguinte trabalha-se sobre: {items} ({count})", ontoOne: "{label}: unir o fio. A volta seguinte trabalha-se sobre: {items} ({count})", ontoRow: "{label}: unir o fio. A carreira seguinte trabalha-se sobre: {items} ({count})", ontoStart: "{part}, {word} {n}, a começar no ponto {i}", ontoBack: "o outro lado das {ch}", inChain: "{items} na {n}.ª corr a contar da agulha",
       eyes: "Olhos de segurança: {n} x {mm} mm{color}", googlyEyes: "Olhos móveis: {n} x {mm} mm{color}", beads: "Contas ou botões: {n} x {mm} mm{color}",
       cuts: "Feltro ou espuma para {name}: {n} x, {mm} mm de espessura{color}", fixEye: "Fixar um olho de {mm} mm em: {place}.", fixBead: "Fixar uma conta ou botão de {mm} mm em: {place}.",
       glue: "Colar {name} em: {place}.", embroider: "Bordar com {yarn}: {place}.",

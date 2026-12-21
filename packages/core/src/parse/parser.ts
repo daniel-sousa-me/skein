@@ -305,8 +305,22 @@ function item(p: Line, inGroup: boolean): Item {
     }
     case "on": {
       outside("`on`"); p.next();
-      const ref = parseRef(p);
-      return { type: "on", ref, span: joinSpans(start, ref.span) };
+      const opposite = p.peek()?.text === "other" && p.peek(1)?.text === "side";
+      if (!opposite && !(p.peek()?.text === "side" && p.peek(1)?.text === "of")) {
+        const ref = parseRef(p);
+        return { type: "on", ref, span: joinSpans(start, ref.span) };
+      }
+      if (opposite) p.next();
+      p.next(); p.expect("of", "`of` and a part, for example `on side of body`");
+      const side = opposite ? "other side" : "side", bare = parsePartRef(p);
+      if (!p.accept(".")) return { type: "on", ref: bare, side, span: joinSpans(start, bare.span) };
+      const row = () => {
+        const r = p.id("a row such as `R4`");
+        if (!/^R\d+$/.test(r.text)) fail("E_SYNTAX", r.span, `\`${r.text}\` is not a row.`, { hint: "Name rows, for example `on side of body.R1..R12`." });
+        return Number(r.text.slice(1));
+      };
+      const from = row(), to = p.accept("..") ? row() : from, span = joinSpans(bare.span, p.last());
+      return { type: "on", ref: { ...bare, row: Math.min(from, to), span }, side, toRow: Math.max(from, to), span: joinSpans(start, span) };
     }
     case "leave": outside("`leave`"); p.next(); return { type: "leave", span: start };
     case "join": outside("`join`"); p.next(); return { type: "join", span: start };

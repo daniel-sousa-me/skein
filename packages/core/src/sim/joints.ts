@@ -1,5 +1,7 @@
 import type { Pattern } from "../types.js";
 
+export type Floor = { stitch: number; site: string }[];
+
 /** Where a round is worked over several pieces of fabric. Everything here follows from the anchors alone. */
 export interface Joints {
   /** Per strand, the places its first round is worked into, in work order, if they belong to other strands. */
@@ -7,6 +9,22 @@ export interface Joints {
   /** Stitches of different strands that lie side by side, because one row or round runs over both. */
   links: [number, number][];
   strandOf: Int32Array;
+}
+
+/** Places at the edge of a piece, away from the top of the stitch. */
+const OWN_SITES = ["underside", "row-start", "row-end"];
+export const atRowEnd = (site: string): boolean => site === "row-start" || site === "row-end";
+
+/** The round goes all the way around a flat piece, over the ends of its rows. */
+export function isBorder(pattern: Pattern, part: string, floor: Floor | undefined): boolean {
+  return floor !== undefined && floor.some((f) => atRowEnd(f.site)) && pattern.parts.find((p) => p.id === part)!.mode !== "rows";
+}
+
+/** The stitch next to the end of a row. In a row of one stitch there is none. */
+export function inward(pattern: Pattern, end: { stitch: number; site: string }): number | undefined {
+  const s = pattern.stitches[end.stitch];
+  const line = pattern.parts.find((p) => p.id === s.part)!.rows.find((r) => r.number === s.row)!.stitches.filter((id) => pattern.stitches[id].counted);
+  return end.site === "row-start" ? line[1] : line[line.length - 2];
 }
 
 /** The stitch is worked back into a chain of its own row, as in a picot, and not into the row before. */
@@ -24,7 +42,7 @@ export function findJoints(pattern: Pattern): Joints {
     const floor: { stitch: number; site: string }[] = [], seen = new Set<string>();
     for (const id of strand.stitches) for (const a of stitches[id].anchors) {
       if (strandOf[a.stitch] < 0 || strandOf[a.stitch] === k) continue;
-      const site = a.site === "underside" ? a.site : "top", key = `${a.stitch} ${site}`;
+      const site = OWN_SITES.includes(a.site) ? a.site : "top", key = `${a.stitch} ${site}`;
       if (!seen.has(key)) { seen.add(key); floor.push({ stitch: a.stitch, site }); }
     }
     if (!floor.length) return;
