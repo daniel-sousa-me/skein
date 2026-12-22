@@ -73,8 +73,9 @@ async function changed(page, before) {
 async function edit(page, find, keys) {
   await page.locator(".cm-line", { hasText: find }).first().click();
   await page.keyboard.press("End");
-  // On Android, the editor takes a moment to act on Enter.
-  for (const k of keys) { if (/^(Enter|Backspace)$/.test(k)) { await page.keyboard.press(k); await page.waitForTimeout(100); } else await page.keyboard.type(k); }
+  // On Android, the editor acts on Enter in the next frame, and forgets it if more text comes before. A frame can take long without a graphics card.
+  const frames = () => page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
+  for (const k of keys) { if (/^(Enter|Backspace)$/.test(k)) { await page.keyboard.press(k); await frames(); } else await page.keyboard.type(k); }
 }
 /** Drags with one finger, through the browser's own touch input. */
 async function swipe(page, from, to) {
