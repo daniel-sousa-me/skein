@@ -263,7 +263,7 @@ class Writer {
     const [head] = row.items;
     if (index === 0 && this.pattern.contexts.length > 1) {
       const yarn = head?.type === "color" ? head.yarn : Object.keys(this.pattern.yarns)[0];
-      items.push(this.say("startColor", { yarn: display(yarn) }));
+      items.push(this.say("startColor", { yarn: this.yarnName(yarn) }));
     }
     for (const it of this.coloured(row.items)) {
       if (index === 0 && it === head && it.type === "color") continue;
@@ -292,7 +292,7 @@ class Writer {
       case "skip": return this.say("skip", { n: it.n });
       case "leave": this.note("stKey", "stName"); return this.say("leave");
       case "join": this.note("stKey", "stName"); return this.say("join", { st: this.term("slst") });
-      case "color": return this.say("color", { yarn: display(it.yarn) });
+      case "color": return this.say("color", { yarn: this.yarnName(it.yarn) });
       case "tch": {
         const chains = this.many(this.term("ch"), it.n);
         return it.as ? this.say("countsAs", { chains, st: this.term(it.as) }) : chains;
@@ -442,6 +442,8 @@ class Writer {
     return this.say(r.first === r.last ? "placeStitch" : "placeRange", { word, n: r.row!, part, i: r.first, j: r.last! });
   }
 
+  /** In words, a yarn without a name of its own goes by its colour. */
+  private yarnName(id: string): string { const y = this.pattern.yarns[id]; return this.full && id === "main" && y ? colorName(y.color, this.c.id as Terms) : display(id); }
   private colorOf(hex: string): string { const name = colorName(hex, this.c.id as Terms); return this.full ? name : `${name} (${hex})`; }
   private termOf(kind: string): string {
     if (this.full && this.c.names[kind]) return this.c.names[kind].replace(/ \(.*|,.*/, "");

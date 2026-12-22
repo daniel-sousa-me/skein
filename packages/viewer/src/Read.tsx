@@ -26,11 +26,10 @@ export function Read({ result, form, line, steps, notes, sizes, size, onSize, on
     <div className="written">
       <div className="written-bar">
         <Segmented label="Form" value={form} onChange={onForm} options={[{ value: "text", label: "Text" }, { value: "chart", label: "Chart", title: "Every stitch as a symbol" }, { value: "counts", label: "Counts", title: "How many stitches each row has" }]} />
-        <select aria-label="Terms" value={terms} onChange={(e) => change({ terms: e.target.value as Terms })}>
-          {(["us", "uk", "pt"] as Terms[]).map((t) => <option key={t} value={t}>{t === "pt" ? "Português" : `${CONVENTIONS[t].title} terms`}</option>)}
-        </select>
+        {form !== "counts" && <select aria-label="Terms" value={form === "text" && !full ? `${terms} short` : terms} onChange={(e) => { const [t, short] = e.target.value.split(" "); change({ terms: t as Terms, ...(form === "text" && { full: !short }) }); }}>
+          {(["us", "uk", "pt"] as Terms[]).flatMap((t) => { const name = t === "pt" ? "Português" : `${CONVENTIONS[t].title} terms`; return [<option key={t} value={t}>{name}</option>, ...(form === "text" ? [<option key={`${t} short`} value={`${t} short`}>{name}, {t === "pt" ? "abreviado" : "abbreviated"}</option>] : [])]; })}
+        </select>}
         {sizes && <select aria-label="Size to make" title="Size to make" value={size} disabled={!onSize} onChange={(e) => onSize!(e.target.value)}>{sizes.map((s) => <option key={s} value={s}>Size {s}</option>)}</select>}
-        {form === "text" && <label className="check"><input type="checkbox" checked={!full} onChange={(e) => change({ full: !e.target.checked })} />Abbreviate</label>}
         <span className="written-tools">
           {form !== "counts" && <button type="button" disabled={!onPrint} title={onPrint ? undefined : "Available when the model has settled, for a pattern without errors"} onClick={() => onPrint?.(form === "chart")}>Print</button>}
         </span>
@@ -55,7 +54,7 @@ export function Read({ result, form, line, steps, notes, sizes, size, onSize, on
         })}
       </div>}
       {/* Below the text and not in it, so that no line moves under the hand. */}
-      <div className="line-do">{line === undefined || !makes.has(line) ? <span className="soft-text">Tap a row to make it from there, or to see how its stitches go.</span> : <>
+      <div className="line-do">{line === undefined || !makes.has(line) ? <span className="soft-text">Tap a row for more.</span> : <>
         <button type="button" className="primary" onClick={() => onMake(line)}>Make it from here</button>
         {helps(result, line).map((g) => <button key={g} type="button" onClick={() => onGuide(g)}>How to: {guide(g, terms).title}</button>)}
       </>}</div>

@@ -1,4 +1,4 @@
-import { compile, CONVENTIONS, EXAMPLES, excerpt, exportPage, guide, missingText, otherSizes, refOf, salvage, techniques, TITLE, workSteps, writtenLines, type CompileResult, type Pattern, type Terms } from "@skein/core";
+import { compile, CONVENTIONS, excerpt, exportPage, guide, missingText, otherSizes, refOf, salvage, techniques, TITLE, workSteps, writtenLines, type CompileResult, type Pattern, type Terms } from "@skein/core";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Editor, type EditorHandle } from "./Editor.js";
 import { Engine } from "./engine.js";
@@ -39,7 +39,7 @@ export function Workspace({ opened, syncKey, onHome, onGuide }: Props) {
   const [fit, setFit] = useState(0);
   const [large, setLarge] = useState(false);
   const [help, setHelp] = useState(false);
-  const [finding, setFinding] = useState(false);
+  const [finding, setFinding] = useState(false), [telling, setTelling] = useState(false);
   const [finished, setFinished] = useState(false);
   const [result, setResult] = useState<Frame["result"]>();
   const [notice, setNotice] = useState<string>(), [undo, setUndo] = useState<{ run(): void }>();
@@ -108,7 +108,7 @@ export function Workspace({ opened, syncKey, onHome, onGuide }: Props) {
     if (!keep(opened.id, text)) setNotice("This browser has no room to keep your changes. Save the pattern as a file.");
   }, [opened, syncKey]);
   /** An example can go back to what it was. */
-  const original = opened?.from === undefined ? undefined : EXAMPLES[opened.from];
+  const original = opened?.original;
   const changed = useCallback((text: string, byHand: boolean) => {
     setSource(text);
     if (!byHand) return;
@@ -146,7 +146,7 @@ export function Workspace({ opened, syncKey, onHome, onGuide }: Props) {
 
   // The card in the list shows the model as it was last seen.
   useEffect(() => {
-    if (!result || syncKey || of !== undefined || paint !== "yarn" || tab === "edit" || tab === "read" || (tab === "overview" && share > 0 && share < 1)) return;
+    if (!result || syncKey || of !== undefined || paint !== "yarn" || tab !== "overview") return;
     const t = setTimeout(() => { const picture = kept.current ? engine.capture?.() : undefined; if (picture) store({ picture }); }, 900);
     return () => clearTimeout(t);
   }, [result, engine, tab, place, share, source, of, paint, soft, syncKey, store]);
@@ -216,20 +216,27 @@ export function Workspace({ opened, syncKey, onHome, onGuide }: Props) {
   const find = useCallback(() => setFinding(true), []);
   useFindKey(find);
 
+  const restart = () => { const back = clearPlace(id), was = place; setPlace(undefined); store({ share: 0 }); setNotice("Back at the beginning."); setUndo({ run() { back(); setPlace(was); } }); };
+  const toOriginal = () => { if (original === undefined) return; editor.current?.edit({ from: 0, to: source.length, insert: original }); setNotice("The pattern is as it came."); setUndo({ run() { editor.current?.undo(); } }); };
+  // The size is that of the whole piece, also while one part is looked at.
+  const wholeSize = useRef<Frame["result"]>(undefined);
+  if (of === undefined) wholeSize.current = result;
   const jump = (i: number) => { setFinished(false); goTo(i); go("make"); };
   const actions: Action[] = !finding ? [] : [
-    { title: share > 0 && share < 1 ? "Continue making" : "Start making", detail: "Go through the pattern stitch by stitch", words: "follow count counter begin row round work step", run: () => go("make") },
+    { title: share > 0 && share < 1 ? "Continue making" : "Start making", detail: "Go through the pattern stitch by stitch", words: "follow count counter begin row round work step where was resume place left", run: () => go("make") },
     { title: "What you need", detail: "Yarn, hook and everything else to buy", words: "materials shopping list supplies stuffing metres yards grams balls amount how much wool", run: () => go("overview") },
     { title: "Change the colours", detail: "Tap a colour in the overview", words: "color colour yarn palette", run: () => go("overview") },
-    { title: "Finished size, and your own yarn", detail: "How large it gets with your gauge and hook", words: "size gauge tension swatch measure big bigger small smaller larger dimensions hook fit adult child baby wool weight", run: () => { go("overview"); requestAnimationFrame(() => { const d = document.querySelector<HTMLDetailsElement>(".own"); if (d) { d.open = true; d.scrollIntoView({ block: "center" }); } }); } },
+    { title: "Finished size, and your own yarn", detail: "How large it gets with your gauge and hook", words: "size gauge tension swatch measure big bigger small smaller larger dimensions hook fit adult child baby wool weight thicker thinner thick thin other different", run: () => { go("overview"); requestAnimationFrame(() => { const d = document.querySelector<HTMLDetailsElement>(".own"); if (d) { d.open = true; d.scrollIntoView({ block: "center" }); } }); } },
     { title: "Read the whole pattern", detail: "All rows, written out", words: "text instructions written", run: () => { setForm("text"); go("read"); } },
     { title: "See the chart", detail: "Every stitch as a symbol", words: "diagram symbols graph", run: () => { setForm("chart"); go("read"); } },
     { title: "Count the stitches", detail: "How many each row has", words: "table counts total number increase", run: () => { setForm("counts"); go("read"); } },
-    { title: "Jump to a row", detail: "Choose it at the top of Make", words: "go round skip find place frog undo mistake missed back", run: () => { go("make"); requestAnimationFrame(() => document.querySelector<HTMLElement>(".follow-head select")?.focus()); } },
+    { title: "Jump to a row", detail: "Choose it at the top of Make", words: "go round skip find place frog undo mistake wrong missed back", run: () => { go("make"); requestAnimationFrame(() => document.querySelector<HTMLElement>(".follow-head select")?.focus()); } },
     ...steps.flatMap((s, i) => (notes[s.id] ? [{ title: `Your note at ${stepName(shown!.pattern!, s)}`, detail: notes[s.id], words: "notes", run: () => jump(i) }] : [])),
     ...(notes[""] ? [{ title: "Your notes about the pattern", detail: notes[""].slice(0, 120), words: notes[""], run: () => go("overview") }] : []),
     ...steps.flatMap((s, i) => (/\.R\d+$/.test(s.id) ? [{ title: `Go to ${s.heading}, ${stepName(shown!.pattern!, s).toLowerCase()}`, words: "row round jump", many: true, run: () => jump(i) }] : [])),
-    { title: "Write a note", detail: "About the pattern, or about one row while you make it", words: "remember comment memo", run: () => { go("overview"); requestAnimationFrame(() => document.querySelector<HTMLElement>(".overview textarea")?.focus()); } },
+    ...(share > 0 ? [{ title: "Start again", detail: "Back to the first stitch. It can be taken back.", words: "reset restart over beginning", run: () => { go("overview"); restart(); } }] : []),
+    ...(original !== undefined && source !== original ? [{ title: "Undo all changes", detail: "Back to the pattern as it came", words: "reset original revert colours", run: toOriginal }] : []),
+    { title: "Write a note", detail: "About the pattern, or about one row while you make it", words: "remember comment memo notes leave left", run: () => { go("overview"); requestAnimationFrame(() => document.querySelector<HTMLElement>(".overview textarea")?.focus()); } },
     { title: "Print", detail: "On paper or as a PDF", words: "pdf paper", run: () => (print ? print(false) : setNotice("Printing is available once the model has settled.")) },
     { title: "Copy the text", detail: "The written pattern, to paste elsewhere", words: "clipboard export", run: () => void copy() },
     { title: "Share a link", detail: "It holds the whole pattern", words: "send friend export copy", run: () => void shareLink() },
@@ -240,13 +247,13 @@ export function Workspace({ opened, syncKey, onHome, onGuide }: Props) {
     { title: "See where the yarn is stretched", detail: "Tight places are red", words: "strain stress tension tight", run: () => { if (making) go("overview"); setPaint("strain"); } },
     { title: "UK, US or Portuguese terms", detail: `Now: ${CONVENTIONS[terms].title}`, words: "language abbreviations british american english", run: () => go("read") },
     { title: "How to crochet", detail: "From holding the hook to every stitch", words: "stitch guide learn begin beginner start basics first tutorial help abbreviations glossary", run: () => onGuide("all") },
-    { title: "Change the pattern itself", detail: "The pattern file, in the format of this app", words: "edit source text row", run: () => go("edit") },
+    { title: "Change the pattern itself", detail: "The pattern file, in the format of this app", words: "edit source text row code", run: () => go("edit") },
     { title: "Help with the pattern format", detail: "What can be written, with examples", words: "reference syntax language documentation manual", run: () => { go("edit"); setHelp(true); } },
     { title: "Pull the model into shape", detail: "Drag a stitch, and keep it there", words: "pin drag move shape sculpt bend", run: () => { go("edit"); setOnly(undefined); setTool("pull"); } },
     { title: "One part by itself", detail: "Under View, also as it is after any row", words: "only show hide piece", run: () => { if (making) go("overview"); requestAnimationFrame(() => document.querySelector<HTMLElement>('.tools .menu > button')?.click()); } },
     { title: "Keyboard", detail: "Keys for finding, making and editing", words: "shortcut shortcuts keys hotkeys", run: () => setNotice("Ctrl+K or / finds anything. In Make: space or → is the next stitch, ← goes back, ↓ is the next row. In the pattern file: Ctrl+F finds, Ctrl+Z undoes.") },
     { title: "Find in the pattern", detail: "Search the pattern file", words: "search replace", run: () => { go("edit"); requestAnimationFrame(() => editor.current?.find()); } },
-    ...(syncKey ? [] : [{ title: "All patterns", detail: "Yours, and more to make", words: "home library projects examples other", run: onHome }]),
+    ...(syncKey ? [] : [{ title: "Your patterns", detail: "The library: add, open or remove a pattern", words: "home library projects examples other all add own another delete remove switch", run: onHome }]),
   ];
 
   const panel = shown && steps.length ? shown : undefined;
@@ -258,12 +265,12 @@ export function Workspace({ opened, syncKey, onHome, onGuide }: Props) {
         <span className="title">{name}</span>
         {syncKey && <span className="sync" role="status">{statusText(status, fileName)}</span>}
         <button type="button" aria-label="Find anything" title="Find anything (Ctrl+K)" className="find-button" onClick={find}><Icon name="search" /><span>Find anything</span></button>
-        <Menu label="More" icon="more" side="right">{(close) => <>
+        <Menu label="More" icon="more" text="More" side="right">{(close) => <>
           <MenuItem title="Share a link" detail="It holds the whole pattern." onClick={() => { close(); void shareLink(); }} />
+          <MenuItem title="Save as a file" detail="A copy to keep, or to open elsewhere." onClick={() => { close(); saveFile(source); }} />
           <MenuItem title="Print" detail={print ? "The written pattern, with boxes to tick." : "Available once the model has settled."} disabled={!print} onClick={() => { close(); print?.(false); }} />
           <MenuItem title="Copy the text" detail="The written pattern, to paste elsewhere." disabled={!shown} onClick={() => { close(); void copy(); }} />
           <MenuItem title="Pattern file" detail={errors ? `The text behind this pattern. It has ${errors === 1 ? "1 error" : `${errors} errors`}.` : "The text behind this pattern, to look at or change."} onClick={() => { close(); go("edit"); }} />
-          <MenuItem title="Save as a file" detail="A copy to keep, or to open elsewhere." onClick={() => { close(); saveFile(source); }} />
           <MenuItem title="How to crochet" detail="From holding the hook to every stitch." onClick={() => { close(); onGuide("all"); }} />
         </>}</Menu>
       </header>
@@ -277,7 +284,7 @@ export function Workspace({ opened, syncKey, onHome, onGuide }: Props) {
 
       <div className="panel">
         <section className="pane" hidden={tab !== "overview"} aria-label="Overview">
-          {tab === "overview" && (panel ? <Overview id={id} source={source} result={panel} size={of === undefined ? result : undefined} sound={compiled.ok} share={share} where={where} notes={notes} onEdit={(e) => e && editor.current!.edit(e)} onMake={() => go("make")} onRestart={() => { const back = clearPlace(id), was = place; setPlace(undefined); store({ share: 0 }); setNotice("Back at the beginning."); setUndo({ run() { back(); setPlace(was); } }); }} onGuide={onGuide} onNote={note} /> : empty)}
+          {tab === "overview" && (panel ? <Overview id={id} source={source} result={panel} size={wholeSize.current} sound={compiled.ok} share={share} where={where} notes={notes} onEdit={(e) => e && editor.current!.edit(e)} onMake={() => go("make")} onRestart={restart} changed={original !== undefined && source !== original} onOriginal={toOriginal} steps={steps} onJump={jump} onGuide={onGuide} onNote={note} /> : empty)}
         </section>
         <section className="pane" hidden={!making} aria-label="Make">
           {making && (finished || (over && !finished) ? (
@@ -292,10 +299,11 @@ export function Workspace({ opened, syncKey, onHome, onGuide }: Props) {
         </section>
         <section className="pane edit" data-off={tab !== "edit" || undefined} aria-label="Edit">
           <div className="edit-bar">
+            <b className="edit-title">Pattern file</b>
             <button type="button" onClick={() => editor.current?.undo()}>Undo</button>
             <button type="button" onClick={() => editor.current?.redo()}>Redo</button>
             <button type="button" title="Find in the text (Ctrl+F)" onClick={() => editor.current?.find()}>Find</button>
-            {original !== undefined && source !== original && <button type="button" title="Undo every change to this pattern" onClick={() => { editor.current?.edit({ from: 0, to: source.length, insert: original }); setNotice("Back to the pattern as it came. Undo brings your changes back."); }}>Original</button>}
+            {original !== undefined && source !== original && <button type="button" title="Back to the pattern as it came" onClick={toOriginal}>Undo all</button>}
             <button type="button" className="push" aria-pressed={help} onClick={() => setHelp(!help)}>Help</button>
             <button type="button" className="primary" onClick={() => go("overview")}>Done</button>
           </div>
@@ -312,7 +320,7 @@ export function Workspace({ opened, syncKey, onHome, onGuide }: Props) {
           <button type="button" className="square narrow-only" aria-label={large ? "Make the model smaller" : "Make the model larger"} onClick={() => { setLarge(!large); setFit(fit + 1); }}><Icon name={large ? "small" : "large"} /></button>
           {of !== undefined && onlyPart && <RowSlider part={onlyPart} only={only!} onChange={showOnly} />}
           {paint === "stitch" && engine.pattern && !step && <Legend pattern={engine.pattern} terms={terms} />}
-          {paint === "strain" && !step && <div className="scale"><span>0%</span><i /><span>15% stretch</span>{worst !== undefined && engine.pattern && <button type="button" onClick={() => { pick(worst); engine.turnTo?.(worst); }}>Most: {Math.round(engine.frame!.strain[worst] * 100)}% at {refOf(engine.pattern, worst)}</button>}</div>}
+          {paint === "strain" && !step && <div className="scale"><span>0%</span><i /><span>15% stretch</span>{worst !== undefined && engine.pattern && <button type="button" onClick={() => { pick(worst); engine.turnTo?.(worst); }}>Show the tightest stitch, {Math.round(engine.frame!.strain[worst] * 100)}%</button>}</div>}
         </div>
         {photo.url && <Photo url={photo.url} onRemove={photo.remove} />}
         {!step && <div className="foot">
@@ -332,14 +340,17 @@ export function Workspace({ opened, syncKey, onHome, onGuide }: Props) {
               {techniques(engine.pattern, [picked!]).slice(0, 1).map((g) => <button key={g} type="button" onClick={() => onGuide(g)}>How to: {guide(g, terms).title}</button>)}
               {tab !== "edit" && <button type="button" onClick={() => go("edit")}>Show in the file</button>}</div>
           ) : tool === "pull" ? <div className="chip quiet">Drag a stitch to pull on it.</div> : null}
+          {telling && warnings > 0 && <div className="chip told">{diagnostics.filter((d) => d.severity !== "error").map((d, i) => (
+            <p key={i}>{d.message} <button type="button" className="link" onClick={() => { setTelling(false); go("edit"); requestAnimationFrame(() => editor.current?.reveal(d.span.line)); }}>Show in the file</button></p>
+          ))}</div>}
           <div className="readout" role="status">
             {size ? `${sides(size).map((n) => n.toFixed(1)).join(" × ")} cm${partial ? " so far" : ""}` : shown ? "Settling…" : syncKey && status === "connecting" ? "Connecting…" : "No pattern to show yet"}
-            {warnings > 0 && <button type="button" className="link" onClick={() => go("edit")}>{warnings === 1 ? "1 warning" : `${warnings} warnings`}</button>}
+            {warnings > 0 && <button type="button" className="link" aria-expanded={telling} onClick={() => setTelling(!telling)}>{warnings === 1 ? "1 warning" : `${warnings} warnings`}</button>}
           </div>
         </div>}
       </section>
       {help && <Help onClose={() => setHelp(false)} />}
-      {finding && <Find actions={actions} terms={terms} onGuide={onGuide} onClose={() => setFinding(false)} />}
+      {finding && <Find actions={actions} terms={terms} hint="“colour”, “size”, “print”" onGuide={onGuide} onClose={() => setFinding(false)} />}
       {notice && <div className="toast" role="alert" onClick={() => { setNotice(undefined); setUndo(undefined); }}>{notice}{undo && <button type="button" onClick={undo.run}>Undo</button>}</div>}
     </div>
   );

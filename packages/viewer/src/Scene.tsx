@@ -193,11 +193,14 @@ function Model({ engine, tool, paint, soft, lit, progress, picked, pull, fit, on
       // The picture is gone from the canvas once the browser has shown it.
       // It shows the yarn as it is, without the marks for the next stitches, and a little smaller so that nothing is cut off.
       const s = now.current, cam = camera as THREE.PerspectiveCamera, zoom = cam.zoom;
+      const look = (soft: boolean) => { if (s.soft || !engine.pattern || !engine.frame) return; yarn.setPattern(engine.pattern, soft); yarn.setShape(engine.frame.positions); };
+      look(true);
       if (engine.pattern && engine.frame) yarn.setColors("yarn", engine.frame.strain, new Set(), undefined, s.progress && { ...s.progress, now: new Set() });
       cam.zoom = zoom * 0.86; cam.updateProjectionMatrix();
       gl.render(scene, camera);
       to.getContext("2d")!.drawImage(from, (from.width - side) / 2, (from.height - side) / 2, side, side, 0, 0, 320, 320);
       cam.zoom = zoom; cam.updateProjectionMatrix();
+      look(false);
       if (engine.pattern && engine.frame) yarn.setColors(s.paint, engine.frame.strain, s.lit, s.picked, s.progress);
       invalidate();
       return to.toDataURL("image/webp", 0.8);

@@ -1,6 +1,7 @@
 import { guide, GUIDE_IDS, STITCH_DEFS, type Terms } from "@skein/core";
 import { Fragment, type ReactNode } from "react";
 import { HookPicture, MOMENTS, say } from "./HookPicture.js";
+import { change } from "./store.js";
 import { Sheet } from "./ui.js";
 
 /** From the bare hook to a first piece, in this order. */
@@ -17,7 +18,7 @@ const GROUPS: [title: string, ids: string[]][] = [
   ["Yarn, size and finishing", ["weight", "gauge", "stuff", "sew", "finish"]],
 ];
 const REST = GUIDE_IDS.filter((g) => !FIRST.includes(g) && !GROUPS.some(([, ids]) => ids.includes(g)));
-const TERMS: Record<Terms, string> = { us: "US terms", uk: "UK terms", pt: "Portuguese terms" };
+const TERMS: Record<Terms, string> = { us: "as in the US", uk: "as in the UK", pt: "em português" };
 
 /** How to make one stitch, in steps, or the list of all of them. */
 export function GuideSheet({ id, terms, onOpen, onClose }: { id: string; terms: Terms; onOpen(id: string): void; onClose(): void }) {
@@ -25,7 +26,7 @@ export function GuideSheet({ id, terms, onOpen, onClose }: { id: string; terms: 
   if (id === "all") return (
     <Sheet label="How to crochet" onClose={onClose}>
       <h2>How to crochet</h2>
-      <p className="soft-text">Names are {TERMS[terms]}.</p>
+      <label className="field">Names of stitches<select value={terms} onChange={(e) => change({ terms: e.target.value as Terms })}>{(Object.keys(TERMS) as Terms[]).map((t) => <option key={t} value={t}>{TERMS[t]}</option>)}</select></label>
       <h3>From the start, in order</h3>
       <div className="chips" lang={lang}>{FIRST.map((g, i) => <button key={g} type="button" onClick={() => onOpen(g)}>{i + 1}. {guide(g, terms).title}</button>)}</div>
       {GROUPS.map(([title, ids], i) => (

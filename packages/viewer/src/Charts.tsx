@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 
 /** Symbol charts. A tap on a sign goes to its line, and the signs of the selected line stand out. */
 export function Charts({ pattern, charts, line, onLine }: { pattern: Pattern; charts: PartChart[]; line: number | undefined; onLine(line: number): void }) {
-  const body = useRef<HTMLDivElement>(null), [whole, setWhole] = useState(false), [wide, setWide] = useState(false);
+  const body = useRef<HTMLDivElement>(null), [whole, setWhole] = useState(true), [wide, setWide] = useState(false);
   // A large chart starts in the middle, where the work begins.
   useEffect(() => { const b = body.current!; setWide(whole || b.scrollWidth > b.clientWidth + 2); if (line === undefined || whole) b.scrollLeft = (b.scrollWidth - b.clientWidth) / 2; }, [charts, whole]);
   useEffect(() => {

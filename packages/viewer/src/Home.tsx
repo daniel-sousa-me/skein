@@ -28,7 +28,14 @@ export function Home({ onSaved, onExample, onText, onGuide }: Props) {
     const source = EXAMPLES[key], { pattern } = compile(source);
     return { key, name: nameOf(source), about: about(source), stitches: pattern!.stitches.filter((s) => s.counted).length };
   }), []);
-  const read = useCallback((f: File | undefined) => { if (f) void f.text().then((t) => onText(t.replace(/\r\n?/g, "\n"))); }, [onText]);
+  const [problem, setProblem] = useState<string>();
+  /** Takes a pattern in, or says why not, so that nobody lands on an empty page. */
+  const add = useCallback((text: string) => {
+    const t = text.replace(/\r\n?/g, "\n");
+    if (/^\s*part\s+\S/m.test(t)) { onText(t); return; }
+    setProblem(`This is not in the format that ${TITLE} reads: it has no line that begins with “part”. See below for where patterns come from.`); setAdding(true);
+  }, [onText]);
+  const read = useCallback((f: File | undefined) => { if (f) void f.text().then(add); }, [add]);
   const find = useCallback(() => setFinding(true), []);
   useFindKey(find);
   // A file can also be dropped anywhere on the page.
@@ -39,9 +46,12 @@ export function Home({ onSaved, onExample, onText, onGuide }: Props) {
     addEventListener("dragover", on); addEventListener("dragleave", off); addEventListener("drop", drop);
     return () => { removeEventListener("dragover", on); removeEventListener("dragleave", off); removeEventListener("drop", drop); };
   }, [read]);
+  const remove = (s: Saved) => { setGone({ name: nameOf(s.source), undo: forget(s.id) }); setMine(library()); };
+  const broken = useMemo(() => new Set(mine.filter((s) => !compile(s.source).ok).map((s) => s.id)), [mine]);
   const actions: Action[] = [
     ...mine.map((s) => ({ title: `Open ${nameOf(s.source)}`, detail: s.where ?? "One of your patterns", words: "continue resume project", run: () => onSaved(s) })),
-    { title: "Add a pattern", detail: "From a file, or from its text", words: "open load upload import paste new file disk bring", run: () => setAdding(true) },
+    { title: "Add a pattern", detail: "From a file, or from its text", words: "open load upload import paste new file disk bring own another", run: () => setAdding(true) },
+    ...mine.map((s) => ({ title: `Remove ${nameOf(s.source)}`, detail: "From your patterns. It can be taken back.", words: "delete trash", many: true, run: () => remove(s) })),
     ...examples.map((e) => ({ title: `Example: ${e.name}`, detail: e.about, words: `try pattern ${e.key}`, many: mine.length > 0, run: () => onExample(e.key) })),
     { title: "How to crochet", detail: "From holding the hook to every stitch", words: "stitch guide learn begin beginner start basics first tutorial help abbreviations glossary", run: () => onGuide("all") },
     { title: "Write a pattern", detail: "An empty pattern file, in the format of this app", words: "new create design blank", run: () => onText(START, true) },
@@ -63,12 +73,12 @@ export function Home({ onSaved, onExample, onText, onGuide }: Props) {
               <button type="button" className="card" onClick={() => onSaved(s)}>
                 {s.picture || s.from ? <img src={s.picture ?? `./examples/${s.from}.webp`} alt="" width="320" height="320" /> : <i className="no-picture" />}
                 <b>{nameOf(s.source)}</b>
-                <span>{s.share === undefined || s.share === 0 ? "Not started" : s.share >= 1 ? "Finished" : s.where}</span>
+                <span>{broken.has(s.id) ? "The file has an error" : s.share === undefined || s.share === 0 ? "Not started" : s.share >= 1 ? "Finished" : s.where}</span>
                 <progress value={s.share ?? 0} aria-label={`${Math.floor((s.share ?? 0) * 100)}% done`} />
               </button>
               <Menu label={`More for ${nameOf(s.source)}`} icon="more" side="right">{(close) => <>
                 <MenuItem title="Save as a file" onClick={() => { close(); saveFile(s.source); }} />
-                <MenuItem title="Remove" onClick={() => { close(); setGone({ name: nameOf(s.source), undo: forget(s.id) }); setMine(library()); }} />
+                <MenuItem title="Remove" onClick={() => { close(); remove(s); }} />
               </>}</Menu>
             </li>
           ))}</ul>
@@ -85,25 +95,27 @@ export function Home({ onSaved, onExample, onText, onGuide }: Props) {
         <p className="soft-text kept">Patterns, progress and notes stay in this browser. To keep a copy elsewhere, save a pattern as a file.</p>
         <input id="open-file" type="file" hidden accept={`${EXTENSION},.txt,text/plain`} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; read(f); }} />
       </main>
-      {adding && <Add onFile={() => document.querySelector<HTMLInputElement>("#open-file")?.click()} onText={(t) => onText(t)} onClose={() => setAdding(false)} />}
+      {adding && <Add problem={problem} onFile={() => document.querySelector<HTMLInputElement>("#open-file")?.click()} onText={add} onClose={() => { setAdding(false); setProblem(undefined); }} />}
       {gone && <div className="toast" role="alert">{gone.name} was removed. <button type="button" onClick={() => { gone.undo(); setGone(undefined); setMine(library()); }}>Undo</button></div>}
-      {finding && <Find actions={actions} terms={terms} onGuide={onGuide} onClose={() => setFinding(false)} />}
+      {finding && <Find actions={actions} terms={terms} hint="“add”, “remove”" onGuide={onGuide} onClose={() => setFinding(false)} />}
     </div>
   );
 }
 
 /** The ways a pattern gets here, and where patterns come from. */
-function Add({ onFile, onText, onClose }: { onFile(): void; onText(text: string): void; onClose(): void }) {
+function Add({ problem, onFile, onText, onClose }: { problem: string | undefined; onFile(): void; onText(text: string): void; onClose(): void }) {
   const [text, setText] = useState(""), [copied, setCopied] = useState(false);
   return (
     <Sheet label="Add a pattern" onClose={onClose}>
       <h2>Add a pattern</h2>
-      <p><button type="button" className="primary" onClick={onFile}>Choose a file</button> <span className="soft-text">ending in {EXTENSION}, or drop it on this page</span></p>
+      {problem && <p className="problem" role="alert">{problem}</p>}
+      <p><button type="button" className="primary" onClick={onFile}>Choose a file</button></p>
+      <p className="soft-text">Pattern files end in {EXTENSION}. One can also be dropped on this page.</p>
       <label className="paste">Or paste its text<textarea rows={5} value={text} spellCheck={false} placeholder={'pattern "Ball"\nyarn main: worsted #c8553d\n…'} onChange={(e) => setText(e.target.value)} /></label>
-      <p><button type="button" disabled={!text.trim()} onClick={() => onText(text.replace(/\r\n?/g, "\n"))}>Add this text</button></p>
+      <p><button type="button" disabled={!text.trim()} onClick={() => onText(text)}>Add this text</button></p>
       <h3>Where patterns come from</h3>
       <p className="soft-text">{TITLE} reads patterns written in its own format. An AI assistant can write one from a pattern you have: give it the description of the format, then your pattern, and add what it writes here.</p>
-      <p><button type="button" onClick={() => void navigator.clipboard.writeText(REFERENCE).then(() => setCopied(true), () => setCopied(false))}>{copied ? "Copied" : "Copy the description of the format"}</button></p>
+      <p><button type="button" onClick={() => void navigator.clipboard.writeText(REFERENCE.replace(/\n\*\*How to work:\*\*[^\n]*\n/, "")).then(() => setCopied(true), () => setCopied(false))}>{copied ? "Copied" : "Copy the description of the format"}</button></p>
     </Sheet>
   );
 }

@@ -55,7 +55,7 @@ export function Make({ id, pattern, steps, index, done, terms, notes, onGo, onNo
       <progress value={share} aria-label="Progress" />
       <div className="follow-head">
         <select aria-label="Go to a step" value={index} onChange={(e) => onGo(Number(e.target.value))}>
-          {headings.map((h) => <optgroup key={h} label={h}>{steps.map((s, i) => (s.heading === h ? <option key={s.id} value={i}>{h}: {stepName(pattern, s)}</option> : null))}</optgroup>)}
+          {headings.map((h) => <optgroup key={h} label={h}>{steps.map((s, i) => (s.heading === h ? <option key={s.id} value={i}>{h}: {stepName(pattern, s)}{notes[s.id] ? " ✎" : ""}</option> : null))}</optgroup>)}
         </select>
         <span>{Math.floor(share * 100)}%{spent >= 60e3 && <span title="Time spent on this pattern. Breaks longer than 5 minutes are left out.">, {duration(spent)}</span>}</span>
       </div>
@@ -81,10 +81,10 @@ export function Make({ id, pattern, steps, index, done, terms, notes, onGo, onNo
       {(note || writing) && <label className="own-note"><span>Your note</span><textarea autoFocus={writing} rows={2} value={note ?? ""} placeholder="Such as: used a 4 mm hook here" onChange={(e) => onNote(step.id, e.target.value)} onBlur={() => setWriting(false)} /></label>}
       {!shown && counts && <p className="hint">Make the stitch above, then tap <b>Next stitch</b>. On the model it has this colour: <i className="mark" style={{ background: marks?.now }} />, and the rest of the {word} this one: <i className="mark" style={{ background: marks?.row }} />. If you would rather count yourself, make the whole {word} and tap <b>{cap(word)} done</b>.</p>}
       <div className="follow-go" data-counts={counts || undefined}>
-        <button type="button" disabled={index === 0 && done === 0} onClick={back}>Back</button>
-        {counts && done < moves.length && <button type="button" className="primary" onClick={forward}>Next stitch</button>}
+        <button type="button" disabled={index === 0 && done === 0} onClick={back}>Back<kbd>←</kbd></button>
+        {counts && done < moves.length && <button type="button" className="primary" onClick={forward}>Next stitch<kbd>space</kbd></button>}
         {counts && done >= moves.length ? <button type="button" className="primary" onClick={() => row(1)}>{next ? `Next ${rowWord(pattern, next)}` : "Finish"}</button>
-          : <button type="button" className={counts ? undefined : "primary"} onClick={() => { if (!shown) change({ shown: true }); row(1); }}>{counts ? `${cap(word)} done` : next ? "Done" : "Finish"}</button>}
+          : <button type="button" className={counts ? undefined : "primary"} onClick={() => { if (!shown) change({ shown: true }); row(1); }}>{counts ? `${cap(word)} done` : next ? "Done" : "Finish"}<kbd>↓</kbd></button>}
       </div>
     </section>
   );

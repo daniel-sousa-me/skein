@@ -7,9 +7,9 @@ import { Menu, Segmented } from "./ui.js";
 export interface Only { part: string; row?: number }
 
 const PAINTS: Record<Paint, [label: string, detail: string]> = {
-  yarn: ["Yarn", "The colours of the yarn."],
-  stitch: ["Kinds", "A colour for each kind of stitch, with how many there are."],
-  strain: ["Stretch", "Red where the yarn is pulled tight. A lot of red means that a count or a seam may be off."],
+  yarn: ["Yarn", "As it will look."],
+  stitch: ["Kinds of stitch", "A colour for each, with how many there are."],
+  strain: ["Stretch", "Red where the yarn is pulled tight."],
 };
 
 interface Props { making: boolean; parts: NonNullable<CompileResult["ast"]>["parts"] | undefined; paint: Paint; only: string | undefined; photo: boolean; onPaint(p: Paint): void; onOnly(o: Only | undefined): void; onPhoto(): void; onRemovePhoto(): void }
@@ -21,7 +21,7 @@ export function ViewMenu({ making, parts, paint, only, photo, onPaint, onOnly, o
     <Menu label="View options" icon="eye" text="View">{(close) => <div className="view-menu">
       <div><b>Look</b><Segmented label="Look" value={soft ? "soft" : "clear"} onChange={(v) => change({ soft: v === "soft" })} options={[{ value: "soft", label: "Real yarn" }, { value: "clear", label: "Symbols" }]} />
         <small>{soft ? "As the finished piece will look." : "A sign for each stitch, as in crochet charts."}</small></div>
-      {!making && <div><b>Colours</b><Segmented label="Colours" value={paint} onChange={onPaint} options={(Object.keys(PAINTS) as Paint[]).map((p) => ({ value: p, label: PAINTS[p][0] }))} /><small>{PAINTS[paint][1]}</small></div>}
+      {!making && <div><b>Colours</b>{(Object.keys(PAINTS) as Paint[]).map((p) => <button key={p} type="button" className="menu-item" aria-pressed={paint === p} onClick={() => onPaint(p)}><b>{PAINTS[p][0]}</b><small>{PAINTS[p][1]}</small></button>)}</div>}
       {!making && parts && <div><b>Show</b><select aria-label="Parts to show" value={only ?? ""} onChange={(e) => onOnly(e.target.value ? { part: e.target.value } : undefined)}>
         <option value="">Whole piece</option>
         {parts.map((p) => <option key={p.id} value={p.id}>Only the {p.id.replace(/_/g, " ")}</option>)}

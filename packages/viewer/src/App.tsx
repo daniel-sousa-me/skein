@@ -2,7 +2,7 @@ import { EXTENSION, TITLE } from "@skein/core";
 import { Component, useCallback, useEffect, useState, type ReactNode } from "react";
 import { GuideSheet } from "./Guide.js";
 import { Home } from "./Home.js";
-import { openExample, openPage, openText, type Opened, type Page, type Start } from "./initial.js";
+import { openExample, openPage, openSaved, openText, type Opened, type Page, type Start } from "./initial.js";
 import { useSettings } from "./store.js";
 import { saveFile } from "./share.js";
 import { Workspace } from "./Workspace.js";
@@ -29,7 +29,7 @@ export function App({ opened: first, syncKey, notice: said }: Start) {
         <Guard key={opened?.id ?? "file"} source={opened?.source} onHome={syncKey ? undefined : home}>
           <Workspace opened={opened} syncKey={syncKey} onHome={home} onGuide={setGuided} />
         </Guard>
-      ) : <Home onSaved={(s) => open({ id: s.id, source: s.source, from: s.from, kept: true, tab: "overview" })} onExample={(k) => open(openExample(k))} onText={(t, edit) => open(openText(t, edit ? "edit" : "overview"))} onGuide={setGuided} />}
+      ) : <Home onSaved={(s) => open(openSaved(s))} onExample={(k) => open(openExample(k))} onText={(t, edit) => open(openText(t, edit ? "edit" : "overview"))} onGuide={setGuided} />}
       {guided !== undefined && <GuideSheet key={guided} id={guided} terms={terms} onOpen={setGuided} onClose={() => setGuided(undefined)} />}
       {notice && <div className="toast" role="alert">{notice}</div>}
     </>

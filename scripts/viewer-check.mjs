@@ -260,7 +260,7 @@ try {
     assert.match(await now.innerText(), /^Round 5: /);
     await tab(phone, "Read");
     await phone.getByText("with the small hook").waitFor();
-    await phone.getByLabel("Abbreviate").check();
+    await phone.getByLabel("Terms").selectOption("us short");
     await phone.locator(".written-body button", { hasText: /^Rnd 3:/ }).first().click();
     await phone.getByRole("button", { name: "Make it from here" }).click();
     assert.match(await now.innerText(), /^Rnd 3: /);
@@ -392,9 +392,9 @@ try {
     await snap(wide, "wide-symbols");
     await view(wide, (v) => v.getByRole("button", { name: "Stretch" }).click());
     await wide.locator(".cm-line", { hasText: "# A stuffed head" }).click();
-    await wide.getByRole("button", { name: /^Most: \d+% at / }).waitFor();
+    await wide.getByRole("button", { name: /^Show the tightest stitch, \d+%/ }).waitFor();
     await snap(wide, "wide-strain");
-    await view(wide, (v) => v.getByRole("button", { name: "Kinds" }).click());
+    await view(wide, (v) => v.getByRole("button", { name: "Kinds of stitch" }).click());
     assert.match(await wide.getByRole("list", { name: "Kinds of stitch" }).innerText(), /single crochet\s*\d+/);
     await snap(wide, "wide-stitches");
   });

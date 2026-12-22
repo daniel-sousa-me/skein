@@ -15,6 +15,8 @@ export interface Saved {
   source: string;
   /** The example it began as. */
   from?: string;
+  /** The text as it was added, to go back to. */
+  original?: string;
   opened: number;
   /** The model, as a small picture. */
   picture?: string;

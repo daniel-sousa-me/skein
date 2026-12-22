@@ -1,9 +1,10 @@
 import { EXAMPLES } from "@skein/core";
 import { readShared } from "./share.js";
-import { adoptDraft, keep, library, newId } from "./store.js";
+import { adoptDraft, keep, library, newId, type Saved } from "./store.js";
 
 /** A pattern to open. `id` is where the browser keeps it, if it does. */
-export interface Opened { id: string; source: string; from?: string; kept: boolean; tab: Tab }
+export interface Opened { id: string; source: string; from?: string; /** The pattern before any change. */ original?: string | undefined; kept: boolean; tab: Tab }
+export function openSaved(s: Saved, tab: Tab = "overview"): Opened { return { id: s.id, source: s.source, from: s.from, original: s.original ?? (s.from === undefined ? undefined : EXAMPLES[s.from]), kept: true, tab }; }
 export type Tab = "overview" | "make" | "read" | "edit";
 export interface Start { opened?: Opened; syncKey?: string; notice?: string }
 
@@ -13,18 +14,18 @@ export interface Page { id: string; from?: string; tab: Tab }
 export function openPage(page: Page | null | undefined): Opened | undefined {
   if (!page?.id) return undefined;
   const saved = library().find((s) => s.id === page.id);
-  if (saved) return { id: saved.id, source: saved.source, from: saved.from, kept: true, tab: page.tab };
-  return page.from !== undefined && EXAMPLES[page.from] ? { id: page.id, source: EXAMPLES[page.from], from: page.from, kept: false, tab: page.tab } : undefined;
+  if (saved) return openSaved(saved, page.tab);
+  return page.from !== undefined && EXAMPLES[page.from] ? { id: page.id, source: EXAMPLES[page.from], from: page.from, original: EXAMPLES[page.from], kept: false, tab: page.tab } : undefined;
 }
 /** An example, or what somebody has made of it. */
 export function openExample(key: string): Opened {
   const saved = library().find((s) => s.from === key);
-  return saved ? { id: saved.id, source: saved.source, from: key, kept: true, tab: "overview" } : { id: newId(EXAMPLES[key]), source: EXAMPLES[key], from: key, kept: false, tab: "overview" };
+  return saved ? openSaved(saved) : { id: newId(EXAMPLES[key]), source: EXAMPLES[key], from: key, original: EXAMPLES[key], kept: false, tab: "overview" };
 }
 export function openText(source: string, tab: Tab = "overview"): Opened {
   const same = library().find((s) => s.source.trim() === source.trim()), id = same?.id ?? newId(source);
-  keep(id, { source, opened: Date.now() });
-  return { id, source, kept: true, tab };
+  keep(id, { source, opened: Date.now(), ...(same ? {} : { original: source }) });
+  return { id, source, original: same?.original ?? source, kept: true, tab };
 }
 
 /** A shared link comes first, then the page that was open, and then the list of patterns. */

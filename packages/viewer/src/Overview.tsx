@@ -1,7 +1,7 @@
-import { colorName, extras, guide, techniques, yarnNeeds, type CompileResult } from "@skein/core";
+import { colorName, extras, guide, techniques, yarnNeeds, type CompileResult, type WorkStep } from "@skein/core";
 import { useEffect, useRef, useState } from "react";
 import type { Frame } from "./protocol.js";
-import { duration, readTime } from "./progress.js";
+import { duration, readTime, stepName } from "./progress.js";
 import { ballEdit, colorEdit, gaugeEdit, hookEdit, sizeEdit } from "./source.js";
 import { about, change, useSettings, type Notes } from "./store.js";
 
@@ -14,18 +14,23 @@ interface Props {
   id: string; source: string; result: CompileResult; size: Frame["result"] | undefined;
   /** The file has no errors, so that it can be changed from here. */
   sound: boolean; share: number; where: string | undefined; notes: Notes;
+  /** Something was changed since the pattern was added. */
+  changed: boolean; steps: WorkStep[];
+  onOriginal(): void; onJump(step: number): void;
   onEdit(edit: Edit): void; onMake(): void; onRestart(): void; onGuide(id: string): void; onNote(step: string, text: string): void;
 }
 
 /** What it is, what it takes, and where the work stands. */
-export function Overview({ id, source, result, size, sound, share, where, notes, onEdit, onMake, onRestart, onGuide, onNote }: Props) {
+export function Overview({ id, source, result, size, sound, share, where, notes, changed, steps, onOriginal, onJump, onEdit, onMake, onRestart, onGuide, onNote }: Props) {
   const { terms, full } = useSettings(), pattern = result.pattern!, ast = result.ast!, lang = terms === "pt" ? "pt" : "en";
   const needs = new Map(yarnNeeds(pattern).map((n) => [n.yarn, n])), stitches = pattern.stitches.filter((s) => s.counted).length;
   const text = about(source), cm = size?.measurements.boundsCm, spent = readTime(id), finished = share >= 1;
   const sides = cm && [cm.x, cm.y, cm.z], thick = sides?.filter((n) => n >= 0.5), flat = thick?.length === 2, shown = flat ? thick : sides;
   const per = (by: number) => shown!.map((n) => (n / by).toFixed(1)).join(" × ");
   const embroidered = new Set(pattern.cues.flatMap((c) => (c.type === "embroider" ? [c.yarn] : [])));
-  const named = (yarn: string, color: string) => { const n = colorName(color, terms === "pt" ? "uk" : terms); return n.replace("gray", "grey") === yarn.replace(/_/g, " ").replace("gray", "grey") ? "" : `, ${n}`; };
+  const hue = (color: string) => colorName(color, terms === "pt" ? "uk" : terms);
+  /** What the pattern calls a yarn, if that says more than its colour. */
+  const called = (yarn: string, color: string) => (yarn === "main" || hue(color).replace("gray", "grey") === yarn.replace(/_/g, " ").replace("gray", "grey") ? "" : `“${yarn.replace(/_/g, " ")}” in the pattern, `);
   return (
     <div className="overview">
       <h1>{pattern.name}</h1>
@@ -38,25 +43,25 @@ export function Overview({ id, source, result, size, sound, share, where, notes,
       </div>
 
       <h2>What you need</h2>
+      <p className="soft-text">Tap a colour to change it.{changed && <> <button type="button" className="link" onClick={onOriginal}>Undo all changes</button></>}</p>
       <ul className="needs">
         {ast.yarns.map((y) => {
           const n = needs.get(y.id), { weight, color, ball } = y.yarn;
           return (
             <li key={y.id}>
               <ColorPicker color={color} label={`Colour of ${y.id === "main" ? "the yarn" : y.id.replace(/_/g, " ")}`} disabled={!sound} onPick={(hex) => onEdit(colorEdit(source, y.span.line, hex))} />
-              <span><b>{y.id === "main" ? "Yarn" : `Yarn: ${y.id.replace(/_/g, " ")}`}</b>{named(y.id, color)}
-                <small><button type="button" className="link" onClick={() => onGuide("weight")}>{weight}</button>{WEIGHTS[weight.toLowerCase()] && ` (${WEIGHTS[weight.toLowerCase()]})`}{n ? `, about ${n.metres} m or ${Math.round(n.metres * 1.0936)} yards` : embroidered.has(y.id) ? ", a little to embroider with" : ""}{n?.grams !== undefined && `: ${n.grams} g, or ${n.balls} ${n.balls === 1 ? "ball" : "balls"} of ${ball!.g} g`}</small></span>
+              <span><b>Yarn: {hue(color)}</b>
+                <small>{called(y.id, color)}<button type="button" className="link" onClick={() => onGuide("weight")}>{weight}</button>{WEIGHTS[weight.toLowerCase()] && ` (${WEIGHTS[weight.toLowerCase()]})`}{n ? `, about ${n.metres} m or ${Math.round(n.metres * 1.0936)} yards` : embroidered.has(y.id) ? ", a little to embroider with" : ""}{n?.grams !== undefined && `: ${n.grams} g, or ${n.balls} ${n.balls === 1 ? "ball" : "balls"} of ${ball!.g} g`}</small></span>
             </li>
           );
         })}
         <li><span><b>Crochet hook, {ast.hookMm} mm</b>{HOOKS[ast.hookMm] && <small>US size {HOOKS[ast.hookMm]}</small>}</span></li>
         <li><span lang={lang}>{extras(result, { terms, full }).map((e) => <span key={e} className="extra">{e}</span>)}</span></li>
       </ul>
-      <p className="soft-text">Tap a colour to change it.</p>
 
       <h2>Finished size</h2>
       {ast.sizes && <label className="field">Size to make<select value={ast.size} disabled={!sound} onChange={(e) => onEdit(sizeEdit(source, e.target.value))}>{ast.sizes.map((s) => <option key={s} value={s}>{s}</option>)}</select></label>}
-      <p className="size" role="status">{shown ? <><b>{per(1)} cm</b> <span>({per(2.54)} in){flat && ", flat"}</span></> : "Working it out…"}</p>
+      <p className="size" role="status">{shown ? <><b>{per(1)} cm</b> <span>({per(2.54)} in){flat ? ", flat" : ""}</span>{!flat && <small>wide × high × deep</small>}</> : "Working it out…"}</p>
       <details className="own">
         <summary>Use your own yarn, hook or gauge</summary>
         <p className="soft-text">Make a small square in {guide("sc", terms).title.toLowerCase()} and count. The size and the amount of yarn follow. <button type="button" className="link" onClick={() => onGuide("gauge")}>How to measure</button></p>
@@ -72,6 +77,7 @@ export function Overview({ id, source, result, size, sound, share, where, notes,
 
       <h2>Your notes</h2>
       <textarea aria-label="Notes about this pattern" rows={3} value={notes[""] ?? ""} placeholder="Yarn you chose, changes you made, who it is for" onChange={(e) => onNote("", e.target.value)} />
+      {steps.some((s) => notes[s.id]) && <ul className="round-notes">{steps.map((s, i) => notes[s.id] && <li key={s.id}><button type="button" onClick={() => onJump(i)}><b>{s.heading}, {stepName(pattern, s).toLowerCase()}</b> {notes[s.id]}</button></li>)}</ul>}
       {Object.keys(ast.meta).length > 0 && <><h2>About the pattern</h2><dl>{Object.entries(ast.meta).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{/^https:\/\/\S+$/.test(v) ? <a href={v} target="_blank" rel="noreferrer">{v.replace(/^https:\/\/(www\.)?/, "")}</a> : v}</dd></div>)}</dl></>}
     </div>
   );

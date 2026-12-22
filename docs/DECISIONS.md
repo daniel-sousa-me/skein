@@ -79,16 +79,16 @@ Where iteration 1 departs from its spec or had to fill a gap, and why.
 
 ## The app
 
-- **One pattern has four views**: overview, make, read, code. They are the same on a phone and on a wide screen, and the model stays beside them. Nobody has to see the source to use a pattern.
-- **One app for everybody.** It has no levels, modes or beginner path, never asks how much somebody knows, and shows everybody the same things in the same places. What is on screen depends on what somebody is doing, and never on who they are. Details open on a tap, so that they are there for whoever wants them and in nobody's way. The difficulty on a card is about the pattern.
-- **It opens on a list of patterns**, because people have several projects at once. An example becomes one's own with the first change or stitch, and keeps its changes, progress and notes in the browser.
-- **Six people were played by assistants** who only saw the screen, with little, some and much experience, before the change and after it. Before, all three groups lost their way between `Pattern` (the source) and `Written` (the pattern), and nobody found out how to make a stitch. The second three finished what they set out to do, except that one missed pictures and an order to learn in, and one found a form that broke the file. Both are corrected.
+- **One app for everybody.** It has no levels, modes or paths for kinds of people, and never asks how much somebody knows. What is on screen depends on what somebody is doing, and never on who they are. Detail sits one tap behind the thing it belongs to: the way to make a stitch behind its name, a round's note on the round.
+- **The library is the front door.** People have several patterns on the go, so the app opens on theirs, with how far each is, and one way to add more: a file, pasted text, or a file dropped on the page. An example becomes one's own with the first change or stitch. Changes, progress and notes stay in the browser, and every pattern can go back to how it came.
+- **A pattern has three views**: overview (what it is and takes), make (stitch by stitch) and read (text, chart, counts). They are the same on a phone and on a wide screen, with the model beside them.
+- **The pattern file is behind the pattern**, under `More`. Files are mostly written by assistants, from outside, so the app is for looking at a pattern and crocheting with it. The file view keeps the editor, the format help and `Pull into shape`, which writes a `pin` into the file. The dialog for adding a pattern says where patterns come from, and copies the description of the format for an assistant.
+- **No difficulty and no time estimate.** Neither can be told from a file. A card says how many stitches there are.
 - **Names are written out** until somebody asks for abbreviations. The terms follow the language of the browser until they are chosen.
-- **Two ways to count**: each stitch, or the whole round. Sixty taps for a round are too many for those who can count.
-- **Every control over the model says what it is for** in the `View` menu, so that the model has three buttons and not nine.
-- **Level and time are estimates.** The difficulty is that of the hardest technique, or the middle one for more than three pieces. The time is ten stitches a minute.
+- **Two ways to count**: each stitch, or the whole round.
 - **A stitch in the guide opens a search for videos** and not one video, since those come and go. Only the name of the stitch leaves the browser, and only on a tap.
-- **A mistake in the file never closes the app.** A test cuts and breaks every line of two examples, and a guard around the pattern leads back to the list.
+- **A mistake in the file never closes the app.** A test cuts and breaks every line of two examples, and a guard around the pattern leads back to the library. Text that is not in the format is refused when it is added, with the reason.
+- **Reviewed by people who only saw the screen**, played by assistants: three before the new layout, three after it, and two who went through a list of wishes on a phone and a laptop and wrote down where they looked first. In the last review every wish was found at the first or second look. What it found is corrected: round notes are listed in the overview, the search takes everyday phrases, cards always show the finished piece, large charts open whole, and warnings are told in place.
 
 ## Checked against published patterns
 
