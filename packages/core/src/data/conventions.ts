@@ -20,7 +20,7 @@ export type PhraseKey =
   | "stuffLight" | "stuffMedium" | "stuffFirm" | "sew" | "sewFlat"
   | "placeRow" | "placeStitch" | "placeRange" | "placeLabel"
   | "placeSide" | "placeOtherSide" | "placeEnds" | "placeUnder" | "onto" | "ontoOne" | "ontoRow" | "ontoStart" | "ontoBack" | "inChain" | "inSkipped" | "inSkippedFront" | "inSkippedBehind" | "inYarn"
-  | "chartRounds" | "chartUnrolled" | "chartAllUnrolled" | "chartRowsOdd" | "chartRowsEven" | "chartBorrowed" | "size" | "chartAsMade" | "chartSide" | "chartSpiral" | "chartSpace" | "chartRing"
+  | "chartRounds" | "chartUnrolled" | "chartAllUnrolled" | "chartRowsOdd" | "chartRowsEven" | "chartBorrowed" | "size" | "chartAsMade" | "chartSide" | "chartSpiral" | "chartSpace" | "chartRing" | "chartBelow" | "chartCrab" | "chartCrabFlat" | "inBelow" | "inBelowOne"
   | "eyes" | "googlyEyes" | "beads" | "cuts" | "fixEye" | "fixBead" | "glue" | "embroider"
   | "stKey" | "stName" | "roundKey" | "roundName" | "spaceKey" | "spaceName" | "loopKeyBack" | "loopNameBack" | "loopKeyFront" | "loopNameFront";
 
@@ -52,7 +52,7 @@ const english = {
   chartUnrolled: "From round {n} on, the rounds are drawn as rows, one above the other, and all go from right to left. In grey, the round before.",
   chartRowsOdd: "Start at the bottom. Each row begins at its number: odd rows go from right to left, and even rows from left to right.",
   chartRowsEven: "Start at the bottom. Each row begins at its number: odd rows go from left to right, and even rows from right to left.",
-  chartBorrowed: "Grey: stitches of a finished piece to work into.", chartAsMade: "Each sign names the stitch as you make it, on both sides of the work.", chartRing: "magic ring", size: "Size: {name}",
+  chartBorrowed: "Grey: stitches of a finished piece to work into.", chartAsMade: "Each sign names the stitch as you make it, on both sides of the work.", chartRing: "magic ring", inBelow: "{items} in st {n} rows below", inBelowOne: "{items} in st 1 row below", chartBelow: "A long stem leads down to the row that the stitch is worked into.", chartCrab: "The last round goes backwards, clockwise.", chartCrabFlat: "The last round goes backwards, from left to right.", size: "Size: {name}",
   chartSide: "The right side faces you in the rows that go from right to left.", chartSpiral: "The rounds go on in a spiral, without a join.", chartSpace: "Stitches over a run of chains go into the space under it, around the chains.",
   stKey: "st(s)", stName: "stitch(es)", roundKey: "Rnd", roundName: "round", spaceKey: "ch-sp", spaceName: "chain space",
   loopKeyBack: "blo", loopNameBack: "back loop only", loopKeyFront: "flo", loopNameFront: "front loop only",
@@ -61,7 +61,7 @@ const english = {
 export const CONVENTIONS: Record<string, Convention> = {
   us: {
     id: "us", title: "US",
-    names: { ch: "chain", slst: "slip stitch", sc: "single crochet", hdc: "half double crochet", dc: "double crochet", tr: "treble crochet", dtr: "double treble crochet" },
+    names: { ch: "chain", slst: "slip stitch", sc: "single crochet", hdc: "half double crochet", dc: "double crochet", tr: "treble crochet", dtr: "double treble crochet", esc: "extended single crochet", ehdc: "extended half double crochet", edc: "extended double crochet", rsc: "reverse single crochet (crab stitch), worked backwards" },
     phrases: {
       ...english, yarn: "Yarn: {name}, {weight}, color {color}", gauge: "Gauge: {st} {n} x {rows} rows = {cm} cm",
       incName: "increase ({st} 2 in same st)", decName: "decrease ({st}2tog)", togName: "{st} {n} together",
@@ -70,7 +70,7 @@ export const CONVENTIONS: Record<string, Convention> = {
   },
   uk: {
     id: "uk", title: "UK",
-    names: { ch: "chain", slst: "slip stitch", sc: "double crochet", hdc: "half treble crochet", dc: "treble crochet", tr: "double treble crochet", dtr: "triple treble crochet" },
+    names: { ch: "chain", slst: "slip stitch", sc: "double crochet", hdc: "half treble crochet", dc: "treble crochet", tr: "double treble crochet", dtr: "triple treble crochet", esc: "extended double crochet", ehdc: "extended half treble crochet", edc: "extended treble crochet", rsc: "reverse double crochet (crab stitch), worked backwards" },
     phrases: {
       ...english, gauge: "Tension: {st} {n} x {rows} rows = {cm} cm",
       incName: "increase ({st} 2 in same st)", decName: "decrease ({st}2tog)", togName: "{st} {n} together",
@@ -80,7 +80,7 @@ export const CONVENTIONS: Record<string, Convention> = {
   // European Portuguese. Needs a native review before release.
   pt: {
     id: "pt", title: "Português",
-    names: { ch: "corrente", slst: "ponto baixíssimo", sc: "ponto baixo", hdc: "meio ponto alto", dc: "ponto alto", tr: "ponto alto duplo", dtr: "ponto alto triplo" },
+    names: { ch: "corrente", slst: "ponto baixíssimo", sc: "ponto baixo", hdc: "meio ponto alto", dc: "ponto alto", tr: "ponto alto duplo", dtr: "ponto alto triplo", esc: "ponto baixo estendido", ehdc: "meio ponto alto estendido", edc: "ponto alto estendido", rsc: "ponto caranguejo, trabalhado para trás" },
     phrases: {
       materials: "Materiais", abbreviations: "Abreviaturas", finishing: "Acabamentos",
       yarn: "Fio: {name}, {weight}, cor {color}", yarnNeed: ", cerca de {m} m", hook: "Agulha: {mm} mm", gauge: "Amostra: {n} {st} x {rows} carreiras = {cm} cm", make: "{part} (fazer {n})", copyOf: "{part} {i} de {n}",
@@ -110,7 +110,7 @@ export const CONVENTIONS: Record<string, Convention> = {
       chartUnrolled: "A partir da volta {n}, as voltas estão desenhadas como carreiras, umas por cima das outras, e vão todas da direita para a esquerda. A cinzento, a volta anterior.",
       chartRowsOdd: "Começar em baixo. Cada carreira começa no seu número: as ímpares vão da direita para a esquerda e as pares da esquerda para a direita.",
       chartRowsEven: "Começar em baixo. Cada carreira começa no seu número: as ímpares vão da esquerda para a direita e as pares da direita para a esquerda.",
-      chartBorrowed: "A cinzento: pontos de uma peça já feita, sobre os quais se trabalha.", chartAsMade: "Cada símbolo indica o ponto tal como é feito, dos dois lados do trabalho.", chartRing: "anel mágico", size: "Tamanho: {name}",
+      chartBorrowed: "A cinzento: pontos de uma peça já feita, sobre os quais se trabalha.", chartAsMade: "Cada símbolo indica o ponto tal como é feito, dos dois lados do trabalho.", chartRing: "anel mágico", inBelow: "{items} no pt {n} carreiras abaixo", inBelowOne: "{items} no pt 1 carreira abaixo", chartBelow: "Uma haste comprida leva à carreira onde o ponto é trabalhado.", chartCrab: "A última volta segue ao contrário, no sentido dos ponteiros do relógio.", chartCrabFlat: "A última volta segue ao contrário, da esquerda para a direita.", size: "Tamanho: {name}",
       chartSide: "O lado direito está virado para si nas carreiras que vão da direita para a esquerda.", chartSpiral: "As voltas continuam em espiral, sem unir.", chartSpace: "Os pontos por cima de um grupo de correntes trabalham-se no espaço por baixo, à volta das correntes.",
       stKey: "pt(s)", stName: "ponto(s)", roundKey: "Volta", roundName: "volta", spaceKey: "esp de corr", spaceName: "espaço de correntes",
       loopKeyBack: "alça de trás", loopNameBack: "trabalhar só na alça de trás", loopKeyFront: "alça da frente", loopNameFront: "trabalhar só na alça da frente",

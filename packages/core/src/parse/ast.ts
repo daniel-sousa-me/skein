@@ -11,6 +11,8 @@ export interface PatternAst {
   gauge: { stitches: number; rows: number; cm: number };
   /** Colour charts. */
   grids: GridAst[];
+  /** Groups of stitches with a name. */
+  defs: Map<string, Item[]>;
   parts: PartAst[];
   cues: CueAst[];
 }
@@ -59,6 +61,8 @@ export type Target =
   | { type: "chain"; n: number; span: Span }
   /** Stitches that the row has skipped, one for each. The new ones cross in front of those made since, or behind. */
   | { type: "skipped"; lap?: 1 | -1; span: Span }
+  /** As many rows under the next stitch. */
+  | { type: "below"; rows: number; span: Span }
   | { type: "ref"; ref: Ref; span: Span };
 
 export interface StitchItem {
@@ -72,6 +76,8 @@ export interface RepeatItem {
   type: "repeat"; items: Item[]; times: number | "around"; timesSpan: Span;
   /** False for the short form `inc x6`. */
   bracketed: boolean; span: Span;
+  /** The name of a group from the header. `once` means that no number was written. */
+  name?: string; once?: boolean;
 }
 export interface SkipItem { type: "skip"; n: number; span: Span }
 export interface LeaveItem { type: "leave"; span: Span }

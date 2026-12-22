@@ -78,6 +78,8 @@ export interface Stitch {
   /** 1-based; 0 for stitches that are not counted. */
   indexInRow: number;
   counted: boolean;
+  /** It is worked into a row further down, over these stitches of the row before, one for each anchor. */
+  below?: number[];
   /** Unfinished stitches worked into the same place and closed together, as in a cluster. */
   legs?: number;
   /** Its legs stand out of the fabric: 1 toward whoever makes it, -1 away from them, 0 to both sides. */

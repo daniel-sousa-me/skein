@@ -11,8 +11,9 @@ export interface ParseResult { ast?: PatternAst; diagnostics: Diagnostic[] }
 
 const MAX_INT = 100_000;
 const CUES = ["stuff", "sew", "tie", "pin", "stiff", "lay", "up", "view", "eye", "bead", "cut", "glue", "embroider"];
-const HEADER = ["pattern", "yarn", "hook", "gauge", "sizes", "let", "grid", "part", "shape"];
+const HEADER = ["pattern", "yarn", "hook", "gauge", "sizes", "let", "def", "grid", "part", "shape"];
 /** Words that can stand before or after a number, so no variable can have their name. */
+const KEYWORDS = ["skip", "leave", "join", "tch", "color", "mr", "next", "sp", "ring", "below", "skipped"];
 const TAKEN = ["in", "x", "around", "grid", "strength", "to", "on", "of", "at", "turn", "lean", "as", "mm", "cm", "sizes", "let", "make"];
 
 /** Recursive descent over one statement per line. A bad line is reported and skipped. */
@@ -20,10 +21,10 @@ export function parse(source: string): ParseResult {
   const diagnostics: Diagnostic[] = [];
   const lines = source.split("\n");
   const ast: PatternAst = {
-    name: "", meta: {}, yarns: [], hookMm: 0, gauge: { stitches: 0, rows: 0, cm: 0 }, grids: [], parts: [], cues: [],
+    name: "", meta: {}, yarns: [], hookMm: 0, gauge: { stitches: 0, rows: 0, cm: 0 }, grids: [], defs: new Map(), parts: [], cues: [],
   };
   const seen: Record<string, boolean> = {};
-  const vars = new Map<string, number>();
+  const vars = new Map<string, number>(), defs = new Map<string, Token[]>();
   let sizes: Sizes | undefined;
   let section: "header" | "part" | "shape" = "header";
   let part: PartAst | undefined;
@@ -35,8 +36,8 @@ export function parse(source: string): ParseResult {
     const read = lexLine(lines[n], n + 1);
     if (read.length === 0) continue;
     // Free text in the header, such as a date, may hold a slash of its own.
-    const { tokens, error } = section === "header" && !["hook", "gauge", "let", "part"].includes(read[0].text) ? { tokens: read } as ReturnType<typeof pickSize> : pickSize(read, sizes);
-    const p = new Line(tokens, lines[n], vars);
+    const { tokens, error } = section === "header" && !["hook", "gauge", "let", "def", "part"].includes(read[0].text) ? { tokens: read } as ReturnType<typeof pickSize> : pickSize(read, sizes);
+    const p = new Line(tokens, lines[n], vars, defs);
     lastSpan = p.whole();
     try {
       const bad = tokens.find((t) => t.type === "bad") ?? (error && { ...tokens[0], error });
@@ -133,7 +134,7 @@ export function parse(source: string): ParseResult {
     }
     if (word === "grid" && next?.type === "id") fail("E_SYNTAX", p.whole(), "A chart comes before the parts.", { hint: "Move it between the header and the first part." });
     if (part) part.damaged = true;
-    if (word === "let" || word === "sizes") fail("E_SYNTAX", p.whole(), `\`${word}\` belongs in the header.`, { hint: "Move it above the first part." });
+    if (word === "let" || word === "sizes" || word === "def") fail("E_SYNTAX", p.whole(), `\`${word}\` belongs in the header.`, { hint: "Move it above the first part." });
     if (UNSUPPORTED[word]) unsupported(word, head.span);
     if (CUES.includes(word))
       fail("E_SYNTAX", head.span, `\`${word}\` is a shaping cue and belongs in the shape block.`, { hint: "Put a line `shape:` before the cues." });
@@ -227,6 +228,20 @@ export function parse(source: string): ParseResult {
         value = Math.round(value * 1e6) / 1e6;
         if (value < 0 || value > MAX_INT) fail("E_LIMIT", p.whole(), `\`${id.text}\` comes to ${value}, but it must be from 0 to ${MAX_INT}.`, { hint: "Check the sum." });
         vars.set(id.text, value);
+        return;
+      }
+      case "def": {
+        p.next();
+        const id = p.id("a name for the group"), known = [...KEYWORDS, ...TAKEN];
+        if (known.includes(id.text) || /^[xR]\d+$/.test(id.text) || LOOPS[id.text] || resolveStitch(id.text)) fail("E_SYNTAX", id.span, `\`${id.text}\` has a meaning already, so it cannot name a group.`, { hint: "Use another word, for example: def shell = (dc 5) in next" });
+        if (defs.has(id.text) || vars.has(id.text)) fail("E_DUPLICATE", id.span, `\`${id.text}\` is defined twice.`, { hint: "Give each group its own name." });
+        p.expect("=", "`=` and the stitches");
+        const body = p.left(), items = sequence(p, false);
+        p.end();
+        const odd = items.find((i) => i.type === "on" || i.type === "leave" || i.type === "join" || i.type === "tch");
+        if (odd) fail("E_MODE", odd.span, `\`${odd.type}\` belongs to one row, so it cannot be part of a named group.`, { hint: "Write it in the row." });
+        if (!items.length) fail("E_SYNTAX", p.whole(), "The group has no stitches in this size.", { hint: "Leave it out where it is used." });
+        defs.set(id.text, body); ast.defs.set(id.text, items);
         return;
       }
       case "grid": {
@@ -389,6 +404,13 @@ function item(p: Line, inGroup: boolean): Item {
   }
   if (t!.type !== "id") p.expected("a stitch, `[`, `(`, `skip`, `leave`, `tch`, `join` or `color`", t);
 
+  const def = p.def(t!.text);
+  if (def) {
+    p.next();
+    // Its stitches belong to the line that uses it.
+    const inner = new Line(def.map((q) => ({ ...q, span: start })), p.text, ...p.names()), items = sequence(inner, inGroup), times = repeatCount(p);
+    return { type: "repeat", items, times: times?.value ?? 1, timesSpan: times?.span ?? start, bracketed: true, name: t!.text, ...(!times && { once: true }), span: joinSpans(start, p.last()) };
+  }
   switch (t!.text) {
     case "skip": {
       outside("`skip`"); p.next();
@@ -456,7 +478,7 @@ function stitch(p: Line): StitchItem {
   const start = t.span;
   let loop: string | undefined;
   if (LOOPS[t.text]) { loop = t.text; t = p.id(`a stitch after \`${loop}\``); }
-  if (t.text !== "mr" && !resolveStitch(t.text)) unknownStitch(t);
+  if (t.text !== "mr" && !resolveStitch(t.text)) unknownStitch(t, p.names()[1] && [...p.names()[1]!.keys()]);
   if (loop && resolveStitch(t.text)?.site) fail("E_SYNTAX", joinSpans(start, t.span), "A post stitch goes around the stitch below, so it has no loop to choose.", { hint: `Write \`${t.text}\` without \`${loop}\`.` });
   const s: StitchItem = { type: "stitch", name: t.text, nameSpan: t.span, loop, span: start };
   if (p.peek()?.text === "grid") {
@@ -506,6 +528,12 @@ function target(p: Line): Target {
       const lap = p.accept("behind") ? -1 : p.accept("front") ? 1 : undefined;
       return { type: "skipped", ...(lap && { lap }), span: joinSpans(start, p.last()) };
     }
+    if (t.text === "below") {
+      p.next();
+      const n = p.atNumber() ? p.int("a number of rows") : { value: 1, span: t.span };
+      if (n.value < 1) fail("E_SYNTAX", n.span, "`below` goes at least one row down.", { hint: "To work into the next stitch, use `in next`." });
+      return { type: "below", rows: n.value, span: joinSpans(start, n.span) };
+    }
     if (UNSUPPORTED[t.text]) unsupported(t.text, t.span);
   }
   return p.expected("`next`, `sp`, `ring`, `skipped`, `ch 3` or a reference such as `head.R2[3]` after `in`", t, t?.text === "same" || t?.text === "st" ? "To put several stitches into one, write `(sc 3) in next`." : undefined);
@@ -539,7 +567,7 @@ export function resolveStitch(name: string): StitchForm | undefined {
   return undefined;
 }
 
-function unknownStitch(t: Token): never {
+function unknownStitch(t: Token, defs: string[] = []): never {
   const name = t.text;
   const extra: Partial<Diagnostic> = {};
   if (Object.hasOwn(UNSUPPORTED, name)) unsupported(name, t.span);
@@ -552,7 +580,7 @@ function unknownStitch(t: Token): never {
           extra.hint = `${terms.toUpperCase()} ${name} is \`${kind}\` in US terms.`;
           extra.fix = { span: t.span, replacement: kind };
         }
-    const near = extra.hint ? undefined : closest(name, [...Object.keys(STITCH_DEFS), ...Object.keys(SUGAR), ...Object.keys(POPS), "skip", "leave", "join", "on", "tch", "color", "mr"]);
+    const near = extra.hint ? undefined : closest(name, [...Object.keys(STITCH_DEFS), ...Object.keys(SUGAR), ...Object.keys(POPS), "skip", "leave", "join", "on", "tch", "color", "mr", ...defs]);
     if (near) { extra.hint = `Did you mean \`${near}\`?`; extra.fix = { span: t.span, replacement: near }; }
     extra.hint ??= `Known stitches are ${Object.keys(STITCH_DEFS).join(", ")}, plus inc, dec and forms such as sc2tog, fpdc and bobble. Stitches are named in US terms.`;
   }
@@ -709,7 +737,12 @@ function strength(p: Line): number {
 /** A cursor over the tokens of one line. */
 export class Line {
   private i = 0;
-  constructor(private tokens: Token[], readonly text: string, private vars?: ReadonlyMap<string, number>) {}
+  constructor(private tokens: Token[], readonly text: string, private vars?: ReadonlyMap<string, number>, private defs?: ReadonlyMap<string, Token[]>) {}
+
+  names() { return [this.vars, this.defs] as const; }
+  def(name: string): Token[] | undefined { return this.defs?.get(name); }
+  /** What has not been read yet. */
+  left(): Token[] { return this.tokens.slice(this.i); }
 
   all(): Token[] { return this.tokens; }
   /** A number, or the name of one. */

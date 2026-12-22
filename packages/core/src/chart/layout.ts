@@ -36,7 +36,7 @@ export interface Chart {
 }
 
 /** How tall signs are. A slip stitch is a dot. */
-const TALL: Record<string, number> = { slst: 0.4, sc: 1, hdc: 1.5, dc: 2.1, tr: 2.9, dtr: 3.7 };
+const TALL: Record<string, number> = { slst: 0.4, sc: 1, hdc: 1.5, dc: 2.1, tr: 2.9, dtr: 3.7, esc: 1.35, ehdc: 1.85, edc: 2.5, rsc: 1 };
 /** The room along the row that a chain of a loop takes at least, and its length on the paper. */
 const TIGHT = 0.5, CHAIN = 0.86;
 /** Room before the start of a round, for its number. */
@@ -49,7 +49,7 @@ const AIRY = 1.25;
 /** Along the row, and away from its foundation. Rounds measure along in radians, and away from the centre. */
 type Place = [number, number];
 /** A stitch with a foot, and the chains made just before it. */
-interface Node { s: Stitch; chains: Stitch[]; feet: Place[]; want: number | undefined; at: number }
+interface Node { /** The height of what it covers, if it goes into a row further down. */ floor?: number; s: Stitch; chains: Stitch[]; feet: Place[]; want: number | undefined; at: number }
 
 const free = (s: Stitch) => s.kind === "ch" && !s.anchors.length;
 
@@ -88,7 +88,7 @@ export function layChart(pattern: Pattern, part: Part): Chart {
       chart.unrolled = row.number;
       before.stitches.filter((id) => stitches[id].counted).forEach((id, i) => { place(id, [i, 0]); chart.borrowed.push({ at: spot([i, 0]), along: [-1, 0] }); });
     }
-    const forward = rounds ? 1 : row.direction, mine = new Set(row.stitches), all = row.stitches.map((id) => stitches[id]);
+    const forward = row.direction, mine = new Set(row.stitches), all = row.stitches.map((id) => stitches[id]);
     const first = all.findIndex((s) => s.counted || !free(s)), turning = all.slice(0, Math.max(0, first)), rest = all.slice(Math.max(0, first));
     const join = rest.length && !rest[rest.length - 1].counted && rest[rest.length - 1].kind === "slst" ? rest.pop() : undefined;
 
@@ -158,6 +158,7 @@ export function layChart(pattern: Pattern, part: Part): Chart {
       const feet = (all: Stitch["anchors"]) => all.map((a) => footOf(a, n.s)).filter((f) => f !== undefined);
       n.feet = feet(n.s.anchors);
       const under = feet(bases[n.s.id].anchors);
+      if (n.s.below && under.length) n.floor = under.reduce((t, f) => t + f[1], 0) / under.length;
       if (under.length) n.want = under.reduce((t, f) => t + f[0], 0) / under.length;
     }
     if (!nodes.length) {
@@ -178,7 +179,7 @@ export function layChart(pattern: Pattern, part: Part): Chart {
     const need = gaps.reduce((a, b) => a + b, 0) + closing;
     const ringed = nodes.some((n) => !n.feet.length);
     // Raised stitches reach down to a post, and end level with the others.
-    const raised = (s: Stitch) => s.lap !== undefined || s.anchors[0].site.endsWith("-post"), level = Math.max(...nodes.filter((n) => !raised(n.s)).map((n) => TALL[n.s.kind] ?? 1));
+    const raised = (s: Stitch) => s.lap !== undefined || s.below !== undefined || s.anchors[0].site.endsWith("-post"), level = Math.max(...nodes.filter((n) => !raised(n.s)).map((n) => TALL[n.s.kind] ?? 1));
     const height = (n: Node) => (raised(n.s) && level > 0 ? level : TALL[n.s.kind] ?? 1);
     const inner = ringed ? ringRadius(chart, need) : 0;
     if (ringed) nodes.forEach((n, i) => {
@@ -186,7 +187,7 @@ export function layChart(pattern: Pattern, part: Part): Chart {
       const share = nodes.map((q, k) => (k ? 1 : 0) + CHAIN * q.chains.length), total = share.reduce((a, b) => a + b, 0) + 1 + CHAIN * trailing.length + (motif ? 0 : 0.9);
       n.want = (share.slice(0, i + 1).reduce((a, b) => a + b, 0) * TAU) / total;
     });
-    const base = (n: Node) => (n.feet.length ? n.feet.reduce((t, f) => t + f[1], 0) / n.feet.length : inner);
+    const base = (n: Node) => (n.floor !== undefined ? n.floor : n.feet.length ? n.feet.reduce((t, f) => t + f[1], 0) / n.feet.length : inner);
 
     let lift = 0;
     for (let k = 0; k < 400; k++) {
@@ -260,7 +261,7 @@ export function layChart(pattern: Pattern, part: Part): Chart {
 
   /** Chains that stand up from a stitch: a ring of them for a picot, and a straight line with stitches beside it for a leaf. */
   function spur(run: Stitch[], worked: Stitch[], from: Place, row: number): void {
-    const u = unit(from[1]), way = rounds ? 1 : part.rows.find((r) => r.number === row)!.direction;
+    const u = unit(from[1]), way = part.rows.find((r) => r.number === row)!.direction;
     const into = run.findIndex((s) => worked[0].anchors[0].stitch === s.id);
     if (worked.length === 1 && worked[0].kind === "slst") {
       const stem = run.slice(0, into), ring = run.slice(into), r = Math.max(0.42, ((ring.length + 0.6) * CHAIN) / TAU);

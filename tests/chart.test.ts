@@ -23,13 +23,13 @@ function readBack(p: Pattern, chart: Chart): void {
     const round = part.mode !== "rows" && !(chart.unrolled !== undefined && row.number >= chart.unrolled);
     if (start && grown.length) {
       if (round) {
-        const turn = (q: Spot) => { const a = Math.atan2(q[1], q[0]) - Math.atan2(start[1], start[0]); return a < 0 ? a + 2 * Math.PI : a; };
+        const turn = (q: Spot) => { const a = row.direction * (Math.atan2(q[1], q[0]) - Math.atan2(start[1], start[0])); return a < 0 ? a + 2 * Math.PI : a; };
         // The number stands halfway up the round.
         const halfway = (s: Sign): Spot => [(s.top[0] + s.feet[0][0]) / 2, (s.top[1] + s.feet[0][1]) / 2];
         expect(grown.map((s) => turn(halfway(s))).every((v, k, all) => !k || v > all[k - 1]), `${where} goes counter-clockwise from its number`).toBe(true);
       } else {
         const way = Math.sign(grown[0].top[0] - start[0]);
-        expect(way, `${where} begins at the right edge`).toBe(part.mode === "rows" ? ((i % 2 === 1) === chart.leftward ? -1 : 1) : -1);
+        expect(way, `${where} begins at the right edge`).toBe(part.mode === "rows" ? ((i % 2 === 1) === chart.leftward ? -1 : 1) : -row.direction);
         expect(grown.map((s) => s.top[0] * way).every((v, k, all) => !k || v > all[k - 1]), `${where} goes on from its number`).toBe(true);
       }
     }
@@ -39,6 +39,13 @@ function readBack(p: Pattern, chart: Chart): void {
     const under = i ? part.rows[i - 1].stitches.filter((id) => real(p, id) && p.stitches[id].counted && at.has(id)).map((id) => at.get(id)!) : [];
     const pieces = part.rows[i - 1]?.offers !== undefined || chart.unrolled === row.number;
     for (const s of grown) s.stitch.anchors.forEach((a, k) => {
+      if (s.stitch.below) {
+        // The foot of a long stem stands on the row it goes down to, and the top over what it covers.
+        const row = part.rows.find((r) => r.number === p.stitches[a.stitch].row)!.stitches.filter((id) => at.has(id) && p.stitches[id].counted).map((id) => at.get(id)!);
+        expect(row.reduce((m, q) => (far(q.top, s.feet[k]) < far(m.top, s.feet[k]) ? q : m)).stitch.id, `${where}, a stitch into a row below`).toBe(a.stitch);
+        expect(under.reduce((m, q) => (far(q.top, s.top) < far(m.top, s.top) ? q : m)).stitch.id).toBe(s.stitch.below[k]);
+        return;
+      }
       if (p.stitches[a.stitch].kind === "ring" || pieces || !part.rows[i - 1]?.stitches.includes(a.stitch)) return;
       const foot = s.feet[k], near = under.reduce((m, q) => (far(q.top, foot) < far(m.top, foot) ? q : m));
       if (a.site === "space") expect(near.stitch.kind, `${where} into a space`).toBe("ch");
@@ -56,6 +63,10 @@ const ROWS: Record<string, [string, ...string[]]> = {
   "chain loops and shells": ["rows", "R0: ch 26", "R1: skip 1, sc 25", "R2: tch 1, sc, [ch 5, skip 3, sc] x6", "R3: tch 5, [sc in sp, ch 5] x5, sc in sp, ch 2, dc in next", "R4: tch 1, sc, [skip 1, (dc 5) in sp, sc in next] x6"],
   "clusters and loops": ["rows", "R0: ch 13", "R1: skip 1, sc 12", "R2: tch 1, blo sc 3, flo sc 3, bobble, puff, dc3tog in next, popcorn, sc 2", "R3: tch 1, sc 4, ch 3, slst in ch 3, sc 8"],
   "a corner in lace": ["rounds joined", "R0: ch 6, join", "R1: tch 3 as dc, dc 15 in ring, join", "R2: tch 1, [sc, ch 5, skip 1] x8, join", "R3: tch 1, [skip 1, (sc, hdc, dc 3, hdc, sc) in sp] x8, join"],
+  spikes: ["rows", "R0: ch 14", "R1: skip 1, sc 13", "R2-R4: tch 1, sc 13", "R5: tch 1, sc, [sc in below 1, sc in below 2, sc in below 3, sc] x3"],
+  "mosaic crochet": ["rows", "R0: ch 10", "R1: skip 1, sc 9", "R2: tch 1, sc 9", "R3: tch 1, sc, [ch 1, skip 1, sc 3] x2", "R4: tch 1, [sc 3, ch 1, skip 1] x2, sc", "R5: tch 1, sc, [flo dc in below 2, sc 3] x2"],
+  "extended stitches with a crab edge": ["rows", "R0: ch 10", "R1: skip 1, esc 9", "R2: tch 2, ehdc 9", "R3: tch 3, edc 9", "R4: tch 1, rsc 9"],
+  "a round of crab stitch": ["rounds joined", "R0: ch 4, join", "R1: tch 1, (sc 8) in ring, join", "R2: tch 1, inc x8, join", "R3: tch 1, rsc 16, join"],
   "a cone": ["rounds spiral", "R1: mr 6", "R2: sc 6", "R3: inc x6", "R4-R8: sc 12"],
 };
 

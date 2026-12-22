@@ -107,6 +107,13 @@ export function buildModel(crossed: Pattern): Model {
     for (const id of row.stitches) if (stitches[id].counted && stitches[id].pops === undefined) tallest = Math.max(tallest, height[id]);
     for (const id of row.stitches) if (stitches[id].pops !== undefined && tallest > 0) height[id] = Math.min(height[id], tallest);
   }
+  // A stitch into a row further down ends level with those beside it.
+  for (const part of pattern.parts) for (const row of part.rows) {
+    if (!row.stitches.some((id) => stitches[id].below)) continue;
+    let beside = 0;
+    for (const id of row.stitches) if (stitches[id].counted && !stitches[id].below) beside = Math.max(beside, height[id]);
+    for (const id of row.stitches) if (stitches[id].below) height[id] = beside || Math.min(height[id], pattern.contexts[stitches[id].context].rowMm);
+  }
   // A post that leans reaches less high.
   // But its loops are drawn up longer where the row beside it is taller.
   const leaning = new Map<number, number>();

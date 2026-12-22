@@ -95,6 +95,8 @@ function draw(pattern: Pattern, part: Part, chart: Chart, title: string, opts: {
   if (!loop && part.rows.length > 2) paragraph(say("chartSide"));
   if (part.mode === "rounds-spiral") paragraph(say("chartSpiral"));
   if (part.rows[0].offers !== undefined) paragraph(say("chartBorrowed"));
+  if (chart.signs.some((s) => s.stitch.below)) paragraph(say("chartBelow"));
+  if (loop && chart.signs.some((s) => s.stitch.kind === "rsc")) paragraph(say(chart.unrolled === undefined ? "chartCrab" : "chartCrabFlat"));
   const spaces = chart.signs.filter((s) => s.stitch.anchors[0]?.site === "space");
   if (spaces.length) paragraph(say("chartSpace"));
   if (!loop && chart.signs.some((s) => { const t = traits(s.stitch); return t.post || t.loop || t.form; })) paragraph(say("chartAsMade"));
@@ -114,7 +116,7 @@ function draw(pattern: Pattern, part: Part, chart: Chart, title: string, opts: {
   };
   if (chart.ring) entry([oval([0, 0.4], [1, 0], 0.36, 0.36)], say("chartRing"), 0.8);
   for (const s of rest) {
-    const t = traits(s), tall = { ch: 0.4, slst: 0.4, sc: 1, hdc: 1.35, dc: 1.7, tr: 2.1, dtr: 2.5 }[s.kind] ?? 1, flat = s.kind === "ch" || s.kind === "slst";
+    const t = traits(s), tall = { ch: 0.4, slst: 0.4, sc: 1, hdc: 1.35, dc: 1.7, tr: 2.1, dtr: 2.5, esc: 1.25, ehdc: 1.6, edc: 1.95 }[s.kind] ?? 1, flat = s.kind === "ch" || s.kind === "slst";
     const feet: Spot[] = flat ? [] : Array.from({ length: t.over }, (_, i) => [(i - (t.over - 1) / 2) * 0.7, t.post || t.loop ? 0.1 : 0]);
     const lines = strokes({ stitch: { ...s, chains: undefined }, row: 0, feet, top: [0, flat ? 0.2 : tall], along: [1, 0] });
     if (t.kind === "ch" || !seen.size) { if ([...rest].filter((q) => q.kind === "ch")[0] !== s) continue; }

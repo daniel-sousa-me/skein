@@ -15,7 +15,7 @@ const found = (source: string) => { const r = compile(source); return [...r.diag
 
 describe("the reference", () => {
   it("stays short and covers every code", () => {
-    expect(text.split("\n").length).toBeLessThan(400);
+    expect(text.split("\n").length).toBeLessThan(410);
     expect([...table.keys()].sort()).toEqual(Object.keys(CODES).sort());
   });
   const tried = [...table].filter(([c]) => !["W_UNSEWN_PART", "W_UNKNOWN_SITE", "W_NOT_CONVERGED"].includes(c));

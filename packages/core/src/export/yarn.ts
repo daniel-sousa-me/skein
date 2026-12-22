@@ -22,6 +22,8 @@ export function yarnNeeds(pattern: Pattern): YarnNeed[] {
     const { yarns: [yarn], stitchMm, rowMm } = pattern.contexts[s.context];
     const legs = Math.max(1, s.anchors.length) * (s.legs ?? 1);
     let need = AROUND * stitchMm * def.widthStitches + UP * rowMm * def.heightRows * legs;
+    // Its loops are drawn up from further down.
+    if (s.below) for (const a of s.anchors) need += UP * rowMm * Math.max(0, s.row - 1 - pattern.stitches[a.stitch].row);
     if (!ends.has(`${s.part} ${yarn}`)) { ends.add(`${s.part} ${yarn}`); need += TAILS_MM; }
     mm.set(yarn, (mm.get(yarn) ?? 0) + need);
   }

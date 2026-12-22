@@ -13,14 +13,33 @@ const known = new WeakMap<Pattern, Uncrossed>();
 
 export function uncross(pattern: Pattern): Uncrossed {
   let found = known.get(pattern);
-  if (!found) known.set(pattern, (found = work(pattern)));
+  if (!found) known.set(pattern, (found = work(forwards(pattern))));
   return found;
+}
+
+/** A round of crab stitch goes backwards. The fabric is that of the same round made forwards. */
+function forwards(pattern: Pattern): Pattern {
+  const turned = new Set<number>(), { stitches } = pattern;
+  const flip = (ids: number[]) => {
+    const at = ids.map((id, i) => (stitches[id].counted ? i : -1)).filter((i) => i >= 0), out = ids.slice();
+    at.forEach((i, k) => { out[i] = ids[at[at.length - 1 - k]]; });
+    return out;
+  };
+  const parts = pattern.parts.map((p) => (p.mode === "rows" || !p.rows.some((r) => r.direction === -1) ? p : { ...p, rows: p.rows.map((r) => {
+    if (r.direction === 1) return r;
+    for (const id of r.stitches) turned.add(id);
+    return { ...r, direction: 1 as const, stitches: flip(r.stitches) };
+  }) }));
+  if (!turned.size) return pattern;
+  const strands = pattern.strands.map((s) => ({ ...s, stitches: [...s.stitches.filter((id) => !turned.has(id)), ...flip(s.stitches.filter((id) => turned.has(id)))] }));
+  return { ...pattern, parts, strands };
 }
 
 function work(pattern: Pattern): Uncrossed {
   const legs = new Map<number, Leg[]>();
-  if (!pattern.stitches.some((s) => s.lap !== undefined)) return { pattern, legs };
-  const stitches = pattern.stitches.slice(), place = new Int32Array(stitches.length).fill(-1);
+  if (!pattern.stitches.some((s) => s.lap !== undefined || s.below)) return { pattern, legs };
+  // A stitch into a row further down stands in the fabric where it covers the row before.
+  const stitches = pattern.stitches.map((s) => (s.below ? { ...s, anchors: s.below.map((stitch) => ({ stitch, site: "top" })) } : s)), place = new Int32Array(stitches.length).fill(-1);
   for (const { stitches: y } of pattern.strands) y.filter((id) => stitches[id].counted).forEach((id, i) => { place[id] = i; });
   for (const part of pattern.parts) for (const row of part.rows) {
     if (!row.stitches.some((id) => stitches[id].lap !== undefined)) continue;

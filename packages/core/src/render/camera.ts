@@ -31,7 +31,7 @@ export function facesAway(pattern: Pattern, part: Part = pattern.parts[0]): bool
   for (const r of rows) {
     const line = r.stitches.map(at).filter((s) => s.counted);
     if (line.some((s) => s.pops === -1)) return r.direction === 1;
-    if (line.some((s) => s.lap !== undefined || s.anchors[0]?.site === "front-post" || s.context !== line[0].context)) return r.direction === -1;
+    if (line.some((s) => s.lap !== undefined || s.below || s.anchors[0]?.site === "front-post" || s.context !== line[0].context)) return r.direction === -1;
   }
   return (rows[1] ?? rows[0])?.direction === -1;
 }

@@ -17,6 +17,9 @@ Where iteration 1 departs from its spec or had to fill a gap, and why.
 - **`in ch 3`** counts back from the hook, as patterns do. Labels could name one such chain, but not a repeated one.
 - **Granny square.** Rule 2 worked as written, so there is no special case. The example is a solid square, because the spec's rules make chain spaces the only way to reach a gap.
 
+- **Sizes are settled right after the line is read.** `60/68/76` becomes the number for the size in hand before anything else sees it, so every later step works on a pattern of one size. The chosen size is written in the file (`make M`), so a shared link or a saved copy carries it.
+- **A stitch into a row further down covers the next stitch.** It keeps both: where it goes in, for the yarn and the chart, and what it covers, for the fabric. Under a chain lies the stitch it skips, which is how mosaic crochet finds its place.
+
 ## Simulator
 
 - **Bending is not a distance spring.** A spring between stitches two apart has no stiffness against a small crease, so flat pieces buckled. Bending now measures how far a stitch stands out of the surface through its neighbours. Rounds are at ease as circles.
@@ -61,12 +64,16 @@ Where iteration 1 departs from its spec or had to fill a gap, and why.
 - **Accessories** (`eye`, `bead`, `cut` with `glue`, `embroider`) are only pictures and lines in the written pattern. They weigh nothing and do not touch the fabric. Core turns them into triangles, so pictures and viewer show the same thing. A flat glued shape stays flat, also on a curved surface. The pupils of googly eyes hang down.
 - **Fabric behind the yarn** closes the gaps between stitches: dark in the preview, as between real loops, and a light tint of the yarn behind the symbols.
 
+**Symbol charts** are checked in two ways. The tests read each chart back from the positions of its signs and compare it with the stitch graph. And readers who had never seen the patterns wrote them out from the picture, which showed what a test cannot: joins drawn on the wrong stitch, and a crowded beginning of rounds. The signs follow the descriptions of [Yarnspirations](https://www.yarnspirations.com/how-to-read-crochet-chart-symbols.html), [Crochet Kim](https://crochetkim.com/crochet-symbols-charts/) and [Lion Brand](https://www.lionbrand.com/pages/how-to-crochet-chart). No agreed sign was found for extended and crab stitches, so those are this program's own, and the key explains them.
+
 ## Tools
 
 - `skein view` needs the key in its address and refuses other origins, because the page can write to the file.
 - If the file changes on disk during an edit in the viewer, the version on disk wins. Undo brings the edit back.
 - The MCP `path` argument only reads `.skein` files.
 - Diagnostics appear below their line in the editor and not on hover, so that phones show them.
+
+**Sharing.** A link holds the whole pattern. Measured: bear 0.5, octopus 0.7 and Konqui 1.3 thousand characters, and a blanket with a picture of 150 by 200 stitches 2.0 thousand. Three options are open: leave it, shorten links by about a fifth with a built-in dictionary, or keep patterns on a server for short links.
 
 ## Checked against published patterns
 

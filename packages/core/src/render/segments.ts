@@ -50,7 +50,7 @@ export function yarnColor(pattern: Pattern, stitch: number): Rgb {
 }
 
 /** Colours that tell the kinds of stitch apart, also for people who confuse red and green. */
-const KINDS: Record<string, string> = { ch: "#7d8aa0", slst: "#3f4756", sc: "#d9562b", hdc: "#e0a100", dc: "#1f78b4", tr: "#8e4fb0", dtr: "#1b9e84" };
+const KINDS: Record<string, string> = { ch: "#7d8aa0", slst: "#3f4756", sc: "#d9562b", hdc: "#e0a100", dc: "#1f78b4", tr: "#8e4fb0", dtr: "#1b9e84", esc: "#a8461f", ehdc: "#b5a11c", edc: "#4a9ad0", rsc: "#c2407a" };
 export function kindColor(kind: string): Rgb { return parseColor(KINDS[kind] ?? "#9a938a"); }
 
 const INK_: Rgb = [0x24, 0x1f, 0x2a], WHITE: Rgb = [0xff, 0xff, 0xff];

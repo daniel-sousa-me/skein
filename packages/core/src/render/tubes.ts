@@ -82,6 +82,8 @@ export function tubes(pattern: Pattern, look: Look): (x: ArrayLike<number>) => T
       if (l < 1e-6) { perpendicular(u, v); l = 1; }
       for (let k = 0; k < 3; k++) { v[k] /= l; frame[9 * i + k] = u[k]; frame[9 * i + 3 + k] = v[k]; }
       frame[9 * i + 6] = v[1] * u[2] - v[2] * u[1]; frame[9 * i + 7] = v[2] * u[0] - v[0] * u[2]; frame[9 * i + 8] = v[0] * u[1] - v[1] * u[0];
+      // Crab stitch runs the other way, with the same side in front.
+      if (stitches[i].kind === "rsc") for (let k = 6; k < 9; k++) frame[9 * i + k] *= -1;
     }
   }
 
@@ -167,9 +169,14 @@ function carry(at: Float32Array, across: Float32Array, from: number, to: number)
 
 const isPoint = (s: Stitch) => s.kind === "ring" || s.kind === "cinch";
 /** Yarn overs before the hook goes in: none for sc, one for hdc and dc, two for tr. */
-const overs = (kind: string) => ({ hdc: 1, dc: 1, tr: 2, dtr: 3 })[kind] ?? 0;
+const overs = (kind: string) => ({ hdc: 1, dc: 1, tr: 2, dtr: 3, ehdc: 1, edc: 1 })[kind] ?? 0;
 /** How many times the hook draws yarn through on the way up. */
-const lifts = (kind: string) => ({ dc: 2, tr: 3, dtr: 4 })[kind] ?? 1;
+const lifts = (kind: string) => ({ dc: 2, tr: 3, dtr: 4, esc: 2, ehdc: 2, edc: 3 })[kind] ?? 1;
+
+/** Stitches without a yarn over, which have a cross for a sign. */
+const plain = (kind: string) => kind === "sc" || kind === "esc" || kind === "rsc";
+/** Stitches into a row further down lie in front of what they cover. */
+const lapOf = (s: Stitch) => s.lap ?? (s.below ? 0.9 : 0);
 
 /** Stitches in a ring start at the ring and not in the middle of it. */
 function footing(pattern: Pattern, s: Stitch): number {
@@ -216,7 +223,7 @@ function yarnRuns(pattern: Pattern): Run[] {
         p(-0.32, t - 0.06, -0.06, 0.6); p(-0.16, t - 0.03, 0.42, 1); p(0.18, t + 0.05, 0.42, 1); p(0.32, t + 0.08, -0.06, 0.6); p(0, t + 0.05, -0.32, 0.8);
       };
       // Crossed posts bow out of each other's way.
-      const bow = 0.42 * (s.lap ?? 0), straight = (t: number): [number, number] => [0, 4 * t * (1 - t) * bow];
+      const bow = 0.42 * lapOf(s), straight = (t: number): [number, number] => [0, 4 * t * (1 - t) * bow];
       const count = legs || s.anchors.length;
       for (let a = 0; a < count; a++) {
         const at = from(legs ? 0 : a), side = count === 1 ? 0 : (2 * a) / (count - 1) - 1;
@@ -294,17 +301,17 @@ function symbolRuns(pattern: Pattern): Run[] {
       if (s.kind === "slst" && !s.counted) return;
     }
     const start = footing(pattern, s), post = postSide(s), legs = s.legs ?? 0, count = legs || s.anchors.length;
-    const stem = 0.095, slashes = overs(s.kind) - (s.kind === "hdc" ? 1 : 0) || 0;
+    const stem = 0.095, slashes = overs(s.kind) - (s.kind === "hdc" || s.kind === "ehdc" ? 1 : 0) || 0;
     for (let a = 0; a < count; a++) {
       const base = s.anchors[legs ? 0 : a], under = post ? stitches[base.stitch].anchors[0]?.stitch ?? -1 : -1, side = count === 1 ? 0 : (2 * a) / (count - 1) - 1;
-      const at = (u: number, t: number, r: number, n = 0, v = 0): Knot => ({ u, v, n: n + 1.2 * (s.lap ?? 0) * t * (1 - t), t: start + (1 - start) * t, r, open: 1, stitch: id, top: id, foot: base.stitch, under });
+      const at = (u: number, t: number, r: number, n = 0, v = 0): Knot => ({ u, v, n: n + 1.2 * lapOf(s) * t * (1 - t), t: start + (1 - start) * t, r, open: 1, stitch: id, top: id, foot: base.stitch, under });
       if (legs) {
         const bow = (t: number): [number, number] => [0.55 * side * 4 * t * (1 - t), (s.pops ?? 0) * 0.6 * (1 - 0.4 * side * side) * 4 * t * (1 - t)];
         line([0.04, 0.25, 0.5, 0.75, 1].map((t) => at(bow(t)[0], t, 0.08, bow(t)[1])), false, true);
         continue;
       }
       if (s.kind === "slst") { line([at(0, 0.05, 0.07), at(0, 1, 0.07)]); continue; }
-      if (s.kind === "sc" && count === 1 && !post) {
+      if (plain(s.kind) && count === 1 && !post) {
         // Crosses that share a place are narrow at the foot, so that an increase reads as a V.
         const low = 0.3 / (crowd.get(base.stitch) ?? 1);
         line([at(-low, 0.14, stem), at(0.29, 0.86, stem)]); line([at(low, 0.14, stem), at(-0.29, 0.86, stem)]);
@@ -312,7 +319,7 @@ function symbolRuns(pattern: Pattern): Run[] {
         // The foot hooks around the post it holds, in front of it or behind.
         line([at(0.3, 0.02, stem, 0.1 * post), at(0.24, -0.1, stem, 0.34 * post), at(0, -0.12, stem, 0.4 * post), at(-0.08, 0.12, stem, 0.34 * post), at(0, 0.5, stem, 0.16 * post), at(0, 1, stem)], false, true);
       } else line([at(0, start ? 0 : 0.12, stem), at(0, 0.93, stem)]);
-      for (let k = 0; k < slashes || (k === 0 && post && s.kind === "sc"); k++) {
+      for (let k = 0; k < slashes || (k === 0 && post && plain(s.kind)); k++) {
         const t = 0.55 + (k - (slashes - 1) / 2) * 0.17, n = post ? 0.16 * post : 0;
         line([at(-0.25, t, 0.075, n, -0.12), at(0.25, t, 0.075, n, 0.12)]);
       }
@@ -322,7 +329,7 @@ function symbolRuns(pattern: Pattern): Run[] {
         line([at(-0.34, 0, 0.065, n, -0.02), at(0, 0, 0.065, n * 1.4, 0.1), at(0.34, 0, 0.065, n, -0.02)], false, true);
       }
     }
-    if (s.kind !== "sc" && s.kind !== "slst") line([top(-0.32, -0.1, 0.1), top(0.32, -0.1, 0.1)]);
+    if (!plain(s.kind) && s.kind !== "slst") line([top(-0.32, -0.1, 0.1), top(0.32, -0.1, 0.1)]);
   });
   for (const s of stitches) if (isPoint(s)) hoop(pattern, s, 0.08, runs);
   bridges(pattern, 0.09, runs);

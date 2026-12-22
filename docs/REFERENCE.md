@@ -34,10 +34,10 @@ shape:
 
 ```
 file    := header part+ shape?
-header  := ('skein' INT)? 'pattern' STRING  yarn+  hook  gauge  sizes?  let*  grid*     # other `name "text"` lines are kept as notes
+header  := ('skein' INT)? 'pattern' STRING  yarn+  hook  gauge  sizes?  let*  def*  grid*     # other `name "text"` lines are kept as notes
 yarn    := 'yarn' ID ':' WEIGHT COLOR
 grid    := 'grid' ID ':' STRING ID (',' STRING ID)*  STRING+     # each line of the chart on a line of its own
-sizes   := 'sizes' NAME (',' NAME)* ('make' NAME)?      let := 'let' ID '=' sum     # let body = panel x 2 + 4
+sizes   := 'sizes' NAME (',' NAME)* ('make' NAME)?      let := 'let' ID '=' sum     # let body = panel x 2 + 4       def := 'def' ID '=' seq
 hook    := 'hook' NUMBER 'mm'          gauge   := 'gauge' INT 'sc' 'x' INT 'rows' '=' NUMBER 'cm'
 part    := 'part' ID ('x' INT)? '(' mode ')' ':'  (row | note)+  ending?  note*
 mode    := 'rounds' ('spiral' | 'joined') | 'rows'
@@ -47,7 +47,7 @@ item    := stitch | group | repeat | 'on' ref | 'skip' INT? | 'leave' | 'tch' IN
 stitch  := loop? KIND INT? target? label?  |  loop? KIND 'grid' ID
 group   := '(' seq ')' target
 repeat  := '[' seq ']' ('x' INT | 'around')          # one item needs no brackets: inc x6, inc around
-target  := 'in' ('next' | 'sp' | 'ring' | 'ch' INT | 'skipped' ('front' | 'behind')? | ref)    # in ch 3: the 3rd chain from the hook
+target  := 'in' ('next' | 'sp' | 'ring' | 'ch' INT | 'skipped' ('front' | 'behind')? | 'below' INT? | ref)    # in ch 3: the 3rd chain from the hook
 loop    := 'blo' | 'flo'   label   := '@' ID   count   := '(' INT ')'
 ending  := 'close' | 'fasten off'                    # fasten off is the default
 note    := 'note' STRING                             # on its own line: note "Place the eyes now." It is shown at that point of the written pattern
@@ -67,9 +67,13 @@ One statement per line. Indentation does not matter. **Sizes:** after `sizes S, 
 | `dc` | double crochet | tr | pa | 2 |
 | `tr` | treble crochet | dtr | pad | 3 |
 | `dtr` | double treble crochet | trtr | pat | 4 |
+| `esc` | extended sc, with one more chain in it | edc | pbe | 1.4 |
+| `ehdc` | extended hdc | ehtr | mpae | 1.9 |
+| `edc` | extended dc | etr | pae | 2.5 |
+| `rsc` | crab stitch: sc worked backwards along the last edge | rdc | pcar | 0.8 |
 
 - `sc 5` works one sc into each of the next 5 stitches. `ch 5` makes 5 chains. `inc` is `(sc 2) in next`. `dec` is `sc2tog`. For other stitches write `(hdc 2) in next` and `hdc2tog`.
-- `sc3tog` works one stitch over the next 3. `dc3tog in next` is a cluster: 3 legs in one place, closed as one stitch. `bobble` and `popcorn` are 5 dc in the next stitch that stand out as a ball, and `puff` is 3 hdc: write `dc4bobble` or `hdc4puff` for other legs. In rows a bobble stands out at the back, and a popcorn at the front. `fpdc` and `bpdc` go around the post of the next stitch, from the front or the back, and so do `fpsc`, `bptr`, `fpdc2tog` and the like. Cables and crossed stitches skip some and go back to them: `skip 2, fptr 2, fptr 2 in skipped`, one into each. They cross in front of the stitches just made, or `in skipped behind`. Of several skips, the latest is filled first, so `skip 2, skip 1, fptr 2, sc in skipped behind, fptr 2 in skipped` keeps the middle one in place.
+- `sc3tog` works one stitch over the next 3. `dc3tog in next` is a cluster: 3 legs in one place, closed as one stitch. `bobble` and `popcorn` are 5 dc in the next stitch that stand out as a ball, and `puff` is 3 hdc: write `dc4bobble` or `hdc4puff` for other legs. In rows a bobble stands out at the back, and a popcorn at the front. `fpdc` and `bpdc` go around the post of the next stitch, from the front or the back, and so do `fpsc`, `bptr`, `fpdc2tog` and the like. Cables and crossed stitches skip some and go back to them: `skip 2, fptr 2, fptr 2 in skipped`, one into each. They cross in front of the stitches just made, or `in skipped behind`. Of several skips, the latest is filled first, so `skip 2, skip 1, fptr 2, sc in skipped behind, fptr 2 in skipped` keeps the middle one in place. `sc in below 2` is a spike stitch: it covers the next stitch, and goes into the one 2 rows under it. Mosaic crochet is `ch 1, skip 1` in one row, and `flo dc in below 2` over it when the other colour comes back, which finds the skipped stitch. `rsc` stands alone in the last row, and begins where the row before ended. `def shell = (dc 5) in next` in the header names a group, to write as `shell` or `[skip 2, shell, skip 2, sc] x4`.
 - `(dc 2, ch 2, dc 2) in sp` works the whole group into the next chain space. `ch 3, slst in ch 3` works back into the 3rd chain from the hook, which makes a picot.
 - `mr 6` is a magic ring with 6 sc. It comes first in a rounds part. For other stitches start with `R0: ch 4, join`, then `R1: tch 2, hdc 10 in ring, join`.
 - `color green` changes to another declared yarn from there on. Every part starts in the first yarn, so begin a part in another colour with `R1: color green, mr 6 (6)`. For a picture, write a chart above the parts: `grid heart: "." white, "x" red`, then its lines from the top as strings such as `".xx.xx."`. `R3-R8: tch 1, sc 4, sc grid heart, sc 4` works it: each row takes the next line from the bottom and reads it the right way, and after the top it begins again. For a pattern all around, write `[sc grid heart] x4`.
@@ -126,7 +130,7 @@ In the model the first part starts at the origin and grows downward (pictures sh
 | `E_SYNTAX` | The line does not parse | `R3: [sc, inc] (18)` | `R3: [sc, inc] x6 (18)` |
 | `E_VERSION` | The file needs a newer tool | `skein 2` | `skein 1` |
 | `E_UNKNOWN_STITCH` | A stitch is not in the table | `R3: htr 12` | `R3: hdc 12` |
-| `E_UNSUPPORTED` | The technique is known but not implemented | `R3: rsc 12` | `R3: sc 12` |
+| `E_UNSUPPORTED` | The technique is known but not implemented | `R3: bullion 12` | `R3: sc 12` |
 | `E_COUNT_MISMATCH` | `(N)` differs from the stitches made | `R3: [sc, inc] x6 (24)` | `R3: [sc, inc] x6 (18)` |
 | `E_ROW_OVERRUN` | The row needs more targets than there are | `R3: sc 13` | `R3: sc 12` |
 | `E_ROW_UNDERRUN` | Targets are left over | `R3: sc 10` | `R3: sc 10, leave` |

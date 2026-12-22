@@ -45,7 +45,7 @@ function measureItem(it: Item): Usage | undefined {
     case "leave": case "join": case "color": case "on": return { uses: 0, makes: 0 };
     case "group": {
       const inner = measure(it.items);
-      return inner && it.target.type !== "sp" ? { uses: it.target.type === "next" ? 1 : 0, makes: inner.makes } : undefined;
+      return inner && it.target.type !== "sp" ? { uses: it.target.type === "next" || it.target.type === "below" ? 1 : 0, makes: inner.makes } : undefined;
     }
     case "repeat": {
       const inner = measure(it.items);
@@ -58,7 +58,7 @@ function measureItem(it: Item): Usage | undefined {
       const s = resolveStitch(it.name)!;
       if (STITCH_DEFS[s.kind].bases === 0) return { uses: 0, makes: n };
       if (it.target?.type === "sp") return undefined;
-      const uses = it.target?.type === "skipped" ? 0 : it.target ? (it.target.type === "next" ? 1 : 0) : n * s.over;
+      const uses = it.target?.type === "skipped" ? 0 : it.target?.type === "below" ? n * s.over : it.target ? (it.target.type === "next" ? 1 : 0) : n * s.over;
       return { uses, makes: n * s.make };
     }
   }
@@ -82,6 +82,9 @@ export class PartWalker {
   private context = 0;
   /** What each `skip` of this row passed over and nothing has gone back to, the latest last. */
   private skipped: Slot[][] = [];
+  /** The skipped stitch that a chain lies over, and what the chains being made now may turn out to lie over. */
+  private readonly over = new Map<number, number>();
+  private loose: { chains: number[]; skips: number[] } = { chains: [], skips: [] };
   private readonly lines: GridLines;
   private current: number[] = [];
   private counted = 0;
@@ -125,6 +128,9 @@ export class PartWalker {
   private oneRow(row: RowAst, n: number, index: number, report: (d: Diagnostic) => void): void {
     const start = this.b.stitches.length;
     this.row = n; this.current = []; this.counted = 0; this.pos = 0; this.skipped = []; this.intoRing = false; this.offer = undefined;
+    this.loose = { chains: [], skips: [] };
+    const crab = !row.broken && isCrab(row.items);
+    if (crab && this.rounds) this.queue.reverse();
     let error: Diagnostic | undefined;
     if (!row.broken) {
       try {
@@ -142,10 +148,11 @@ export class PartWalker {
     }
     if (row.broken || error) this.recover(row, start);
     const turned = this.lead === undefined ? index % 2 === 1 : (index % 2 === 0) === (this.lead === 1);
-    const direction = !this.rounds && turned ? -1 : 1;
+    const direction = this.rounds ? (crab ? -1 : 1) : turned ? -1 : 1;
     const offer = this.offer as Slot[] | undefined;
     this.part.rows.push({ number: n, stitches: this.current, direction, ...(offer && { offers: offer.length }) });
     if (offer) { this.queue = offer; return; }
+    this.settle();
     this.strand.push(...this.current);
     const next = this.current.filter((id) => this.b.stitches[id].counted).map((id) => ({ id, kind: this.b.stitches[id].kind }));
     this.queue = this.rounds ? next : next.reverse();
@@ -252,7 +259,7 @@ export class PartWalker {
   /** The arithmetic that would make the row fit, and a fix when only one answer is possible. */
   private suggest(row: RowAst, usage: Usage | undefined, fallback: string): Partial<Diagnostic> {
     const have = this.queue.length;
-    const adjustable = row.items.filter((i): i is RepeatItem | StitchItem => (i.type === "repeat" && i.times !== "around") || (i.type === "stitch" && !i.target && i.grid === undefined && i.name !== "mr"));
+    const adjustable = row.items.filter((i): i is RepeatItem | StitchItem => (i.type === "repeat" && i.times !== "around" && !i.once) || (i.type === "stitch" && !i.target && i.grid === undefined && i.name !== "mr"));
     const repeats = adjustable.filter((i) => i.type === "repeat");
     const it = repeats.length === 1 ? repeats[0] : repeats.length === 0 && adjustable.length === 1 ? adjustable[0] : undefined;
     if (!usage || !it) return { hint: fallback };
@@ -287,7 +294,7 @@ export class PartWalker {
   private item(it: Item, row: RowAst): void {
     if (++this.steps > MAX_STITCHES * 4) tooLarge(it.span);
     switch (it.type) {
-      case "skip": this.skipped.push(this.take(it.n, it.span, row)); return;
+      case "skip": { const run = this.take(it.n, it.span, row); this.skipped.push(run); this.loose.skips.push(...run.map((s) => s.id)); return; }
       case "leave": case "on": return;
       case "color": this.context = this.b.contextOf(it.yarn, it.span); return;
       case "join": {
@@ -325,17 +332,37 @@ export class PartWalker {
       return;
     }
     if (it.grid !== undefined) { this.chart(it, s, row); return; }
-    const back = it.target?.type === "skipped" ? it.target : undefined;
-    if (it.target && !back) {
+    const back = it.target?.type === "skipped" ? it.target : undefined, below = it.target?.type === "below" ? it.target : undefined;
+    if (it.target && !back && !below) {
       this.group([it], it.target, it.span, row);
       return;
     }
     const site = it.loop ? LOOPS[it.loop] : s.site;
     for (let i = 0; i < n; i++) {
-      const bases = (back ? this.goBack(s.over, it.span) : this.take(s.over, it.span, row)).map((b) => ({ stitch: b.id, site: b.site ?? site ?? "top" }));
+      const bases = (back ? this.goBack(s.over, it.span) : this.take(s.over, it.span, row)).map((b) => (below ? this.under(b, below, site) : { stitch: b.id, site: b.site ?? site ?? "top" }));
+      const over = below && !this.unknown ? this.queue.slice(this.pos - s.over, this.pos).map((b) => b.id) : undefined;
       if (s.site) for (const b of bases) this.hasPost(b, it);
-      for (let k = 0; k < s.make; k++) this.emit(s.kind, bases.map((a) => ({ ...a })), it.span, { label: it.label, labelSpan: it.labelSpan, legs: s.legs, pops: this.popsOf(s.pop), popcorn: s.pop === "popcorn", lap: back && this.lapOf(back, s.site) });
+      for (let k = 0; k < s.make; k++) this.emit(s.kind, bases.map((a) => ({ ...a })), it.span, { label: it.label, labelSpan: it.labelSpan, legs: s.legs, pops: this.popsOf(s.pop), popcorn: s.pop === "popcorn", lap: back && this.lapOf(back, s.site), below: over });
     }
+  }
+
+  /** The stitch some rows under one of the row before. Under a chain lies the stitch that it skips. */
+  private under(slot: Slot, t: { rows: number; span: Span }, site: string | undefined): Anchor {
+    if (this.unknown) return { stitch: 0, site: "top" };
+    let at = slot.id, ring = false;
+    for (let k = 0; k < t.rows; k++) {
+      const down = this.b.stitches[at].below?.[0] ?? this.b.stitches[at].anchors[0]?.stitch ?? this.over.get(at);
+      if (down === undefined || ring || this.b.stitches[down].part !== this.part.id) fail("E_NO_TARGET", t.span, `There is no stitch ${plural(t.rows, "row")} under stitch ${this.b.stitches[slot.id].indexInRow} of row ${this.previous}.`, { hint: "`in below 1` goes into the stitch that the next one is worked into, and `in below 2` one row further down." });
+      at = down!; ring = this.b.stitches[at].kind === "ring";
+    }
+    return { stitch: at, site: ring ? "ring" : site ?? "top" };
+  }
+
+  /** Chains made in place of skipped stitches lie over them, one after the other. */
+  private settle(): void {
+    const { chains, skips } = this.loose;
+    if (skips.length) chains.forEach((id, i) => this.over.set(id, skips[Math.floor((i * skips.length) / chains.length)]));
+    this.loose = { chains: [], skips: [] };
   }
 
   /** One line of a colour chart. The stitches after it are in the colour from before it again. */
@@ -383,8 +410,14 @@ export class PartWalker {
     const flat = this.flatten(items);
     const worked = flat.filter((f) => STITCH_DEFS[f.kind].bases !== 0).length;
     if (worked === 0) fail("E_SYNTAX", span, "The group has no stitch that is worked into anything.", { hint: "Add a stitch, or write the chains without a group." });
-    let bases: Anchor[];
+    let bases: Anchor[], over: number[] | undefined;
     switch (target.type) {
+      case "below": {
+        const slot = this.take(1, span, row)[0];
+        bases = [this.under(slot, target, undefined)];
+        if (!this.unknown) over = [slot.id];
+        break;
+      }
       case "next": bases = [this.top(this.take(1, span, row)[0])]; break;
       case "skipped": bases = [this.top(this.goBack(1, span)[0])]; break;
       case "ring": bases = [this.ringAnchor(target.span)]; break;
@@ -408,7 +441,7 @@ export class PartWalker {
       // Stitches in a chain space spread evenly over its chains, in work order.
       const base = bases[Math.floor((k++ * bases.length) / worked)];
       if (f.site) this.hasPost(base, f);
-      this.emit(f.kind, [{ stitch: base.stitch, site: base.site !== "top" ? base.site : f.loop ? LOOPS[f.loop] : f.site ?? "top" }], f.span, target.type === "skipped" ? { ...f, lap: this.lapOf(target, f.site) } : f);
+      this.emit(f.kind, [{ stitch: base.stitch, site: base.site !== "top" ? base.site : f.loop ? LOOPS[f.loop] : f.site ?? "top" }], f.span, target.type === "skipped" ? { ...f, lap: this.lapOf(target, f.site) } : { ...f, below: over });
     }
   }
 
@@ -510,14 +543,16 @@ export class PartWalker {
 
   private top(slot: Slot): Anchor { return { stitch: slot.id, site: slot.site ?? "top" }; }
 
-  private emit(kind: string, anchors: Anchor[], span: Span, opts: { counted?: boolean; legs?: number; pops?: 1 | -1 | 0; popcorn?: boolean; chains?: number; lap?: 1 | -1; label?: string; labelSpan?: Span } = {}): number {
+  private emit(kind: string, anchors: Anchor[], span: Span, opts: { counted?: boolean; legs?: number; pops?: 1 | -1 | 0; popcorn?: boolean; chains?: number; lap?: 1 | -1; below?: number[]; label?: string; labelSpan?: Span } = {}): number {
     const counted = opts.counted ?? true;
     const id = this.push(kind, anchors, span, counted, counted ? ++this.counted : 0);
     this.current.push(id);
+    if (counted && !anchors.length) this.loose.chains.push(id); else if (counted) { this.settle(); }
     if (opts.legs) this.b.stitches[id].legs = opts.legs;
     if (opts.pops !== undefined) this.b.stitches[id].pops = opts.pops;
     if (opts.popcorn) this.b.stitches[id].popcorn = true;
     if (opts.chains) this.b.stitches[id].chains = opts.chains;
+    if (opts.below) this.b.stitches[id].below = opts.below;
     if (opts.lap !== undefined) this.b.stitches[id].lap = opts.lap;
     if (opts.label !== undefined) {
       if (Object.hasOwn(this.part.labels, opts.label))
@@ -555,6 +590,13 @@ export class PartWalker {
     const { mode } = this.ast;
     const last = items[items.length - 1];
     let worked = false;
+    const crab = items.find((i) => isCrab([i]));
+    if (crab) {
+      const plain = items.find((i) => !isCrab([i]) && i.type !== "tch" && i.type !== "join" && i.type !== "color" && i.type !== "skip" && i.type !== "leave");
+      if (plain) fail("E_MODE", plain.span, "Crab stitch goes backwards along the whole edge, so no other stitch fits into its row.", { hint: "Give `rsc` a row of its own." });
+      if (first) fail("E_MODE", crab.span, "Crab stitch is worked along the edge of finished rows.", { hint: "Work a row before it." });
+      if (row !== this.ast.rows[this.ast.rows.length - 1] || row.from !== row.to) fail("E_MODE", crab.span, "Crab stitch finishes an edge, so it comes in the last row of a part.", { hint: "Move it to the end. To go on from there, start another part." });
+    }
     const on = items.find((i) => i.type === "on");
     if (on) {
       if (!first) fail("E_MODE", on.span, "`on` can only come in the first row or round of a part.", { hint: "Start a new part with it: `R0: on leg[1].R4, on leg[2].R4`." });
@@ -597,6 +639,11 @@ export class PartWalker {
   }
 }
 
+/** Whether crab stitch, which goes backwards, is among these. */
+function isCrab(items: Item[]): boolean {
+  return items.some((i) => (i.type === "repeat" || i.type === "group" ? isCrab(i.items) : i.type === "stitch" && resolveStitch(i.name)?.kind === "rsc"));
+}
+
 function rejectInRepeat(items: Item[]): void {
   for (const it of items) {
     if (it.type === "tch" || it.type === "join" || it.type === "leave" || it.type === "on" || (it.type === "stitch" && it.name === "mr"))
@@ -622,6 +669,7 @@ function labelsIn(items: Item[]): string[] {
 
 /** The source form of a repeat's content, for messages. */
 function itemsText(it: RepeatItem): string {
+  if (it.name !== undefined) return it.name;
   const inner = it.items.map(sourceText).join(", ");
   return it.bracketed ? `[${inner}]` : inner;
 }
@@ -632,7 +680,7 @@ export function sourceText(it: Item): string {
     case "on": return onText(it);
     case "tch": return `tch ${it.n}${it.as ? ` as ${it.as}` : ""}`;
     case "color": return `color ${it.yarn}`;
-    case "repeat": return `${itemsText(it)} ${it.times === "around" ? "around" : `x${it.times}`}`;
+    case "repeat": return it.once ? it.name! : `${itemsText(it)} ${it.times === "around" ? "around" : `x${it.times}`}`;
     case "group": return `(${it.items.map(sourceText).join(", ")}) in ${targetText(it.target)}`;
     case "stitch": return [it.loop, it.name, it.n, it.grid && `grid ${it.grid}`, it.target && `in ${targetText(it.target)}`, it.label && `@${it.label}`].filter((x) => x !== undefined).join(" ");
     default: return it.type;
@@ -640,7 +688,7 @@ export function sourceText(it: Item): string {
 }
 
 function targetText(t: Target): string {
-  return t.type === "ref" ? refText(t.ref) : t.type === "chain" ? `ch ${t.n}` : t.type === "skipped" && t.lap ? `skipped ${t.lap > 0 ? "front" : "behind"}` : t.type;
+  return t.type === "ref" ? refText(t.ref) : t.type === "below" ? `below ${t.rows}` : t.type === "chain" ? `ch ${t.n}` : t.type === "skipped" && t.lap ? `skipped ${t.lap > 0 ? "front" : "behind"}` : t.type;
 }
 
 export function onText(it: OnItem): string {

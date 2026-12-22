@@ -36,17 +36,18 @@ The viewer also runs without a server of its own: `packages/viewer/dist` is a pl
 | `skein check <file>` | Reports problems, each with its line, the arithmetic and a hint, and estimates the yarn |
 | `skein sim <file>` | Prints the simulated size, row lengths and yarn stretch |
 | `skein render <file>` | Draws the model as SVG or PNG: with the chart symbol of every stitch (`model`), as finished yarn (`preview`), or from the front, side and top to scale. `--of head.R5` draws one part as it is after a row |
+| `skein chart <file>` | Draws a symbol chart of each part, with a key |
 | `skein export <file>` | Prints the written pattern, or with `--format html` a page to print, with a picture |
 | `skein inspect <file> <ref>` | Describes a stitch, row or part |
 | `skein reference`, `skein examples` | Print the language reference and the examples |
 | `skein view <file>` | Serves the viewer and keeps it in step with the file |
 | `skein mcp` | Runs the MCP server on stdin and stdout |
 
-Every command takes `-` for stdin and `--json`.
+Every command takes `-` for stdin and `--json`. `--size M` chooses one size of a pattern that has several.
 
 ## With an assistant
 
-The MCP server offers `check`, `simulate`, `render`, `export`, `inspect` and `reference`. Its configuration after a build:
+The MCP server offers `check`, `simulate`, `render`, `chart`, `export`, `inspect` and `reference`. Its configuration after a build:
 
 ```json
 { "mcpServers": { "skein": { "command": "node", "args": ["/path/to/repo/packages/cli/dist/main.js", "mcp"] } } }

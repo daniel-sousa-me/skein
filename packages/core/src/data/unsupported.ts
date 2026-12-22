@@ -1,16 +1,14 @@
 /** Techniques the language knows about but does not implement yet. Name -> description. */
 export const UNSUPPORTED: Record<string, string> = {
-  esc: "extended stitches", exsc: "extended stitches", ehdc: "extended stitches", edc: "extended stitches",
   trtr: "stitches taller than dtr",
-  rsc: "reverse single crochet (crab stitch)", crab: "reverse single crochet (crab stitch)",
-  loop: "loop stitches", spike: "spike stitches", bullion: "bullion stitches",
-  vst: "V-stitch shorthand", shell: "shell shorthand", invdec: "the invisible decrease as its own stitch",
+  loop: "loop stitches", bullion: "bullion stitches",
+  invdec: "the invisible decrease as its own stitch",
   fsc: "foundation stitches", fhdc: "foundation stitches", fdc: "foundation stitches",
   tss: "Tunisian crochet", tks: "Tunisian crochet", tps: "Tunisian crochet", tfs: "Tunisian crochet",
   tdc: "Tunisian crochet", tunisian: "Tunisian crochet",
-  stitch: "custom stitch definitions", def: "custom definitions", use: "reusable sub-patterns",
+  stitch: "custom stitch definitions", use: "reusable sub-patterns",
   strand: "extra strands", rejoin: "rejoined yarn", attach: "attached yarn", until: "conditional repeats",
-  below: "working into rows below", tlo: "third loop work",
+  tlo: "third loop work",
 };
 
 /** Shaping cues that are planned but not implemented. */
@@ -34,5 +32,7 @@ export const HABITS: Record<string, string> = {
   cable: "A cable is written `skip 2, fpdc 2, fpdc 2 in skipped`.",
   chart: "A colour chart is written `sc grid heart`, with a `grid heart:` block above the parts.",
   size: "Sizes are named in the header, `sizes S, M, L`, and numbers are given for each: `sc 60/68/76`.",
+  exsc: "An extended sc is written `esc`.", crab: "Crab stitch is written `rsc`.", spike: "A spike stitch is written `sc in below 2`, with the number of rows it goes down.",
+  shell: "Name a group in the header, `def shell = (dc 5) in next`, and then write `shell`.", vst: "Name a group in the header, `def vst = (dc, ch 1, dc) in next`, and then write `vst`.",
   sk: "Skipping is written `skip 1`.",
 };

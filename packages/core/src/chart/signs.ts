@@ -19,14 +19,15 @@ export function traits(s: Stitch): Traits {
 }
 
 /** Bars across the stem: one for each yarn over before the hook goes in, except the one of an hdc. */
-export const BARS: Record<string, number> = { dc: 1, tr: 2, dtr: 3 };
+export const BARS: Record<string, number> = { dc: 1, tr: 2, dtr: 3, edc: 1 };
 
 /**
  * The signs of the Craft Yarn Council and of most charts: an oval for a chain, a dot for a slip stitch,
  * a cross for sc, a T for hdc, and a T with a bar for each further yarn over. Stitches closed together
  * meet at the top, and those worked into one place at the foot. A hook at the foot goes around a post:
  * it opens to the left for the front and to the right for the back. An arc under the foot stands for the
- * loop that is worked: it opens upwards for the front loop and downwards for the back loop.
+ * loop that is worked: it opens upwards for the front loop and downwards for the back loop. A small oval
+ * at the foot is the extra chain of an extended stitch, and a wave over a cross says that it goes backwards.
  */
 export function strokes(sign: Sign, crowd = 1): Stroke[] {
   const t = traits(sign.stitch), { top } = sign, out: Stroke[] = [];
@@ -47,6 +48,7 @@ export function strokes(sign: Sign, crowd = 1): Stroke[] {
   const meet: Spot = [feet.reduce((n, f) => n + f[0], 0) / feet.length, feet.reduce((n, f) => n + f[1], 0) / feet.length];
   const L = dist(meet, top) || 1, up: Spot = [(top[0] - meet[0]) / L, (top[1] - meet[1]) / L], right: Spot = [up[1], -up[0]];
   const at = (from: Spot, r: number, u: number): Spot => [from[0] + right[0] * r + up[0] * u, from[1] + right[1] * r + up[1] * u];
+  const cross = t.kind === "sc" || t.kind === "esc" || t.kind === "rsc", extended = t.kind.startsWith("e");
   const bars = BARS[t.kind] ?? 0, joined = feet.length > 1;
   /** Bars slant up to the right, across a line from `a` to `b`. */
   const slash = (a: Spot, b: Spot, k: number, wide: number, slant: number) => {
@@ -61,7 +63,7 @@ export function strokes(sign: Sign, crowd = 1): Stroke[] {
       // Those of a cluster are straight and spread at the top of the stem, the others swell in the middle.
       const leg = Array.from({ length: 13 }, (_, j): Spot => { const k = j / 12; return at(foot, side * wide * 4 * k * (1 - k), k * H); });
       line(...leg);
-      for (let b = 0; b < Math.max(bars, t.kind === "sc" ? 1 : 0); b++) slash(leg[6], leg[8], (b - (bars - 1) / 2) * 1.1, 0.1, 0.05);
+      for (let b = 0; b < Math.max(bars, cross ? 1 : 0); b++) slash(leg[6], leg[8], (b - (bars - 1) / 2) * 1.1, 0.1, 0.05);
     }
     if (t.form === "popcorn") out.push(oval(at(top, 0, -0.06), right, 0.34, 0.14));
     else line(at(top, -0.3, 0), at(top, 0.3, 0));
@@ -70,25 +72,29 @@ export function strokes(sign: Sign, crowd = 1): Stroke[] {
 
   for (const f of feet) {
     const l = dist(f, top) || 1, u: Spot = [(top[0] - f[0]) / l, (top[1] - f[1]) / l];
-    const start: Spot = t.post ? f : [f[0] + u[0] * 0.14, f[1] + u[1] * 0.14];
-    if (t.kind === "sc" && !joined && !t.post) {
+    const start: Spot = t.post ? f : extended ? [f[0] + u[0] * 0.38, f[1] + u[1] * 0.38] : [f[0] + u[0] * 0.14, f[1] + u[1] * 0.14];
+    if (extended && !t.post) out.push(oval([f[0] + u[0] * 0.24, f[1] + u[1] * 0.24], u, 0.14, 0.1));
+    if (cross && !joined && !t.post) {
       // Crosses that share a place come together at the foot.
-      const wide = crowd > 1 ? 0.19 : 0.28, low = crowd > 1 ? 0.13 : 0.28, from = Math.max(L - 0.95, (crowd > 1 ? 0.2 : 0.14) * L);
-      line(at(f, -low, from), at(f, wide, 0.86 * L)); line(at(f, low, from), at(f, -wide, 0.86 * L));
+      const wide = crowd > 1 ? 0.19 : 0.28, low = crowd > 1 ? 0.13 : 0.28, from = Math.max(L - 0.95, (crowd > 1 ? 0.2 : 0.14) * L, extended ? 0.4 : 0), high = t.kind === "rsc" ? 0.68 : 0.86;
+      // Into a row further down, a long stem leads to the cross.
+      if (sign.stitch.below) line(start, at(f, 0, from + (0.86 * L - from) / 2));
+      if (t.kind === "rsc") line(...Array.from({ length: 13 }, (_, i): Spot => at(f, (i / 12 - 0.5) * 0.66, 0.88 * L + 0.07 * sin((i * TAU) / 12))));
+      line(at(f, -low, from), at(f, wide, high * L)); line(at(f, low, from), at(f, -wide, high * L));
     } else {
       if (t.post) {
         const way = t.post === "front" ? -1 : 1;
         line(top, at(f, 0, 0.18), at(f, 0.03 * way, 0.02), at(f, 0.12 * way, -0.09), at(f, 0.25 * way, -0.1), at(f, 0.35 * way, 0), at(f, 0.36 * way, 0.14));
       } else line(start, top);
       for (let b = 0; b < bars; b++) slash(start, top, (sign.crossed ? 0.78 : 0.56) + (b - (bars - 1) / 2) * (0.34 / Math.max(1, l - 0.2)), 0.22, 0.09);
-      if (t.kind === "sc") slash(start, top, 0.55, 0.22, 0);
+      if (cross) slash(start, top, 0.55, 0.22, 0);
     }
     if (t.loop) {
       const way = t.loop === "front" ? -1 : 1;
       out.push({ points: Array.from({ length: 9 }, (_, i): Spot => { const k = i / 4 - 1; return at(f, 0.32 * k, (way > 0 ? 0.13 : -0.02) - way * 0.17 * k * k); }), bold: 0.85 });
     }
   }
-  if (t.kind !== "sc") line(at(top, -0.33, 0), at(top, 0.33, 0));
+  if (!cross) line(at(top, -0.33, 0), at(top, 0.33, 0));
   return out;
 }
 

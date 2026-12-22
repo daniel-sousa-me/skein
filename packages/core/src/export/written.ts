@@ -173,7 +173,7 @@ class Writer {
         case "stitch": {
           const n = it.n ?? 1, each = it.name === "mr" ? 1 : SUGAR[it.name]?.make ?? 1;
           // Stitches that share a place are one move. So are a few chains.
-          if ((it.target && it.target.type !== "ring" && it.target.type !== "skipped") || (it.name === "ch" && n <= 5)) { add(this.item(it, rounds), n * each); break; }
+          if ((it.target && it.target.type !== "ring" && it.target.type !== "skipped" && it.target.type !== "below") || (it.name === "ch" && n <= 5)) { add(this.item(it, rounds), n * each); break; }
           const text = it.name === "mr" ? this.say("inMagicRing", { items: this.term("sc") }) : this.item({ ...it, n: undefined }, rounds);
           for (let i = 1; i <= n; i++) add(text, each, n > 1 ? { run: { at: i, of: n } } : {});
         }
@@ -278,6 +278,11 @@ class Writer {
       }
       case "repeat": {
         const inner = it.items.map((i) => this.item(i, rounds)).join(", ");
+        if (it.name !== undefined) {
+          const name = display(it.name);
+          this.note(name, inner, true);
+          return it.once ? name : it.times === "around" ? this.say(rounds ? "aroundRound" : "aroundRow", { items: name }) : this.say("repeat", { items: name, n: it.times });
+        }
         const items = it.bracketed || inner.includes(" ") ? `[${inner}]` : inner;
         return it.times === "around" ? this.say(rounds ? "aroundRound" : "aroundRow", { items }) : this.say("repeat", { items, n: it.times });
       }
@@ -348,6 +353,7 @@ class Writer {
       case "sp": this.note("spaceKey", "spaceName"); return this.say("inSpace", { items });
       case "ring": return this.say("inRing", { items });
       case "skipped": this.note("stKey", "stName"); return this.say(t.lap === undefined ? "inSkipped" : t.lap > 0 ? "inSkippedFront" : "inSkippedBehind", { items });
+      case "below": this.note("stKey", "stName"); return this.say(t.rows === 1 ? "inBelowOne" : "inBelow", { items, n: t.rows });
       case "chain": return this.say("inChain", { items, n: t.n });
       case "ref":
         this.note("stKey", "stName");
