@@ -48,3 +48,21 @@ export function yarnColor(pattern: Pattern, stitch: number): Rgb {
   const yarn = pattern.contexts[pattern.stitches[stitch].context]?.yarns[0];
   return parseColor(pattern.yarns[yarn]?.color ?? "");
 }
+
+/** Colours that tell the kinds of stitch apart, also for people who confuse red and green. */
+const KINDS: Record<string, string> = { ch: "#7d8aa0", slst: "#3f4756", sc: "#d9562b", hdc: "#e0a100", dc: "#1f78b4", tr: "#8e4fb0", dtr: "#1b9e84", esc: "#a8461f", ehdc: "#b5a11c", edc: "#4a9ad0", rsc: "#c2407a" };
+export function kindColor(kind: string): Rgb { return parseColor(KINDS[kind] ?? "#9a938a"); }
+
+const INK_: Rgb = [0x24, 0x1f, 0x2a], WHITE: Rgb = [0xff, 0xff, 0xff];
+/** Symbols stand out from the fabric behind them, whatever the yarn: dark on light yarn, and on a light tint of dark yarn. */
+export function symbolColors(yarn: Rgb): { sign: Rgb; fabric: Rgb } {
+  const light = (0.3 * yarn[0] + 0.59 * yarn[1] + 0.11 * yarn[2]) / 255;
+  return { sign: mix(yarn, INK_, Math.max(0, light - 0.3) * 0.75), fabric: mix(yarn, WHITE, 0.62 - 0.25 * light) };
+}
+
+/** Triangles of closed fabric, three stitches each. Between loose chains there is a hole. */
+export function fabric(pattern: Pattern, faces: ArrayLike<number>): number[] {
+  const loose = (i: number) => pattern.stitches[i].anchors.length === 0 && pattern.stitches[i].kind === "ch", out: number[] = [];
+  for (let t = 0; t < faces.length; t += 3) if (![0, 1, 2].some((k) => loose(faces[t + k]))) out.push(faces[t], faces[t + 1], faces[t + 2]);
+  return out;
+}

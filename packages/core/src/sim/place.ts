@@ -1,6 +1,7 @@
 import { noise } from "../math/random.js";
 import { cos, PI, sin, TAU } from "../math/trig.js";
 import type { Part, Pattern, SewCue } from "../types.js";
+import { uncross } from "./cross.js";
 import { atRowEnd, findJoints, foldsBack, inward, isBand, isBorder, type Floor } from "./joints.js";
 import type { Model } from "./model.js";
 import { TUNING } from "./tuning.js";
@@ -22,7 +23,8 @@ export interface Placement {
 }
 
 /** A starting shape close to the final one. The solver accepts any other start as well. */
-export function place(pattern: Pattern, model: Model): Placement {
+export function place(crossed: Pattern, model: Model): Placement {
+  const { pattern } = uncross(crossed);
   const { stitches, parts } = pattern;
   const x = new Float64Array(stitches.length * 3);
   const members = new Map<string, number[]>(parts.map((p) => [p.id, []]));

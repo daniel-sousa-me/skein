@@ -3,35 +3,44 @@ import { HABITS, UNSUPPORTED, UNSUPPORTED_CUES } from "../data/unsupported.js";
 import { LOOPS, POPS, POSTS, STITCH_DEFS, SUGAR } from "../data/stitches.js";
 import type { Diagnostic, Mode, Span, StuffLevel } from "../types.js";
 import { closest, diagnostic, DiagnosticError, fail, joinSpans } from "../validate/diagnostics.js";
-import type { CueAst, Item, PartAst, PartRef, PatternAst, Ref, RowAst, StitchItem, Target } from "./ast.js";
+import type { CueAst, Item, GridAst, PartAst, PartRef, PatternAst, Ref, RowAst, StitchItem, Target } from "./ast.js";
 import { lexLine, type Token } from "./lexer.js";
+import { pickSize, readSizes, type Sizes } from "./sizes.js";
 
 export interface ParseResult { ast?: PatternAst; diagnostics: Diagnostic[] }
 
 const MAX_INT = 100_000;
 const CUES = ["stuff", "sew", "tie", "pin", "stiff", "lay", "up", "view", "eye", "bead", "cut", "glue", "embroider"];
-const HEADER = ["pattern", "yarn", "hook", "gauge", "part", "shape"];
+const HEADER = ["pattern", "yarn", "hook", "gauge", "sizes", "let", "def", "grid", "part", "shape"];
+/** Words that can stand before or after a number, so no variable can have their name. */
+const KEYWORDS = ["skip", "leave", "join", "tch", "color", "mr", "next", "sp", "ring", "below", "skipped"];
+const TAKEN = ["in", "x", "around", "grid", "strength", "to", "on", "of", "at", "turn", "lean", "as", "mm", "cm", "sizes", "let", "make"];
 
 /** Recursive descent over one statement per line. A bad line is reported and skipped. */
 export function parse(source: string): ParseResult {
   const diagnostics: Diagnostic[] = [];
   const lines = source.split("\n");
   const ast: PatternAst = {
-    name: "", meta: {}, yarns: [], hookMm: 0, gauge: { stitches: 0, rows: 0, cm: 0 }, parts: [], cues: [],
+    name: "", meta: {}, yarns: [], hookMm: 0, gauge: { stitches: 0, rows: 0, cm: 0 }, grids: [], defs: new Map(), parts: [], cues: [],
   };
   const seen: Record<string, boolean> = {};
+  const vars = new Map<string, number>(), defs = new Map<string, Token[]>();
+  let sizes: Sizes | undefined;
   let section: "header" | "part" | "shape" = "header";
   let part: PartAst | undefined;
+  let grid: GridAst | undefined;
   let firstPart: Span | undefined;
   let lastSpan: Span = { line: 1, col: 1, endLine: 1, endCol: 1 };
 
   for (let n = 0; n < lines.length; n++) {
-    const tokens = lexLine(lines[n], n + 1);
-    if (tokens.length === 0) continue;
-    const p = new Line(tokens, lines[n]);
+    const read = lexLine(lines[n], n + 1);
+    if (read.length === 0) continue;
+    // Free text in the header, such as a date, may hold a slash of its own.
+    const { tokens, error } = section === "header" && !["hook", "gauge", "let", "def", "part"].includes(read[0].text) ? { tokens: read } as ReturnType<typeof pickSize> : pickSize(read, sizes);
+    const p = new Line(tokens, lines[n], vars, defs);
     lastSpan = p.whole();
     try {
-      const bad = tokens.find((t) => t.type === "bad");
+      const bad = tokens.find((t) => t.type === "bad") ?? (error && { ...tokens[0], error });
       statement(p, bad);
     } catch (e) {
       if (!(e instanceof DiagnosticError)) throw e;
@@ -81,7 +90,12 @@ export function parse(source: string): ParseResult {
       p.next(); p.expect(":", "`:` after `shape`"); p.end();
       return;
     }
-    if (section === "header") return header(p, word, bad);
+    if (section === "header") {
+      if (head.type === "str" && grid) return gridRow(p, bad, grid);
+      if (grid && !grid.rows.length) { const { id, span } = grid; grid = undefined; fail("E_SYNTAX", span, `The chart "${id}" has no lines.`, { hint: "Put its lines below it in double quotes, for example: \"..x..\"" }); }
+      if (word !== "grid") grid = undefined;
+      return header(p, word, bad);
+    }
     if (section === "shape") {
       rejectBad(bad);
       ast.cues.push(parseCue(p, word));
@@ -90,7 +104,8 @@ export function parse(source: string): ParseResult {
     // Inside a part. `part` is undefined when its own header line was unreadable.
     if (/^R\d+$/.test(word)) {
       const row = parseRow(p, bad, part?.id);
-      part?.rows.push(row.row);
+      // A range that ends just before it begins has no rows in this size.
+      if (row.row.to >= row.row.from || row.error) part?.rows.push(row.row);
       if (row.error) throw new DiagnosticError(row.error);
       if (part?.endingSpan)
         fail("E_SYNTAX", p.whole(), `Row ${row.row.from} comes after the part was finished.`, { hint: "Move `close` or `fasten off` to the end of the part." });
@@ -117,13 +132,27 @@ export function parse(source: string): ParseResult {
       part?.notes.push({ text, after: part.endingSpan ? Infinity : part.rows[part.rows.length - 1]?.to ?? -1, span: p.whole() });
       return;
     }
+    if (word === "grid" && next?.type === "id") fail("E_SYNTAX", p.whole(), "A chart comes before the parts.", { hint: "Move it between the header and the first part." });
     if (part) part.damaged = true;
+    if (word === "let" || word === "sizes" || word === "def") fail("E_SYNTAX", p.whole(), `\`${word}\` belongs in the header.`, { hint: "Move it above the first part." });
     if (UNSUPPORTED[word]) unsupported(word, head.span);
     if (CUES.includes(word))
       fail("E_SYNTAX", head.span, `\`${word}\` is a shaping cue and belongs in the shape block.`, { hint: "Put a line `shape:` before the cues." });
     fail("E_SYNTAX", head.span, `Expected a row, an ending, a part or \`shape:\`, but found \`${head.text}\`.`, {
       hint: /^(r|rnd|round|row)\d*$/i.test(word) ? "Rows are written with a capital R and a number, for example `R3: sc 12 (12)`." : "A row looks like `R3: [sc, inc] x6 (18)`.",
     });
+  }
+
+  function gridRow(p: Line, bad: Token | undefined, g: GridAst) {
+    rejectBad(bad);
+    const t = p.next()!, cells = [...t.text.slice(1, -1)].map((c, i) => ({ c, i })).filter(({ c }) => c !== " ");
+    p.end();
+    const wrong = cells.find(({ c }) => !Object.hasOwn(g.key, c));
+    // The line still counts, so that the ones after it are not blamed.
+    g.rows.push(cells.map(({ c }) => (Object.hasOwn(g.key, c) ? g.key[c] : Object.values(g.key)[0])));
+    if (wrong) fail("E_SYNTAX", t.span, `The chart "${g.id}" does not say which yarn \`${wrong.c}\` is.`, { hint: `Its key has ${Object.keys(g.key).map((k) => `\`${k}\``).join(", ")}. Add \`"${wrong.c}" ${ast.yarns[0]?.id ?? "main"}\` to the line \`grid ${g.id}\`.` });
+    const wide = g.rows[0].length;
+    if (!cells.length || cells.length !== wide) fail("E_SYNTAX", t.span, cells.length ? `This line of the chart "${g.id}" has ${cells.length} stitches, but the first has ${wide}.` : "This line of the chart is empty.", { expected: wide || undefined, actual: cells.length, hint: "Every line of a chart is equally wide, with one character for each stitch. Spaces do not count." });
   }
 
   function header(p: Line, word: string, bad: Token | undefined) {
@@ -157,6 +186,15 @@ export function parse(source: string): ParseResult {
         if (words.length === 0) p.expected("a yarn weight such as `worsted`", p.peek());
         const color = p.next();
         if (!color) p.expected("a colour such as `#8a5a3c`", undefined);
+        let ball: { g: number; m: number } | undefined;
+        if (p.accept(",")) {
+          const g = p.number("the weight of a ball, such as `50g`").value;
+          p.expect("g", "`g`"); p.expect("=", "`=` and the length of the ball");
+          const m = p.number("the length of a ball, such as `125m`").value;
+          p.expect("m", "`m`");
+          if (!(g > 0 && m > 0)) fail("E_SYNTAX", p.whole(), "A ball weighs and measures more than 0.", { hint: "For example: yarn main: worsted #d9c7a3, 50g = 90m" });
+          ball = { g, m };
+        }
         p.end();
         if (ast.yarns.some((y) => y.id === id.text))
           fail("E_DUPLICATE", id.span, `Yarn "${id.text}" is defined twice.`, { hint: "Give each yarn its own name." });
@@ -165,9 +203,72 @@ export function parse(source: string): ParseResult {
           id: id.text, span: p.whole(),
           yarn: {
             weight: p.source(words[0].span, words[words.length - 1].span),
-            color: longColor(hex),
+            color: longColor(hex), ...(ball && { ball }),
           },
         });
+        return;
+      }
+      case "sizes": {
+        once("sizes");
+        const r = readSizes(p.all(), p.text);
+        if (r.error) fail("E_SYNTAX", p.whole(), `Expected ${r.error}.`, { hint: "For example: sizes S, M, L make M" });
+        const twice = r.names.find((s, i) => r.names.indexOf(s) !== i), at = r.make === undefined ? 0 : r.names.indexOf(r.make);
+        if (twice !== undefined) fail("E_DUPLICATE", p.whole(), `The size "${twice}" is named twice.`, { hint: "Give each size its own name." });
+        sizes = { names: r.names, at: Math.max(0, at) };
+        ast.sizes = r.names; ast.size = r.names[sizes.at];
+        if (at < 0) fail("E_UNKNOWN_REF", p.whole(), `There is no size "${r.make}" to make.`, { hint: `The sizes are ${r.names.join(", ")}.` });
+        return;
+      }
+      case "let": {
+        p.next();
+        const id = p.id("a name for the number");
+        if (TAKEN.includes(id.text) || /^[xR]\d+$/.test(id.text) || LOOPS[id.text] || resolveStitch(id.text)) fail("E_SYNTAX", id.span, `\`${id.text}\` has a meaning already, so it cannot name a number.`, { hint: "Use another word, for example: let body = 24" });
+        if (vars.has(id.text)) fail("E_DUPLICATE", id.span, `\`${id.text}\` is set twice.`, { hint: "Give each number its own name." });
+        p.expect("=", "`=`");
+        const term = () => {
+          let v = p.number("a number or the name of one").value;
+          for (let t = p.times(); t; t = p.times()) v *= t.value;
+          return v;
+        };
+        let value = term();
+        for (;;) { if (p.accept("+")) value += term(); else if (p.accept("-")) value -= term(); else break; }
+        p.end();
+        // Sums of decimals, such as 0.1 + 0.2, come out as they are written.
+        value = Math.round(value * 1e6) / 1e6;
+        if (value < 0 || value > MAX_INT) fail("E_LIMIT", p.whole(), `\`${id.text}\` comes to ${value}, but it must be from 0 to ${MAX_INT}.`, { hint: "Check the sum." });
+        vars.set(id.text, value);
+        return;
+      }
+      case "def": {
+        p.next();
+        const id = p.id("a name for the group"), known = [...KEYWORDS, ...TAKEN];
+        if (known.includes(id.text) || /^[xR]\d+$/.test(id.text) || LOOPS[id.text] || resolveStitch(id.text)) fail("E_SYNTAX", id.span, `\`${id.text}\` has a meaning already, so it cannot name a group.`, { hint: "Use another word, for example: def shell = (dc 5) in next" });
+        if (defs.has(id.text) || vars.has(id.text)) fail("E_DUPLICATE", id.span, `\`${id.text}\` is defined twice.`, { hint: "Give each group its own name." });
+        p.expect("=", "`=` and the stitches");
+        const body = p.left(), items = sequence(p, false);
+        p.end();
+        const odd = items.find((i) => i.type === "on" || i.type === "leave" || i.type === "join" || i.type === "tch");
+        if (odd) fail("E_MODE", odd.span, `\`${odd.type}\` belongs to one row, so it cannot be part of a named group.`, { hint: "Write it in the row." });
+        if (!items.length) fail("E_SYNTAX", p.whole(), "The group has no stitches in this size.", { hint: "Leave it out where it is used." });
+        defs.set(id.text, body); ast.defs.set(id.text, items);
+        return;
+      }
+      case "grid": {
+        p.next();
+        const id = p.id("a name for the chart"), key: Record<string, string> = {};
+        p.expect(":", "`:` after the name of the chart");
+        do {
+          const t = p.next(), char = t?.type === "str" ? t.text.slice(1, -1) : "";
+          if ([...char].length !== 1 || char === " ") p.expected("one character in double quotes", t, "The key of a chart says which yarn each character is: grid heart: \".\" white, \"x\" red");
+          if (Object.hasOwn(key, char)) fail("E_DUPLICATE", t!.span, `The key says twice what \`${char}\` is.`, { hint: "Keep one of them." });
+          const yarn = p.id("a yarn name"), near = closest(yarn.text, ast.yarns.map((y) => y.id));
+          if (!ast.yarns.some((y) => y.id === yarn.text)) fail("E_UNKNOWN_REF", yarn.span, `There is no yarn called "${yarn.text}" above this chart.`, { hint: near ? `Did you mean \`${near}\`?` : `Add a line such as: yarn ${yarn.text}: worsted #d9c7a3` });
+          key[char] = yarn.text;
+        } while (p.accept(","));
+        p.end();
+        if (ast.grids.some((g) => g.id === id.text)) fail("E_DUPLICATE", id.span, `The chart "${id.text}" is defined twice.`, { hint: "Give each chart its own name." });
+        grid = { id: id.text, key, rows: [], span: p.whole() };
+        ast.grids.push(grid);
         return;
       }
       case "hook": {
@@ -204,6 +305,7 @@ export function parse(source: string): ParseResult {
 }
 
 function rejectBad(bad: Token | undefined) {
+  if (bad?.error) throw new DiagnosticError(bad.error);
   if (bad) fail("E_SYNTAX", bad.span, `Unexpected character \`${bad.text}\`.`, {
     hint: bad.text === "*" ? "Repeats are written with square brackets: `[sc, inc] x6`."
       : bad.text === "×" ? "Use the letter x: `[sc, inc] x6`."
@@ -249,12 +351,13 @@ function parseRow(p: Line, bad: Token | undefined, part: string | undefined): { 
       const to = p.next();
       if (!to || !/^R\d+$/.test(to.text)) p.expected("a row such as `R11` after `-`", to);
       row.to = Number(to!.text.slice(1));
-      if (row.to < row.from) fail("E_ROW_NUMBER", joinSpans(p.whole(), to!.span), `The range R${row.from}-R${row.to} runs backwards.`, { hint: `Write R${row.to}-R${row.from}.` });
+      if (row.to < row.from && !(to!.chosen && row.to === row.from - 1)) fail("E_ROW_NUMBER", joinSpans(p.whole(), to!.span), `The range R${row.from}-R${row.to} runs backwards.`, { hint: `Write R${row.to}-R${row.from}.` });
       if (row.to - row.from > MAX_INT) fail("E_LIMIT", p.whole(), "The row range is too long.", { hint: "Check the row numbers." });
     }
     rejectBad(bad);
     p.expect(":", "`:` after the row number");
     row.items = sequence(p, false);
+    if (!row.items.length) fail("E_SYNTAX", p.whole(), `Row ${row.from} has no stitches in this size.`, { hint: "To leave out whole rows in a size, end the range before it begins: `R5-R4/6/8: sc 20`." });
     if (p.peek()?.text === "(") {
       const open = p.next()!;
       const n = p.int("a stitch count");
@@ -275,7 +378,9 @@ function parseRow(p: Line, bad: Token | undefined, part: string | undefined): { 
 function sequence(p: Line, inGroup: boolean): Item[] {
   const items = [item(p, inGroup)];
   while (p.accept(",")) items.push(item(p, inGroup));
-  return items;
+  // `[dec] x0/1/2` leaves the item out of the first size.
+  const some = items.filter((i) => !(i.type === "repeat" ? i.times === 0 || !i.items.length : i.type === "group" ? !i.items.length : (i.type === "stitch" || i.type === "skip" || i.type === "tch") && i.n === 0));
+  return some;
 }
 
 function item(p: Line, inGroup: boolean): Item {
@@ -308,10 +413,17 @@ function item(p: Line, inGroup: boolean): Item {
   }
   if (t!.type !== "id") p.expected("a stitch, `[`, `(`, `skip`, `leave`, `tch`, `join` or `color`", t);
 
+  const def = p.def(t!.text);
+  if (def) {
+    p.next();
+    // Its stitches belong to the line that uses it.
+    const inner = new Line(def.map((q) => ({ ...q, span: start })), p.text, ...p.names()), items = sequence(inner, inGroup), times = repeatCount(p);
+    return { type: "repeat", items, times: times?.value ?? 1, timesSpan: times?.span ?? start, bracketed: true, name: t!.text, ...(!times && { once: true }), span: joinSpans(start, p.last()) };
+  }
   switch (t!.text) {
     case "skip": {
       outside("`skip`"); p.next();
-      const n = p.peek()?.type === "num" ? p.int("a number").value : 1;
+      const n = p.atNumber() ? p.int("a number").value : 1;
       return { type: "skip", n, span: joinSpans(start, p.last()) };
     }
     case "on": {
@@ -342,7 +454,7 @@ function item(p: Line, inGroup: boolean): Item {
     case "tch": {
       p.next();
       const n = p.int("a number of chains after `tch`");
-      if (n.value < 1) fail("E_SYNTAX", n.span, "A turning chain needs at least one chain.", { hint: "Remove it, or write `tch 1`." });
+      if (n.value < 1 && !n.given) fail("E_SYNTAX", n.span, "A turning chain needs at least one chain.", { hint: "Remove it, or write `tch 1`." });
       let as: Token | undefined;
       if (p.accept("as")) {
         as = p.id("a stitch after `as`");
@@ -366,7 +478,7 @@ function repeatCount(p: Line): { value: number | "around"; span: Span } | undefi
   const t = p.peek();
   if (t?.text === "around") { p.next(); return { value: "around", span: t.span }; }
   const times = p.times();
-  if (times && times.value < 1) fail("E_SYNTAX", times.span, "A repeat needs at least one time.", { hint: "Remove the repeat, or give a number from 1." });
+  if (times && times.value < 1 && !times.given) fail("E_SYNTAX", times.span, "A repeat needs at least one time.", { hint: "Remove the repeat, or give a number from 1." });
   return times;
 }
 
@@ -375,12 +487,19 @@ function stitch(p: Line): StitchItem {
   const start = t.span;
   let loop: string | undefined;
   if (LOOPS[t.text]) { loop = t.text; t = p.id(`a stitch after \`${loop}\``); }
-  if (t.text !== "mr" && !resolveStitch(t.text)) unknownStitch(t);
+  if (t.text !== "mr" && !resolveStitch(t.text)) unknownStitch(t, p.names()[1] && [...p.names()[1]!.keys()]);
   if (loop && resolveStitch(t.text)?.site) fail("E_SYNTAX", joinSpans(start, t.span), "A post stitch goes around the stitch below, so it has no loop to choose.", { hint: `Write \`${t.text}\` without \`${loop}\`.` });
   const s: StitchItem = { type: "stitch", name: t.text, nameSpan: t.span, loop, span: start };
-  if (p.peek()?.type === "num") {
+  if (p.peek()?.text === "grid") {
+    p.next();
+    const id = p.id("the name of a chart after `grid`"), form = resolveStitch(t.text);
+    s.grid = id.text; s.span = joinSpans(start, id.span);
+    if (!form || form.make > 1 || form.over > 1 || STITCH_DEFS[form.kind].bases === 0) fail("E_SYNTAX", s.span, `\`${t.text}\` cannot follow a chart, which has one stitch for each place.`, { hint: `For example: \`sc grid ${id.text}\`.` });
+    return s;
+  }
+  if (p.atNumber()) {
     const n = p.int("a number");
-    if (n.value < 1) fail("E_SYNTAX", n.span, "A stitch needs a number from 1.", { hint: "Remove the stitch, or give a number from 1." });
+    if (n.value < 1 && !n.given) fail("E_SYNTAX", n.span, "A stitch needs a number from 1.", { hint: "Remove the stitch, or give a number from 1." });
     s.n = n.value; s.nSpan = n.span;
   }
   if (p.peek()?.text === "in") s.target = target(p);
@@ -413,9 +532,20 @@ function target(p: Line): Target {
       if (n.value < 1) fail("E_SYNTAX", n.span, "Chains are counted from 1, which is the one next to the hook.", { hint: "For example: `ch 3, hdc in ch 3`." });
       return { type: "chain", n: n.value, span: joinSpans(start, n.span) };
     }
+    if (t.text === "skipped") {
+      p.next();
+      const lap = p.accept("behind") ? -1 : p.accept("front") ? 1 : undefined;
+      return { type: "skipped", ...(lap && { lap }), span: joinSpans(start, p.last()) };
+    }
+    if (t.text === "below") {
+      p.next();
+      const n = p.atNumber() ? p.int("a number of rows") : { value: 1, span: t.span };
+      if (n.value < 1) fail("E_SYNTAX", n.span, "`below` goes at least one row down.", { hint: "To work into the next stitch, use `in next`." });
+      return { type: "below", rows: n.value, span: joinSpans(start, n.span) };
+    }
     if (UNSUPPORTED[t.text]) unsupported(t.text, t.span);
   }
-  return p.expected("`next`, `sp`, `ring`, `ch 3` or a reference such as `head.R2[3]` after `in`", t, t?.text === "same" || t?.text === "st" ? "To put several stitches into one, write `(sc 3) in next`." : undefined);
+  return p.expected("`next`, `sp`, `ring`, `skipped`, `ch 3` or a reference such as `head.R2[3]` after `in`", t, t?.text === "same" || t?.text === "st" ? "To put several stitches into one, write `(sc 3) in next`." : undefined);
 }
 
 export interface StitchForm {
@@ -446,7 +576,7 @@ export function resolveStitch(name: string): StitchForm | undefined {
   return undefined;
 }
 
-function unknownStitch(t: Token): never {
+function unknownStitch(t: Token, defs: string[] = []): never {
   const name = t.text;
   const extra: Partial<Diagnostic> = {};
   if (Object.hasOwn(UNSUPPORTED, name)) unsupported(name, t.span);
@@ -459,7 +589,7 @@ function unknownStitch(t: Token): never {
           extra.hint = `${terms.toUpperCase()} ${name} is \`${kind}\` in US terms.`;
           extra.fix = { span: t.span, replacement: kind };
         }
-    const near = extra.hint ? undefined : closest(name, [...Object.keys(STITCH_DEFS), ...Object.keys(SUGAR), ...Object.keys(POPS), "skip", "leave", "join", "on", "tch", "color", "mr"]);
+    const near = extra.hint ? undefined : closest(name, [...Object.keys(STITCH_DEFS), ...Object.keys(SUGAR), ...Object.keys(POPS), "skip", "leave", "join", "on", "tch", "color", "mr", ...defs]);
     if (near) { extra.hint = `Did you mean \`${near}\`?`; extra.fix = { span: t.span, replacement: near }; }
     extra.hint ??= `Known stitches are ${Object.keys(STITCH_DEFS).join(", ")}, plus inc, dec and forms such as sc2tog, fpdc and bobble. Stitches are named in US terms.`;
   }
@@ -511,7 +641,7 @@ function parseCue(p: Line, word: string): CueAst {
       const from = parseRef(p);
       p.expect("to", "`to`");
       const to = parseRef(p);
-      const lengthMm = p.peek()?.type === "num" ? p.length() : 0;
+      const lengthMm = p.atNumber() ? p.length() : 0;
       return done({ type: "tie", from, to, lengthMm, strength: strength(p), span });
     }
     case "pin": {
@@ -545,7 +675,7 @@ function parseCue(p: Line, word: string): CueAst {
     }
     case "cut": {
       const name = p.id("a name for the shape"), color = colorOf(p);
-      const thickMm = p.peek()?.type === "num" ? size(p) : 2;
+      const thickMm = p.atNumber() ? size(p) : 2;
       p.expect(":", "`:` and the outline");
       const points: [number, number][] = [];
       const value = () => (p.accept("-") ? -1 : 1) * p.number("a point of the outline in mm, such as `4 -2.5`").value + 0;
@@ -616,7 +746,16 @@ function strength(p: Line): number {
 /** A cursor over the tokens of one line. */
 export class Line {
   private i = 0;
-  constructor(private tokens: Token[], readonly text: string) {}
+  constructor(private tokens: Token[], readonly text: string, private vars?: ReadonlyMap<string, number>, private defs?: ReadonlyMap<string, Token[]>) {}
+
+  names() { return [this.vars, this.defs] as const; }
+  def(name: string): Token[] | undefined { return this.defs?.get(name); }
+  /** What has not been read yet. */
+  left(): Token[] { return this.tokens.slice(this.i); }
+
+  all(): Token[] { return this.tokens; }
+  /** A number, or the name of one. */
+  atNumber(): boolean { const t = this.peek(); return t?.type === "num" || (t?.type === "id" && !!this.vars?.has(t.text)); }
 
   peek(ahead = 0): Token | undefined { return this.tokens[this.i + ahead]; }
   next(): Token | undefined { return this.tokens[this.i++]; }
@@ -652,32 +791,34 @@ export class Line {
     if (t?.type !== "id") this.expected(what, t);
     return t!;
   }
-  number(what: string): { value: number; span: Span } {
-    const t = this.next();
+  /** `given` numbers come from a size or a variable, where 0 means to leave something out. */
+  number(what: string): { value: number; span: Span; given?: boolean } {
+    const t = this.next(), named = t?.type === "id" ? this.vars?.get(t.text) : undefined;
+    if (named !== undefined) return { value: named, span: t!.span, given: true };
     if (t?.type !== "num") this.expected(what, t);
     const value = Number(t!.text);
     if (value > MAX_INT) fail("E_LIMIT", t!.span, `${t!.text} is too large.`, { hint: `Numbers go up to ${MAX_INT}.` });
-    return { value, span: t!.span };
+    return { value, span: t!.span, given: t!.chosen };
   }
-  int(what: string): { value: number; span: Span } {
+  int(what: string): { value: number; span: Span; given?: boolean } {
     const n = this.number(what);
     if (!Number.isInteger(n.value)) fail("E_SYNTAX", n.span, `Expected ${what} without a decimal point.`, { hint: "Use a whole number." });
     return n;
   }
   /** `x6` or `x 6`. */
-  times(): { value: number; span: Span } | undefined {
+  times(): { value: number; span: Span; given?: boolean } | undefined {
     const t = this.peek();
     if (t?.type !== "id") return undefined;
     const m = /^x(\d+)$/.exec(t.text);
     if (m) {
       this.i++;
       if (Number(m[1]) > MAX_INT) fail("E_LIMIT", t.span, `${m[1]} repeats are too many.`, { hint: `Numbers go up to ${MAX_INT}.` });
-      return { value: Number(m[1]), span: t.span };
+      return { value: Number(m[1]), span: t.span, given: t.chosen };
     }
     if (t.text !== "x") return undefined;
     this.i++;
     const n = this.int("a number after `x`");
-    return { value: n.value, span: joinSpans(t.span, n.span) };
+    return { ...n, span: joinSpans(t.span, n.span) };
   }
   /** A length in millimetres. */
   length(signed = false): number {

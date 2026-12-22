@@ -41,7 +41,8 @@ const problems = [];
 async function open(options, address) {
   const context = await browser.newContext(options);
   const page = await context.newPage();
-  page.setDefaultTimeout(8_000);
+  // Machines without a graphics card draw slowly.
+  page.setDefaultTimeout(20_000);
   page.on("pageerror", (e) => problems.push(String(e)));
   page.on("console", (m) => { if (m.type() === "error") problems.push(m.text()); });
   await page.goto(address);
@@ -61,7 +62,8 @@ async function changed(page, before) {
 async function edit(page, find, keys) {
   await page.locator(".cm-line", { hasText: find }).first().click();
   await page.keyboard.press("End");
-  for (const k of keys) await (/^(Enter|Backspace)$/.test(k) ? page.keyboard.press(k) : page.keyboard.type(k));
+  // On Android, the editor takes a moment to act on Enter.
+  for (const k of keys) { if (/^(Enter|Backspace)$/.test(k)) { await page.keyboard.press(k); await page.waitForTimeout(100); } else await page.keyboard.type(k); }
 }
 /** Drags with one finger, through the browser's own touch input. */
 async function swipe(page, from, to) {
@@ -104,6 +106,20 @@ try {
     await phone.evaluate((t) => { const d = new DataTransfer(); d.setData("text/plain", t); document.querySelector(".cm-content").dispatchEvent(new ClipboardEvent("paste", { clipboardData: d, bubbles: true, cancelable: true })); }, shorter);
     await tab(phone, "Model");
     await changed(phone, before);
+  });
+  await step("phone: the editor offers the names in the file", async () => {
+    const page = await open(devices["Pixel 7"], plain), first = async () => { const l = page.locator(".cm-tooltip-autocomplete li"); await l.first().waitFor(); return l.allInnerTexts(); };
+    await tab(page, "Pattern");
+    await edit(page, "stuff head", ["Enter", "sew ea"]);
+    assert.match((await first()).join(), /^ear/);
+    await page.keyboard.type("r.R2");
+    await page.waitForFunction(() => /R2/.test(document.querySelector(".cm-tooltip-autocomplete li")?.textContent ?? ""));
+    await snap(page, "phone-complete");
+    // The list ignores keys at first, so that nobody picks from it by accident.
+    await page.waitForTimeout(300);
+    await page.keyboard.press("ArrowDown"); await page.keyboard.press("Enter");
+    assert.match(await text(page), /\nsew ear\.R2\n|\n *sew ear\.R2\n/);
+    await page.context().close();
   });
   await step("phone: tapping a stitch links to its line", async () => {
     const p = await phone.evaluate(() => window.skeinScreen(300 - 90));
@@ -182,18 +198,72 @@ try {
     await snap(phone, "phone-follow");
     await phone.getByRole("button", { name: "Stop" }).click();
     assert.equal(await phone.locator(".follow").count(), 0);
+    // The time spent is kept with the pattern.
+    const key = await phone.evaluate(() => { const k = Object.keys(localStorage).find((n) => n.startsWith("skein.time.")); const kept = Number(localStorage.getItem(k)); localStorage.setItem(k, String(kept + 65 * 60e3)); return kept; });
+    assert.ok(key > 500 && key < 60e3, `${key} ms`);
     await phone.getByRole("button", { name: "Follow" }).click();
+    await phone.getByText("1 h 5 min").waitFor();
     assert.equal(await at.innerText(), "10 / 30");
     await phone.getByRole("button", { name: "One back" }).click();
     assert.equal(await at.innerText(), "9 / 30");
+    await phone.keyboard.press("PageDown");
+    assert.equal(await at.innerText(), "10 / 30");
+    // This browser has no voices, so one is put in its place.
+    assert.equal(await phone.getByRole("button", { name: "Read aloud" }).count(), 0);
+    await phone.evaluate(() => {
+      window.said = [];
+      window.SpeechSynthesisUtterance = class { constructor(text) { this.text = text; } };
+      speechSynthesis.getVoices = () => [{ lang: "en-US", localService: true }, { lang: "pt-PT", localService: true }];
+      speechSynthesis.speak = (u) => window.said.push(u.text);
+      speechSynthesis.dispatchEvent(new Event("voiceschanged"));
+    });
+    await phone.getByRole("button", { name: "Read aloud" }).click();
+    await phone.keyboard.press("PageDown");
+    await phone.waitForFunction(() => window.said.length === 2);
+    assert.deepEqual(await phone.evaluate(() => window.said), ["10", "11"]);
+    await phone.keyboard.press("PageUp");
     // The written pattern jumps to a row.
     await tab(phone, "Written");
     await phone.locator(".written-body button", { hasText: /^(Rnd|Volta) 3:/ }).first().click();
     assert.match(await now.innerText(), /^(Rnd|Volta) 3: /);
   });
-  await phone.context().close();
+  await step("phone: one part by itself, and as it is after a round", async () => {
+    await phone.getByRole("button", { name: "Stop" }).click();
+    await phone.getByLabel("Parts to show").selectOption("ear");
+    await phone.getByText(/^After round 4$/).waitFor();
+    const size = async () => { await phone.waitForFunction(() => /cm$/.test(document.querySelector(".readout")?.firstChild?.textContent ?? "")); return phone.locator(".readout").innerText(); };
+    const before = await size();
+    await phone.getByRole("button", { name: "One row less" }).click();
+    await phone.getByText(/^After round 3$/).waitFor();
+    await phone.waitForFunction((b) => { const t = document.querySelector(".readout").innerText; return /cm/.test(t) && t !== b; }, before);
+    await snap(phone, "phone-part");
+    await phone.getByLabel("Parts to show").selectOption("");
+    assert.equal(await phone.getByRole("button", { name: "One row less" }).count(), 0);
+  });
+  await step("phone: symbol charts lead back to their lines", async () => {
+    await phone.getByRole("button", { name: "Written" }).click();
+    await phone.getByRole("button", { name: "Chart", exact: true }).click();
+    assert.equal(await phone.locator(".chart svg").count(), 2);
+    await phone.locator(".chart [data-stitch='20']").first().click();
+    assert.ok(await phone.locator(".chart .lit").count() > 5);
+    await snap(phone, "phone-symbols");
+    await phone.getByRole("button", { name: "Text", exact: true }).click();
+    assert.equal(await phone.locator(".written-body .linked").count(), 1);
+    await phone.getByRole("button", { name: "Model" }).click();
+  });
 
-  const wide = await open({ viewport: { width: 1360, height: 820 }, deviceScaleFactor: 2, permissions: ["clipboard-read", "clipboard-write"] }, url);
+  await phone.context().close();
+  await step("phone: choosing a size changes the file and the model", async () => {
+    const page = await open({ ...devices["Pixel 7"] }, plain);
+    await page.locator(".files input[type=file]").setInputFiles({ name: "tube.skein", mimeType: "text/plain", buffer: Buffer.from('pattern "Tube"\nyarn main: worsted #c8553d\nhook 3.5mm\ngauge 20 sc x 22 rows = 10cm\nsizes S, L\npart tube (rounds spiral):\nR1: mr 6\nR2-R4/12: sc 6') });
+    await page.getByLabel("Size", { exact: true }).selectOption("L");
+    await page.waitForFunction(() => /sizes S, L make L/.test(window.skeinText()));
+    await page.getByLabel("Parts to show").selectOption("tube");
+    await page.getByText(/^After round 12$/).waitFor();
+    await page.context().close();
+  });
+
+  const wide = await open({ viewport: { width: 1360, height: 820 }, deviceScaleFactor: shots ? 2 : 1, permissions: ["clipboard-read", "clipboard-write"] }, url);
   await step("wide: the file on disk appears, and edits reach it", async () => {
     assert.match(await text(wide), /Bear head/);
     await edit(wide, "stuff head firm", ["Enter", "stiff head 2"]);
@@ -221,6 +291,10 @@ try {
     await wide.locator(".cm-line", { hasText: "# A stuffed head" }).click();
     await wide.waitForTimeout(400);
     await snap(wide, "wide-strain");
+    await wide.getByRole("button", { name: "Stitches" }).click();
+    assert.match(await wide.getByRole("list", { name: "Kinds of stitch" }).innerText(), /single crochet\s*\d+/);
+    await snap(wide, "wide-stitches");
+    await wide.getByRole("button", { name: "Stitches" }).click();
   });
   await wide.context().close();
 
@@ -232,7 +306,7 @@ try {
     await sharing.getByText("Link copied").waitFor();
     const link = await sharing.evaluate(() => navigator.clipboard.readText());
     assert.match(link, /#p=[\w-]+$/);
-    const other = await open({ viewport: { width: 1360, height: 820 }, deviceScaleFactor: 2 }, link);
+    const other = await open({ viewport: { width: 1360, height: 820 }, deviceScaleFactor: shots ? 2 : 1 }, link);
     assert.match(await text(other), /Granny square/);
     assert.equal(new URL(other.url()).hash, "");
     await snap(other, "wide-granny");
@@ -245,6 +319,22 @@ try {
     await changed(sharing, before);
     await snap(sharing, "wide-partial");
   });
+  const chart = await open({ ...devices["Pixel 7"] }, plain);
+  await step("phone: a colour chart shows which stitch is next", async () => {
+    const source = `pattern "Letter"\nyarn white: worsted #efe9dc\nyarn red: worsted #c8373d\nhook 4mm\ngauge 16 sc x 18 rows = 10cm\ngrid f: "." white, "x" red\n"xxx"\n"x.."\n"xx."\n"x.."\npart p (rows):\nR0: ch 8\nR1: skip 1, sc 7\nR2-R5: tch 1, sc 2, sc grid f, sc 2\n`;
+    await chart.locator("input[type=file]").first().setInputFiles({ name: "letter.skein", mimeType: "text/plain", buffer: Buffer.from(source) });
+    await chart.locator(".title", { hasText: "Letter" }).waitFor();
+    await chart.getByRole("button", { name: "Follow" }).click();
+    for (let i = 0; i < 3; i++) await chart.getByRole("button", { name: "Skip to next row" }).click();
+    for (let i = 0; i < 3; i++) await chart.getByRole("button", { name: "Next stitch" }).click();
+    assert.match(await chart.locator(".counter-now").innerText(), /^(sc in|pb em) red$/);
+    // Row 3 is worked from the left of the picture, and the map shows it from the back: red on the right.
+    const fills = await chart.locator(".colors rect").evaluateAll((all) => all.slice(0, 7).sort((a, b) => a.x.baseVal.value - b.x.baseVal.value).map((r) => (r.getAttribute("fill") === "rgb(200,55,61)" ? "x" : ".")).join(""));
+    assert.equal(fills, "...xx..");
+    await snap(chart, "phone-chart");
+  });
+  await chart.context().close();
+
   await step("the file cannot be reached without the key", async () => {
     const refused = await sharing.evaluate(() => new Promise((done) => { const w = new WebSocket(`ws://${location.host}/sync?key=wrong`); w.onopen = () => done(false); w.onerror = () => done(true); }));
     assert.equal(refused, true);

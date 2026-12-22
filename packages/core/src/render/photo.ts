@@ -1,4 +1,3 @@
-import { noise } from "../math/random.js";
 import { buildModel } from "../sim/model.js";
 import { add, cross, dot, length, scale, sub, type Vec } from "../sim/place.js";
 import type { SimResult } from "../sim/simulate.js";
@@ -6,9 +5,11 @@ import { TUNING } from "../sim/tuning.js";
 import type { Pattern } from "../types.js";
 import { accessories } from "./accessories.js";
 import { cameraFor } from "./camera.js";
-import { plumpStrands, type Strand } from "./plump.js";
-import { mix, segments, strainColor, toHex, yarnColor, type Rgb } from "./segments.js";
+import { paint as paintYarn } from "./paint.js";
+import { pngBase64 } from "./png.js";
+import { fabric, kindColor, mix, segments, strainColor, symbolColors, toHex, yarnColor, type Rgb } from "./segments.js";
 import { escapeXml, f2, type SvgOptions } from "./svg.js";
+import { tubes } from "./tubes.js";
 
 export const PAPER: Rgb = [0xfa, 0xf8, 0xf4], INK: Rgb = [0x2b, 0x27, 0x22];
 const SHADE: Rgb = [0x1e, 0x18, 0x30], LIGHT: Rgb = [0xff, 0xfb, 0xf0];
@@ -17,7 +18,7 @@ const DISTANCE = 4.5;
 
 /**
  * The model on a table: perspective, a light from the upper left, and the shadows it casts.
- * `model` keeps every stitch and gap sharp. `preview` shows plump, fuzzy yarn.
+ * `model` shows the symbol of every stitch in its place. `preview` follows the yarn through the loops.
  */
 export function renderPhoto(pattern: Pattern, sim: SimResult, opts: SvgOptions): string {
   const x = sim.positions, n = pattern.stitches.length;
@@ -64,10 +65,10 @@ export function renderPhoto(pattern: Pattern, sim: SimResult, opts: SvgOptions):
     for (const i of [a, b, c]) normal[i] = add(normal[i], f);
   }
   const shadowed = shadowMap(pattern, at, corners, light, right, sky, thick);
-  // Large pieces have small stitches in the picture, where single fibres do not show.
-  const fibres = n > 3000 ? 2 : 5;
-  const strain = opts.colorBy === "strain";
-  const base = (a: number, b: number) => (strain ? strainColor(Math.min(sim.strain[a], sim.strain[b]), TUNING.strainLimit) : yarnColor(pattern, a));
+  const paint = opts.colorBy ?? "yarn";
+  const base = (id: number) => (paint === "strain" ? strainColor(sim.strain[id], TUNING.strainLimit) : paint === "stitch" ? kindColor(pattern.stitches[id].kind) : yarnColor(pattern, id));
+  /** The symbols of the stitches, and the plain fabric behind them. */
+  const pair = (id: number) => (paint === "yarn" ? symbolColors(base(id)) : { sign: base(id), fabric: mix(base(id), [0xff, 0xff, 0xff], 0.7) });
   /** From 0 in the dark to 1 in full light. */
   const brightness = (p: Vec, facing: Vec): number => {
     const l = length(facing);
@@ -80,57 +81,41 @@ export function renderPhoto(pattern: Pattern, sim: SimResult, opts: SvgOptions):
 
   const q = Array.from({ length: n }, (_, i) => project(at(i)));
   const items: { z: number; draw: () => string }[] = [];
-  // A dark skin behind the yarn, so that dense fabric does not look like a net.
-  const loose = (i: number) => pattern.stitches[i].anchors.length === 0 && pattern.stitches[i].kind === "ch";
-  for (let t = 0; t < faces.length; t += 3) {
-    const f = [faces[t], faces[t + 1], faces[t + 2]];
-    if (f.some(loose)) continue;
+  // Light fabric behind the symbols.
+  const skin = fabric(pattern, faces);
+  for (let t = 0; t < skin.length; t += 3) {
+    const f = [skin[t], skin[t + 1], skin[t + 2]];
     const c = scale(add(add(at(f[0]), at(f[1])), at(f[2])), 1 / 3);
     const facing = cross(sub(at(f[1]), at(f[0])), sub(at(f[2]), at(f[0])));
-    items.push({ z: dot(c, eye) - middle[2] - (soft ? 1.4 : 0.7) * thick, draw: () => {
-      const color = toHex(mix(lit(base(f[0], f[0]), 0.8 * brightness(c, facing)), SHADE, 0.25));
-      return `<path d="M${f.map((i) => `${f2(sx(q[i][0]))} ${f2(sy(q[i][1]))}`).join("L")}Z" fill="${color}" stroke="${color}" stroke-width="1"/>`;
+    items.push({ z: dot(c, eye) - middle[2] - 0.7 * thick, draw: () => {
+      const color = toHex(lit(pair(f[0]).fabric, 0.12 + 0.88 * brightness(c, facing)));
+      return `<path d="M${f.map((i) => `${f2(sx(q[i][0]))} ${f2(sy(q[i][1]))}`).join("L")}Z" fill="${color}" stroke="${color}" stroke-width="1" opacity="0.9"/>`;
     } });
   }
-  if (soft) plumpStrands(pattern, x).forEach((s, order) => {
-    const a = project(s.from), b = project(s.to), z = (a[2] + b[2]) / 2;
-    items.push({ z: z - (s.under ? 1.2 * s.r : 0), draw: () => softStrand(s, a, b, z, order) });
-  });
-  else for (const s of segments(pattern)) {
-    const [a, b] = [q[s.a], q[s.b]], z = (a[2] + b[2]) / 2;
-    items.push({ z, draw: () => {
-      const p = scale(add(at(s.a), at(s.b)), 0.5), b1 = brightness(p, add(normal[s.a], normal[s.b]));
-      const color = base(s.a, s.b), w = s.bulk * thick * zoom * size(z), move = 0.17 * w;
-      const line = (dx: number, dy: number) => `M${f2(sx(a[0]) + dx)} ${f2(sy(a[1]) + dy)}L${f2(sx(b[0]) + dx)} ${f2(sy(b[1]) + dy)}`;
-      return `<path d="${line(0, 0)}" stroke="${toHex(lit(color, b1 - 0.4))}" stroke-width="${f2(w * 1.18)}"/>` +
-        `<path d="${line(-move * 0.4, -move * 0.5)}" stroke="${toHex(lit(color, b1 - 0.06))}" stroke-width="${f2(w * 0.86)}"/>` +
-        `<path d="${line(-move * 0.8, -move)}" stroke="${toHex(mix(lit(color, b1), LIGHT, 0.05 + 0.17 * b1))}" stroke-width="${f2(w * 0.36)}"/>`;
-    } });
+  const covered = hiding(skin.map((i) => q[i]), 0.6 * thick);
+  const yarn = soft ? tubes(pattern, "yarn")(x) : undefined;
+  const { at: line, open, stitch, joined, count } = yarn ?? tubes(pattern, "symbols")(x);
+  const spot = (i: number): Vec => [line[4 * i], line[4 * i + 1], line[4 * i + 2]];
+  for (let start = 0; !soft && start < count - 1;) {
+    // A short length at a time, so that what lies in front is drawn over it.
+    let end = start + 1;
+    while (joined[end] && end - start < 3 && stitch[end] === stitch[start]) end++;
+    const from = start, to = end, mid = spot(Math.floor((from + to) / 2)), z = dot(mid, eye) - middle[2];
+    start = joined[end] ? end : end + 1;
+    // Yarn behind closed fabric cannot be seen. Leaving it out keeps the picture small.
+    if (covered(project(mid), 1.3 * thick)) continue;
+    items.push({ z: z + 0.4 * thick, draw: () => strand(from, to, mid, z) });
   }
-  /** A strand with a soft edge, the twist of its plies, and a few loose fibres. */
-  function softStrand(s: Strand, a: Vec, b: Vec, z: number, order: number): string {
-    const b1 = brightness(scale(add(s.from, s.to), 0.5), normal[s.stitch]) - (s.under ? 0.12 : 0);
-    const color = base(s.stitch, s.stitch), w = 2 * s.r * zoom * size(z);
-    const ax = sx(a[0]), ay = sy(a[1]), bx = sx(b[0]), by = sy(b[1]);
-    const dx = bx - ax, dy = by - ay, l = Math.max(Math.sqrt(dx * dx + dy * dy), 1e-6), ux = dx / l, uy = dy / l;
-    const line = (move: number) => `M${f2(ax - move)} ${f2(ay - 1.2 * move)}L${f2(bx - move)} ${f2(by - 1.2 * move)}`;
-    const hex = (light: number) => toHex(lit(color, light));
-    let out = `<path d="${line(0)}" stroke="${hex(b1 - 0.34)}" stroke-width="${f2(w * 1.12)}"/>` +
-      `<path d="${line(0.05 * w)}" stroke="${hex(b1 - 0.1)}" stroke-width="${f2(w * 0.86)}"/>` +
-      `<path d="${line(0.11 * w)}" stroke="${hex(b1 + 0.06)}" stroke-width="${f2(w * 0.5)}"/>`;
-    // The plies wind around the strand.
-    const step = 0.42 * w;
-    let plies = "";
-    for (let t = step / 2; t < l; t += step) plies += `M${f2(ax + ux * t - uy * 0.36 * w)} ${f2(ay + uy * t + ux * 0.36 * w)}L${f2(ax + ux * (t + 0.36 * w) + uy * 0.36 * w)} ${f2(ay + uy * (t + 0.36 * w) - ux * 0.36 * w)}`;
-    if (plies) out += `<path d="${plies}" stroke="${hex(b1 - 0.3)}" stroke-opacity="0.4" stroke-width="${f2(0.09 * w)}"/>`;
-    let hairs = "";
-    for (let k = 0; k < fibres; k++) {
-      const r = (axis: number) => noise(order * 16 + k, axis);          // from -1 to 1
-      const t = (0.5 + 0.5 * r(4)) * l, side = r(5) < 0 ? -1 : 1, out = (0.62 + 0.28 * Math.abs(r(6))) * w * side, lean = r(7) * 0.7 * w;
-      const px = ax + ux * t - uy * 0.3 * w * side, py = ay + uy * t + ux * 0.3 * w * side;
-      hairs += `M${f2(px)} ${f2(py)}Q${f2(ax + ux * t - uy * out)} ${f2(ay + uy * t + ux * out)} ${f2(ax + ux * (t + lean) - uy * out * 1.05)} ${f2(ay + uy * (t + lean) + ux * out * 1.05)}`;
-    }
-    return out + `<path d="${hairs}" stroke="${hex(b1 + 0.12)}" stroke-opacity="0.45" stroke-width="${f2(0.055 * w)}"/>`;
+  /** A stroke of a symbol, or the line between two of them. */
+  function strand(from: number, to: number, mid: Vec, z: number): string {
+    const id = stitch[from], half = Math.floor((from + to) / 2), b1 = brightness(mid, normal[id]), { sign, fabric } = pair(id);
+    const w = 2 * line[4 * half + 3] * zoom * size(z), p: [number, number][] = [];
+    for (let i = from; i <= to; i++) { const [a, b] = project(spot(i)); p.push([sx(a), sy(b)]); }
+    const path = (dx: number, dy: number) => "M" + p.map(([a, b]) => `${f1(a + dx)} ${f1(b + dy)}`).join("L");
+    if (open[half] === 0) return `<path d="${path(0, 0)}" stroke="${toHex(lit(mix(fabric, sign, 0.5), b1))}" stroke-width="${f2(w)}"/>`;
+    return `<path d="${path(0, 0)}" stroke="${toHex(lit(sign, b1 - 0.4))}" stroke-width="${f2(w * 1.14)}"/>` +
+      `<path d="${path(-0.04 * w, -0.05 * w)}" stroke="${toHex(lit(sign, b1 - 0.04))}" stroke-width="${f2(w * 0.86)}"/>` +
+      `<path d="${path(-0.13 * w, -0.16 * w)}" stroke="${toHex(mix(lit(sign, b1), LIGHT, 0.05 + 0.17 * Math.max(0, b1)))}" stroke-width="${f2(w * 0.36)}"/>`;
   }
   const spots = corners.map(project);
   const facingEye = (t: number) => { const [a, b, c] = [spots[t], spots[t + 1], spots[t + 2]]; return (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]) > 0; };
@@ -162,18 +147,34 @@ export function renderPhoto(pattern: Pattern, sim: SimResult, opts: SvgOptions):
     const r = (thick / 2) * size(Math.min(z, 0.8 * far));
     left = Math.min(left, u - r); rightmost = Math.max(rightmost, u + r); bottom = Math.min(bottom, v - r); top = Math.max(top, v + r);
   }
+  // Loops and bobbles may stand further out than the stitches they belong to.
+  for (let i = 0; i < count; i++) { const [u, v] = project(spot(i)); left = Math.min(left, u); rightmost = Math.max(rightmost, u); bottom = Math.min(bottom, v); top = Math.max(top, v); }
   if (n === 0) left = rightmost = bottom = top = 0;
   const margin = 0.07 * width, spanX = Math.max(rightmost - left, thick), spanY = Math.max(top - bottom, thick);
   const zoom = Math.min((width - 2 * margin) / spanX, (1.3 * width) / spanY);
   const height = Math.round(spanY * zoom + 2 * margin);
   const sx = (v: number) => width / 2 + (v - (left + rightmost) / 2) * zoom;
   const sy = (v: number) => margin + (top - v) * zoom;
+  const title = `${escapeXml(pattern.name)}${paint === "strain" ? ", coloured by strain" : paint === "stitch" ? ", coloured by stitch" : ""}`;
+  if (soft) {
+    const seen = dot(eye, sky) > 0.05;
+    const rgb = paintYarn({
+      width, height, right, up, eye, sky, light, ground: seen ? ground : undefined, yarn: yarn!, colorOf: base, skin: skin.map(at), skinOf: skin.filter((_, i) => i % 3 === 0), extra, paper: PAPER,
+      look: (p) => { const [u, v, z] = project(p); return [sx(u), sy(v), z, zoom * size(Math.min(z, 0.8 * far))]; },
+      thick: 0.225 * (pattern.contexts[0]?.stitchMm ?? 5),
+    });
+    return [
+      `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img">`,
+      `<title>${title}</title>`,
+      `<image width="${width}" height="${height}" xlink:href="data:image/png;base64,${pngBase64(rgb, width, height)}"/>`, `</svg>`, "",
+    ].join("\n");
+  }
   const cast = shade.map(([a, b]) => `M${f2(sx(a[0]))} ${f2(sy(a[1]))}L${f2(sx(b[0]))} ${f2(sy(b[1]))}`).join("");
   const under = extra.colors.map((_, k) => (shapes.length && facingEye(3 * k) ? `M${[0, 1, 2].map((j) => `${f2(sx(shapes[3 * k + j][0]))} ${f2(sy(shapes[3 * k + j][1]))}`).join("L")}Z` : "")).join("");
 
   return [
     `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img">`,
-    `<title>${escapeXml(pattern.name)}${strain ? ", coloured by strain" : ""}</title>`,
+    `<title>${title}</title>`,
     `<defs><filter id="shadow" filterUnits="userSpaceOnUse" x="0" y="0" width="${width}" height="${height}"><feGaussianBlur stdDeviation="${f2(0.9 * thick * zoom)}"/></filter></defs>`,
     `<rect width="${width}" height="${height}" fill="${toHex(PAPER)}"/>`,
     ...(cast ? [`<g opacity="0.3" filter="url(#shadow)"><path d="${cast}" fill="none" stroke="${toHex(SHADE)}" stroke-width="${f2(1.7 * thick * zoom)}" stroke-linecap="round"/>${under && `<path d="${under}" fill="${toHex(SHADE)}" stroke="${toHex(SHADE)}"/>`}</g>`] : []),
@@ -181,6 +182,32 @@ export function renderPhoto(pattern: Pattern, sim: SimResult, opts: SvgOptions):
     `</svg>`, "",
   ].join("\n");
 }
+
+/** Tells whether closed fabric lies in front of a point of the picture, by more than a margin and on all sides of it. */
+function hiding(corners: Vec[], cell: number): (p: Vec, margin: number) => boolean {
+  const front = new Map<string, number>();
+  for (let t = 0; t < corners.length; t += 3) {
+    const [a, b, c] = [corners[t], corners[t + 1], corners[t + 2]], area = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+    if (Math.abs(area) < 1e-9) continue;
+    const range = (k: number) => [Math.floor(Math.min(a[k], b[k], c[k]) / cell), Math.floor(Math.max(a[k], b[k], c[k]) / cell)];
+    const [i0, i1] = range(0), [j0, j1] = range(1);
+    for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) {
+      const x = (i + 0.5) * cell, y = (j + 0.5) * cell;
+      const u = ((x - a[0]) * (c[1] - a[1]) - (y - a[1]) * (c[0] - a[0])) / area, v = ((b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0])) / area;
+      if (u < -0.01 || v < -0.01 || u + v > 1.01) continue;
+      const z = a[2] + u * (b[2] - a[2]) + v * (c[2] - a[2]), key = `${i} ${j}`;
+      if (z > (front.get(key) ?? -Infinity)) front.set(key, z);
+    }
+  }
+  return ([x, y, z], margin) => {
+    const i = Math.floor(x / cell), j = Math.floor(y / cell);
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) if (!((front.get(`${i + a} ${j + b}`) ?? -Infinity) > z + margin)) return false;
+    return true;
+  };
+}
+
+/** A tenth of a pixel is enough for yarn. */
+const f1 = (v: number) => String(Math.round(v * 10) / 10);
 
 /**
  * How much of the light is blocked at a point, from 0 to 1. Keeps the yarn nearest to the light in

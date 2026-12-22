@@ -1,4 +1,5 @@
-import { compile, type CompileResult } from "./compile/compile.js";
+import { charts, type PartChart } from "./chart/chart.js";
+import { compile, otherSizes, type CompileResult } from "./compile/compile.js";
 import { excerpt } from "./compile/excerpt.js";
 import { missingText, salvage } from "./compile/salvage.js";
 import { exportWritten, type Terms } from "./export/written.js";
@@ -16,21 +17,24 @@ import { DiagnosticError } from "./validate/diagnostics.js";
  * objects, so the two can never disagree.
  */
 export interface Outcome { ok: boolean; diagnostics: Diagnostic[] }
-export interface CheckOutcome extends Outcome { name?: string; stitches?: number; parts?: { id: string; mode: string; rows: number; stitches: number }[]; /** An estimate, with some to spare. */ yarn?: YarnNeed[] }
+export interface CheckOutcome extends Outcome { name?: string; /** The size that the numbers are for, and all there are. */ size?: string; sizes?: string[]; stitches?: number; parts?: { id: string; mode: string; rows: number; stitches: number }[]; /** An estimate, with some to spare. */ yarn?: YarnNeed[] }
 export interface SimulateOutcome extends Outcome { converged?: boolean; steps?: number; measurements?: Measurements }
 export interface ExportOutcome extends Outcome { terms: Terms; text?: string }
 export interface RenderOutcome extends Outcome { /** What the pictures leave out because of errors. */ missing?: string; images: { view: View; colorBy: ColorBy; svg: string }[] }
+export interface ChartOutcome extends Outcome { terms: Terms; charts: PartChart[] }
 export interface InspectOutcome extends Outcome { result?: InspectResult }
 
 export function checkOp(source: string): CheckOutcome {
   const r = compile(source);
-  if (!r.pattern) return { ok: false, diagnostics: r.diagnostics };
+  // The file is only right if it is right in every size.
+  const elsewhere = otherSizes(source, r), diagnostics = [...r.diagnostics, ...elsewhere], sizes = r.ast?.sizes && { size: r.ast.size, sizes: r.ast.sizes };
+  if (!r.pattern || elsewhere.some((d) => d.severity === "error")) return { ok: false, ...sizes, diagnostics };
   const p = r.pattern;
   const parts = p.parts.map((part) => ({
     id: part.id, mode: part.mode, rows: part.rows.length,
     stitches: part.rows.reduce((n, row) => n + row.stitches.filter((id) => p.stitches[id].counted).length, 0),
   }));
-  return { ok: true, name: p.name, stitches: parts.reduce((n, q) => n + q.stitches, 0), parts, yarn: yarnNeeds(p), diagnostics: r.diagnostics };
+  return { ok: true, name: p.name, ...sizes, stitches: parts.reduce((n, q) => n + q.stitches, 0), parts, yarn: yarnNeeds(p), diagnostics };
 }
 
 /**
@@ -72,9 +76,20 @@ export function exportOp(source: string, terms: Terms = "us"): ExportOutcome {
 }
 
 /** The written pattern as a web page to print, with a picture. */
-export function pageOp(source: string, terms: Terms = "us"): ExportOutcome {
+export function pageOp(source: string, terms: Terms = "us", withCharts = false): ExportOutcome {
   const { compiled, sim, diagnostics } = solve(source);
-  return sim ? { ok: true, terms, text: exportPage(compiled, sim, { terms }), diagnostics } : { ok: false, terms, diagnostics };
+  return sim ? { ok: true, terms, text: exportPage(compiled, sim, { terms, charts: withCharts }), diagnostics } : { ok: false, terms, diagnostics };
+}
+
+/** Symbol charts, one for each part. */
+export function chartOp(source: string, opts: { terms?: Terms; of?: string; width?: number } = {}): ChartOutcome {
+  const terms = opts.terms ?? "us", whole = compile(source);
+  if (!whole.ok) return { ok: false, terms, charts: [], diagnostics: whole.diagnostics };
+  const r = opts.of === undefined ? whole : only(whole, opts.of);
+  if (!r.ok) return { ok: false, terms, charts: [], diagnostics: r.diagnostics };
+  const all = charts(r, { terms, width: opts.width });
+  // The pieces that a part stands on come with it, but only the part was asked for.
+  return { ok: true, terms, charts: opts.of === undefined ? all : all.filter((c) => c.part === /^\w+/.exec(opts.of!)![0]), diagnostics: whole.diagnostics };
 }
 
 export function renderOp(source: string, opts: { views?: readonly View[]; colorBy?: ColorBy; width?: number; of?: string } = {}): RenderOutcome {

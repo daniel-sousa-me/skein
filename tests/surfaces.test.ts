@@ -109,10 +109,11 @@ describe("CLI", () => {
 describe("snapshots and inspect", () => {
   const p = compile(bear).pattern!, s = simulate(p);
   it("draws well-formed SVG", () => {
-    for (const view of ["front", "side", "top", "iso"] as const) {
+    for (const view of ["front", "side", "top", "iso", "model", "preview"] as const) {
       const svg = renderSvg({ ...p, name: '<b> & "c"' }, s, { view, colorBy: "strain", width: 300 });
       expect(svg).toContain("&lt;b&gt; &amp; &quot;c&quot;");
-      expect(svg).not.toMatch(/NaN|Infinity|undefined/);
+      // The letters of a packed picture may spell anything.
+      expect(svg.replace(/base64,[^"]+/, "")).not.toMatch(/NaN|Infinity|undefined/);
     }
   });
   it("describes stitches, rows and parts", () => {

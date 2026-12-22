@@ -4,11 +4,21 @@ export interface PatternAst {
   name: string;
   meta: Record<string, string>;
   yarns: { id: string; yarn: Yarn; span: Span }[];
+  /** The sizes the file is written for, and the one that the numbers here are for. */
+  sizes?: string[];
+  size?: string;
   hookMm: number;
   gauge: { stitches: number; rows: number; cm: number };
+  /** Colour charts. */
+  grids: GridAst[];
+  /** Groups of stitches with a name. */
+  defs: Map<string, Item[]>;
   parts: PartAst[];
   cues: CueAst[];
 }
+
+/** A picture in coloured stitches, one character for each. */
+export interface GridAst { id: string; key: Record<string, string>; /** Yarns from left to right, with the top line first. */ rows: string[][]; span: Span }
 
 export interface PartAst {
   id: string;
@@ -49,10 +59,16 @@ export type Target =
   | { type: "next"; span: Span } | { type: "sp"; span: Span } | { type: "ring"; span: Span }
   /** The nth chain from the hook. */
   | { type: "chain"; n: number; span: Span }
+  /** Stitches that the row has skipped, one for each. The new ones cross in front of those made since, or behind. */
+  | { type: "skipped"; lap?: 1 | -1; span: Span }
+  /** As many rows under the next stitch. */
+  | { type: "below"; rows: number; span: Span }
   | { type: "ref"; ref: Ref; span: Span };
 
 export interface StitchItem {
   type: "stitch"; name: string; nameSpan: Span; loop?: string; n?: number; nSpan?: Span;
+  /** A colour chart to take the colours from, as many as it is wide. */
+  grid?: string;
   target?: Target; label?: string; labelSpan?: Span; span: Span;
 }
 export interface GroupItem { type: "group"; items: Item[]; target: Target; span: Span }
@@ -60,6 +76,8 @@ export interface RepeatItem {
   type: "repeat"; items: Item[]; times: number | "around"; timesSpan: Span;
   /** False for the short form `inc x6`. */
   bracketed: boolean; span: Span;
+  /** The name of a group from the header. `once` means that no number was written. */
+  name?: string; once?: boolean;
 }
 export interface SkipItem { type: "skip"; n: number; span: Span }
 export interface LeaveItem { type: "leave"; span: Span }

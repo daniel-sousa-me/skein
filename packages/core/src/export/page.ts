@@ -1,3 +1,4 @@
+import { charts } from "../chart/chart.js";
 import type { CompileResult } from "../compile/compile.js";
 import { renderSvg } from "../render/svg.js";
 import type { SimResult } from "../sim/simulate.js";
@@ -10,6 +11,7 @@ h1 { font-size: 24pt; line-height: 1.15; margin: 0 0 12pt; }
 h2 { font-size: 13pt; margin: 16pt 0 4pt; break-after: avoid; }
 p { margin: 6pt 0; }
 figure { margin: 0 0 12pt; } figure svg { display: block; width: 100%; height: auto; max-height: 95mm; }
+figure.chart svg { width: auto; max-width: 100%; max-height: 240mm; margin: 0 auto; } figure.chart { break-inside: avoid; }
 ul { margin: 0; padding: 0; list-style: none; }
 li { padding: 1.5pt 0 1.5pt 18pt; position: relative; break-inside: avoid; }
 li::before { content: "\\2022"; position: absolute; left: 5pt; }
@@ -18,8 +20,8 @@ li.do::before { content: ""; left: 0; top: 5pt; width: 8pt; height: 8pt; border:
 @media print { body { max-width: none; padding: 0; } }
 `;
 
-/** The written pattern as one web page to print, with a picture and a box to tick for each step. */
-export function exportPage(result: CompileResult, sim: SimResult, opts: { terms: Terms }): string {
+/** The written pattern as one web page to print, with a picture, a box to tick for each step, and symbol charts if asked for. */
+export function exportPage(result: CompileResult, sim: SimResult, opts: { terms: Terms; charts?: boolean }): string {
   const pattern = result.pattern!;
   const out: string[] = [];
   let list = false;
@@ -40,6 +42,7 @@ export function exportPage(result: CompileResult, sim: SimResult, opts: { terms:
     else out.push(`<p>${escape(text)}</p>`);
   }
   close();
+  if (opts.charts) for (const c of charts(result, opts)) out.push(`<figure class="chart">${c.svg}</figure>`);
   return `<!DOCTYPE html>
 <html lang="${opts.terms === "pt" ? "pt" : opts.terms === "uk" ? "en-GB" : "en-US"}">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${escape(pattern.name)}</title><style>${STYLE}</style></head>

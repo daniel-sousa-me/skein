@@ -1,13 +1,14 @@
+import { autocompletion, type CompletionContext, type CompletionResult } from "@codemirror/autocomplete";
 import { defaultKeymap, history, historyKeymap, indentWithTab } from "@codemirror/commands";
 import { HighlightStyle, StreamLanguage, syntaxHighlighting } from "@codemirror/language";
 import { EditorState, StateEffect, StateField, type Range } from "@codemirror/state";
 import { Decoration, EditorView, highlightActiveLine, highlightActiveLineGutter, keymap, lineNumbers, WidgetType, type DecorationSet } from "@codemirror/view";
 import { tags } from "@lezer/highlight";
-import { STITCH_DEFS, type Diagnostic } from "@skein/core";
+import { CONVENTIONS, STITCH_DEFS, type Diagnostic } from "@skein/core";
 import { useEffect, useImperativeHandle, useRef, type Ref } from "react";
 
-const KEYWORDS = new Set(["skein", "pattern", "yarn", "hook", "gauge", "part", "rounds", "rows", "spiral", "joined", "shape", "close", "fasten", "off", "note"]);
-const VERBS = new Set(["in", "next", "sp", "ring", "around", "skip", "leave", "on", "side", "of", "other", "tch", "as", "join", "color", "blo", "flo", "stuff", "sew", "flat", "to", "tie", "pin", "at", "stiff", "lay", "up", "view", "turn", "eye", "googly", "bead", "cut", "glue", "standing", "mirrored", "lean", "embroider", "strength", "light", "medium", "firm"]);
+const KEYWORDS = new Set(["skein", "pattern", "yarn", "hook", "gauge", "part", "rounds", "rows", "spiral", "joined", "shape", "close", "fasten", "off", "note", "grid"]);
+const VERBS = new Set(["in", "next", "sp", "ring", "skipped", "front", "behind", "around", "skip", "leave", "on", "side", "of", "other", "tch", "as", "join", "color", "blo", "flo", "stuff", "sew", "flat", "to", "tie", "pin", "at", "stiff", "lay", "up", "view", "turn", "eye", "googly", "bead", "cut", "glue", "standing", "mirrored", "lean", "embroider", "strength", "light", "medium", "firm"]);
 const STITCH = new RegExp(`^(?:${Object.keys(STITCH_DEFS).join("|")}|inc|dec|mr|[a-z]+\\d+tog)$`);
 
 const language = StreamLanguage.define({
@@ -88,6 +89,29 @@ const marks = StateField.define<DecorationSet>({
   provide: (f) => EditorView.decorations.from(f),
 });
 
+/** Offers the names that fit: yarns, parts, their rows and labels, named groups and stitches. */
+export function complete(c: CompletionContext): CompletionResult | null {
+  const word = c.matchBefore(/[\w.@]+/), line = c.state.doc.lineAt(c.pos), before = line.text.slice(0, c.pos - line.from), doc = c.state.doc.toString();
+  if ((!word && !c.explicit) || before.includes("#") || (before.split('"').length - 1) % 2) return null;
+  const from = word?.from ?? c.pos, typed = word?.text ?? "", lead = before.slice(0, before.length - typed.length);
+  const names = (re: RegExp, type: string, detail: string) => [...doc.matchAll(re)].map((m) => ({ label: m[1], type, detail }));
+  const yarns = names(/^\s*yarn\s+(\w+)/gm, "variable", "yarn"), parts = names(/^\s*part\s+(\w+)/gm, "class", "part");
+  if (/^\s*(?:yarn|part|let|def|pattern|hook|gauge|sizes|note)\b/.test(before) && !/=/.test(before)) return null;
+  if (/\bcolor\s+$/.test(lead)) return { from, options: yarns };
+  const dot = /^(\w+)\.(\w*)$/.exec(typed);
+  if (dot) {
+    const at = new RegExp(`^\\s*part\\s+${dot[1]}\\b`, "m").exec(doc);
+    if (!at) return null;
+    const rest = doc.slice(at.index + at[0].length), body = rest.slice(0, /^\s*(?:part\s|shape:)/m.exec(rest)?.index);
+    const rows = [...body.matchAll(/^\s*R(\d+)(?:-R(\d+))?/gm)].flatMap((m) => (m[2] ? [m[1], m[2]] : [m[1]])), labels = [...body.matchAll(/@(\w+)/g)].map((m) => m[1]);
+    return { from: from + dot[1].length + 1, options: [...[...new Set(labels)].map((l) => ({ label: l, type: "property", detail: "label", boost: 1 })), ...[...new Set(rows)].map((n) => ({ label: `R${n}`, type: "property", detail: "row" }))] };
+  }
+  if (typed.includes(".") || typed.includes("@")) return null;
+  const inRow = /^\s*R\d[^:]*:/.test(before) || /^\s*def\b/.test(before), after = doc.slice(0, line.from).search(/^\s*shape:/m) >= 0;
+  if (inRow) return { from, options: [...names(/^\s*def\s+(\w+)/gm, "function", "group"), ...Object.keys(STITCH_DEFS).filter((k) => k !== "ring" && k !== "cinch").map((k) => ({ label: k, type: "keyword", detail: CONVENTIONS.us.names[k] ?? "" })), ...(/\b(?:on|in)\s+$/.test(lead) ? parts : [])] };
+  return after ? { from, options: [...parts, ...yarns] } : null;
+}
+
 export interface EditorHandle {
   replaceAll(source: string): void;
   edit(change: { from: number; to: number; insert: string }): void;
@@ -116,7 +140,7 @@ export function Editor({ ref, initial, diagnostics, line, onChange, onLine }: Pr
         doc: initial,
         extensions: [
           lineNumbers(), highlightActiveLineGutter(), highlightActiveLine(), history(), keymap.of([...defaultKeymap, ...historyKeymap, indentWithTab]),
-          language, syntaxHighlighting(colors), marks, EditorView.lineWrapping,
+          autocompletion({ override: [complete], icons: false, selectOnOpen: false }), language, syntaxHighlighting(colors), marks, EditorView.lineWrapping,
           EditorView.contentAttributes.of({ "aria-label": "Pattern source", autocapitalize: "off", autocorrect: "off", spellcheck: "false" }),
           EditorView.updateListener.of((u) => {
             const quiet = u.transactions.some((t) => t.isUserEvent("sync"));

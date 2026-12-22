@@ -2,7 +2,7 @@
 
 Skein compiles a crochet pattern written as text into a checked stitch graph, a written pattern (US, UK, Portuguese) and a 3D model. This page is all you need to write one.
 
-**How to work:** write the file, run `skein check file.skein`, repair from the diagnostics, then look at it with `skein sim` (measurements) and `skein render --format png` (pictures). `--view model` shows every stitch, `--view preview` shows soft yarn as in the finished piece, and `front`, `side` and `top` are drawn to scale. `--of head` takes one part by itself, and `--of head.R5` shows it as it is after row 5, to compare with the photos of a pattern. With errors, `render` still draws what comes before them. Every command takes `-` for stdin and `--json`.
+**How to work:** write the file, run `skein check file.skein`, repair from the diagnostics, then look at it with `skein sim` (measurements) and `skein render --format png` (pictures). `--view model` shows the chart symbol of every stitch in its place (× for sc, T for hdc, a T with one slash for dc and two for tr, an oval for ch, a dot for slst), `--color stitch` gives each kind its own colour, `--view preview` follows the yarn as in the finished piece, and `front`, `side` and `top` are drawn to scale. `--of head` takes one part by itself, and `--of head.R5` shows it as it is after row 5, to compare with the photos of a pattern. With errors, `render` still draws what comes before them. Every command takes `-` for stdin and `--json`.
 
 ## A complete file
 
@@ -34,27 +34,27 @@ shape:
 
 ```
 file    := header part+ shape?
-header  := ('skein' INT)? 'pattern' STRING  yarn+  hook  gauge     # other `name "text"` lines are kept as notes
-yarn    := 'yarn' ID ':' WEIGHT COLOR
-hook    := 'hook' NUMBER 'mm'
-gauge   := 'gauge' INT 'sc' 'x' INT 'rows' '=' NUMBER 'cm'
+header  := ('skein' INT)? 'pattern' STRING  yarn+  hook  gauge  sizes?  let*  def*  grid*     # other `name "text"` lines are kept as notes
+yarn    := 'yarn' ID ':' WEIGHT COLOR (',' NUM 'g' '=' NUM 'm')?    # one ball: yarn main: worsted #d9c7a3, 50g = 90m
+grid    := 'grid' ID ':' STRING ID (',' STRING ID)*  STRING+     # each line of the chart on a line of its own
+sizes   := 'sizes' NAME (',' NAME)* ('make' NAME)?      let := 'let' ID '=' sum     # let body = panel x 2 + 4       def := 'def' ID '=' seq
+hook    := 'hook' NUMBER 'mm'          gauge   := 'gauge' INT 'sc' 'x' INT 'rows' '=' NUMBER 'cm'
 part    := 'part' ID ('x' INT)? '(' mode ')' ':'  (row | note)+  ending?  note*
 mode    := 'rounds' ('spiral' | 'joined') | 'rows'
 row     := 'R' INT ('-' 'R' INT)? ':' seq count?
 seq     := item (',' item)*
 item    := stitch | group | repeat | 'on' ref | 'skip' INT? | 'leave' | 'tch' INT ('as' KIND)? | 'join' | 'color' ID
-stitch  := loop? KIND INT? target? label?
+stitch  := loop? KIND INT? target? label?  |  loop? KIND 'grid' ID
 group   := '(' seq ')' target
 repeat  := '[' seq ']' ('x' INT | 'around')          # one item needs no brackets: inc x6, inc around
-target  := 'in' ('next' | 'sp' | 'ring' | 'ch' INT | ref)    # in ch 3: the 3rd chain from the hook
-loop    := 'blo' | 'flo'                             # back or front loop only
-label   := '@' ID          count   := '(' INT ')'
+target  := 'in' ('next' | 'sp' | 'ring' | 'ch' INT | 'skipped' ('front' | 'behind')? | 'below' INT? | ref)    # in ch 3: the 3rd chain from the hook
+loop    := 'blo' | 'flo'   label   := '@' ID   count   := '(' INT ')'
 ending  := 'close' | 'fasten off'                    # fasten off is the default
 note    := 'note' STRING                             # on its own line: note "Place the eyes now." It is shown at that point of the written pattern
 ref     := ID ('[' INT ']')? '.' ( ID | 'R' INT ('[' INT ('..' INT)? ']')? )
 ```
 
-One statement per line. Indentation does not matter. Terms are always US.
+One statement per line. Indentation does not matter. **Sizes:** after `sizes S, M, L`, any number of a part or cue may be given for each size, in that order: `sc 60/68/76`, `x6/7/8`, `(60/68/76)`, `R5-R20/24/28`, followed by `R21/25/29`. 0 leaves an item out of a size (`dec x0/1/2`), and a range that ends just before it begins leaves out the row (`R5-R4/5/5`). `make M` says which size to work, and `--size M` overrides it; without either it is the first. `check` reads all of them. A name from `let` can stand wherever a number can, except in row numbers. Terms are always US.
 
 ## Stitches
 
@@ -67,12 +67,16 @@ One statement per line. Indentation does not matter. Terms are always US.
 | `dc` | double crochet | tr | pa | 2 |
 | `tr` | treble crochet | dtr | pad | 3 |
 | `dtr` | double treble crochet | trtr | pat | 4 |
+| `esc` | extended sc, with one more chain in it | edc | pbe | 1.4 |
+| `ehdc` | extended hdc | ehtr | mpae | 1.9 |
+| `edc` | extended dc | etr | pae | 2.5 |
+| `rsc` | crab stitch: sc worked backwards along the last edge | rdc | pcar | 0.8 |
 
 - `sc 5` works one sc into each of the next 5 stitches. `ch 5` makes 5 chains. `inc` is `(sc 2) in next`. `dec` is `sc2tog`. For other stitches write `(hdc 2) in next` and `hdc2tog`.
-- `sc3tog` works one stitch over the next 3. `dc3tog in next` is a cluster: 3 legs in one place, closed as one stitch. `bobble` and `popcorn` are 5 dc in the next stitch that stand out as a ball, and `puff` is 3 hdc: write `dc4bobble` or `hdc4puff` for other legs. In rows a bobble stands out at the back, and a popcorn at the front. `fpdc` and `bpdc` go around the post of the next stitch, from the front or the back, and so do `fpsc`, `bptr`, `fpdc2tog` and the like.
+- `sc3tog` works one stitch over the next 3. `dc3tog in next` is a cluster: 3 legs in one place, closed as one stitch. `bobble` and `popcorn` are 5 dc in the next stitch that stand out as a ball, and `puff` is 3 hdc: write `dc4bobble` or `hdc4puff` for other legs. In rows a bobble stands out at the back, and a popcorn at the front. `fpdc` and `bpdc` go around the post of the next stitch, from the front or the back, and so do `fpsc`, `bptr`, `fpdc2tog` and the like. Cables and crossed stitches skip some and go back to them: `skip 2, fptr 2, fptr 2 in skipped`, one into each. They cross in front of the stitches just made, or `in skipped behind`. Of several skips, the latest is filled first, so `skip 2, skip 1, fptr 2, sc in skipped behind, fptr 2 in skipped` keeps the middle one in place. `sc in below 2` is a spike stitch: it covers the next stitch, and goes into the one 2 rows under it. Mosaic crochet is `ch 1, skip 1` in one row, and `flo dc in below 2` over it when the other colour comes back, which finds the skipped stitch. `rsc` stands alone in the last row, and begins where the row before ended, without a turn. `def shell = (dc 5) in next` in the header names a group, to write as `shell` or `[skip 2, shell, skip 2, sc] x4`.
 - `(dc 2, ch 2, dc 2) in sp` works the whole group into the next chain space. `ch 3, slst in ch 3` works back into the 3rd chain from the hook, which makes a picot.
 - `mr 6` is a magic ring with 6 sc. It comes first in a rounds part. For other stitches start with `R0: ch 4, join`, then `R1: tch 2, hdc 10 in ring, join`.
-- `color green` changes to another declared yarn from there on. Every part starts in the first yarn, so begin a part in another colour with `R1: color green, mr 6 (6)`.
+- `color green` changes to another declared yarn from there on. Every part starts in the first yarn, so begin a part in another colour with `R1: color green, mr 6 (6)`. For a picture, write a chart above the parts: `grid heart: "." white, "x" red`, then its lines from the top as strings such as `".xx.xx."`. `R3-R8: tch 1, sc 4, sc grid heart, sc 4` works it: each row takes the next line from the bottom and reads it the right way, and after the top it begins again. For a pattern all around, write `[sc grid heart] x4`.
 - `sc @tip` names a stitch, so that cues can use `part.tip`.
 
 ## Rules
@@ -115,7 +119,7 @@ For a flat shape, y points to the next round and x along the round. Accessories 
 
 The simulator cannot know everything you mean. When the shape is close but not right, nudge it with a cue: a weak `tie` or `pin` bends a part, `stiff` steadies it, and `sew` to another stitch turns it. `up` and `view` change only the pictures, not the model or its measurements.
 
-In the model the first part starts at the origin and grows downward, so a toy worked from the feet up needs `up body.R1 to body.R9`. +Y is up, and its first stitch lies toward +X. Seen from above, rounds run counter-clockwise, from +X toward -Z, so stitch 4 of 12 lies toward -Z. `skein inspect file part.R2[4]` prints where a stitch ended up, which is the best start for a `pin`. Every part except one should be sewn to something. Sewing a round to a round of the same size makes a smooth joint.
+In the model the first part starts at the origin and grows downward (pictures show flat pieces in rows upright, from the right side), so a toy worked from the feet up needs `up body.R1 to body.R9`. +Y is up, and its first stitch lies toward +X. Seen from above, rounds run counter-clockwise, from +X toward -Z, so stitch 4 of 12 lies toward -Z. `skein inspect file part.R2[4]` prints where a stitch ended up, which is the best start for a `pin`. Every part except one should be sewn to something. Sewing a round to a round of the same size makes a smooth joint.
 
 ## Diagnostics
 
@@ -126,7 +130,7 @@ In the model the first part starts at the origin and grows downward, so a toy wo
 | `E_SYNTAX` | The line does not parse | `R3: [sc, inc] (18)` | `R3: [sc, inc] x6 (18)` |
 | `E_VERSION` | The file needs a newer tool | `skein 2` | `skein 1` |
 | `E_UNKNOWN_STITCH` | A stitch is not in the table | `R3: htr 12` | `R3: hdc 12` |
-| `E_UNSUPPORTED` | The technique is known but not implemented | `R3: rsc 12` | `R3: sc 12` |
+| `E_UNSUPPORTED` | The technique is known but not implemented | `R3: bullion 12` | `R3: sc 12` |
 | `E_COUNT_MISMATCH` | `(N)` differs from the stitches made | `R3: [sc, inc] x6 (24)` | `R3: [sc, inc] x6 (18)` |
 | `E_ROW_OVERRUN` | The row needs more targets than there are | `R3: sc 13` | `R3: sc 12` |
 | `E_ROW_UNDERRUN` | Targets are left over | `R3: sc 10` | `R3: sc 10, leave` |

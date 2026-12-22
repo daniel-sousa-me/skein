@@ -1,5 +1,6 @@
+import { crc32, inflateSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
-import { cameraFor, compile, excerpt, missingText, simulateOp, renderOp, salvage, exportWritten, pageOp, workSteps, workView, yarnNeeds, simulate, accessories, renderSvg } from "@skein/core";
+import { type Pattern, cameraFor, compile, spoken, tubes, excerpt, missingText, simulateOp, renderOp, salvage, exportWritten, pageOp, workSteps, workView, yarnNeeds, simulate, accessories, renderSvg } from "@skein/core";
 import { codes, HEAD, into, names, problems, read, rows } from "./util.js";
 
 describe("examples", () => {
@@ -404,6 +405,129 @@ describe("patterns with errors", () => {
     expect(of("nonsense")).toBeUndefined();
     expect(of(src("R3: sc 12\nR4: (sc 300000) in next, sc 11"))).toBeUndefined();
     expect(renderOp(src("R3: sc 13"))).toMatchObject({ ok: false, missing: "head from R3", images: [{ view: "model" }] });
+  });
+});
+
+describe("the yarn and the symbols", () => {
+  const at = (source: string, look: "yarn" | "symbols") => { const p = compile(source).pattern!, x = simulate(p).positions; return { p, x, t: tubes(p, look)(x) }; };
+  const all = names("examples").map((n) => read(`examples/${n}.skein`));
+  const odd = `${HEAD}part p (rows):\nR0: ch 13\nR1: skip 1, sc 12\nR2: tch 1, hdc 12\nR3: tch 2, [fpdc, bpdc] x6\nR4: tch 1, blo sc 12\nR5: tch 1, [sc 2, bobble] x4\nR6: tch 3, tr 10, dc2tog\nR7: tch 1, slst, dc3tog in next, sc 9\n`;
+  it("are smooth tubes of finite size, for every stitch", () => {
+    for (const source of [...all, odd]) for (const look of ["yarn", "symbols"] as const) {
+      const { p, x, t } = at(source, look);
+      expect(t.at.every(Number.isFinite) && t.across.every(Number.isFinite)).toBe(true);
+      const drawn = new Set(t.stitch);
+      for (const s of p.stitches) if (s.kind !== "ring" && s.kind !== "cinch") expect(drawn.has(s.id), `${s.part} R${s.row} ${s.kind}`).toBe(true);
+      // Everything stays close to the stitch it belongs to.
+      const w = p.contexts[0].stitchMm;
+      for (let i = 0; i < t.count; i++) {
+        const s = p.stitches[t.stitch[i]], near = [s.id, ...s.anchors.flatMap((a) => [a.stitch, ...p.stitches[a.stitch].anchors.map((b) => b.stitch)])];
+        expect(Math.min(...near.map((q) => Math.hypot(...[0, 1, 2].map((k) => t.at[4 * i + k] - x[3 * q + k]))))).toBeLessThan(3 * w);
+      }
+    }
+  });
+  it("follow one unbroken strand through each piece", () => {
+    const { p, t } = at(read("examples/ball.skein"), "yarn");
+    // The strand, the magic ring, and the end that closes the last round.
+    expect([...t.joined].filter((j) => !j)).toHaveLength(p.strands.length + 2);
+  });
+  it("have the same samples whatever the shape", () => {
+    const { p, x } = at(read("examples/bear.skein"), "yarn"), f = tubes(p, "yarn");
+    const flat = f(new Float32Array(x.length)), stitches = [...flat.stitch];
+    expect([...f(x).stitch]).toEqual(stitches);
+    expect(flat.at.every(Number.isFinite)).toBe(true);
+  });
+  it("wind once around the post for each yarn over", () => {
+    const row = (k: string, tch: number) => `${HEAD}part p (rows):\nR0: ch 12\nR1: skip 1, sc 11\nR2: tch ${tch}, ${k} 11\n`;
+    const samples = (k: string, tch: number) => { const { p, t } = at(row(k, tch), "yarn"), s = p.stitches.find((q) => q.kind === k && q.row === 2 && q.indexInRow === 5)!; return [...t.stitch].filter((id) => id === s.id).length; };
+    const [sc, dc, tr, dtr] = [["sc", 1], ["dc", 3], ["tr", 4], ["dtr", 5]].map(([k, n]) => samples(k as string, n as number));
+    expect(dc).toBeGreaterThan(sc); expect(tr - dc).toBe(dtr - tr);
+  });
+  it("make a picture that other programs can read", () => {
+    const p = compile(read("examples/disc.skein")).pattern!, svg = renderSvg(p, simulate(p), { view: "preview", width: 200 });
+    const png = Buffer.from(/base64,([^"]+)/.exec(svg)![1], "base64"), [w, h] = [png.readUInt32BE(16), png.readUInt32BE(20)];
+    let at = 8; const data: Buffer[] = [];
+    while (at < png.length) { const n = png.readUInt32BE(at), name = png.toString("latin1", at + 4, at + 8); expect(png.readUInt32BE(at + 8 + n)).toBe(crc32(png.subarray(at + 4, at + 8 + n))); if (name === "IDAT") data.push(png.subarray(at + 8, at + 8 + n)); at += n + 12; }
+    expect(w).toBe(200);
+    expect(inflateSync(Buffer.concat(data))).toHaveLength(h * (3 * w + 1));
+  });
+});
+
+describe("crossed stitches", () => {
+  const row = (r: string) => `${HEAD}part p (rows):\nR0: ch 9\nR1: skip 1, sc 8\nR2: tch 3, ${r}\n`;
+  const feet = (r: string) => { const p = compile(row(r)).pattern!; return Array.from({ length: 8 }, (_, i) => into(p, 2, i + 1)[0]); };
+  it("go back to what was skipped, the latest first", () => {
+    expect(feet("dc 2, skip 2, fptr 2, fptr 2 in skipped, dc 2")).toEqual([8, 7, 4, 3, 6, 5, 2, 1]);
+    expect(feet("skip 2, skip 1, fptr 2, dc in skipped behind, fptr 2 in skipped, dc 3")).toEqual([5, 4, 6, 8, 7, 3, 2, 1]);
+    expect(feet("[skip 1, dc, dc in skipped] x4")).toEqual([7, 8, 5, 6, 3, 4, 1, 2]);
+  });
+  it("say which one lies in front", () => {
+    const laps = (r: string) => compile(row(r)).pattern!.stitches.filter((s) => s.row === 2 && s.counted).map((s) => s.lap);
+    expect(laps("skip 1, dc, dc in skipped, skip 1, dc, dc in skipped behind, skip 1, bpdc, bpdc in skipped, dc 2")).toEqual([undefined, 1, undefined, -1, undefined, -1, undefined, undefined]);
+  });
+  it("need a skipped stitch each", () => {
+    expect(codes(row("skip 1, dc, dc 2 in skipped, dc 6"))).toEqual(["E_NO_TARGET:8"]);
+    expect(codes(row("dc in skipped, dc 8"))).toEqual(["E_NO_TARGET:8"]);
+  });
+  it("lie as flat and as wide as plain ones, without strain", () => {
+    const size = (r: string) => simulate(compile(row(r).replace("R2: tch 3", "R2: tch 1, sc 8\nR3: tch 3")).pattern!);
+    const plain = size("dc 8").measurements, cable = size("dc 2, skip 2, fptr 2, fptr 2 in skipped, dc 2").measurements;
+    expect(cable.boundsCm.x).toBeCloseTo(plain.boundsCm.x, 0);
+    expect(cable.strainMax).toBeLessThan(0.05);
+  });
+  it("are explained in every convention", () => {
+    const r = compile(row("skip 1, dc, dc in skipped behind, dc 6"));
+    for (const terms of ["us", "uk", "pt"] as const) expect(exportWritten(r, { terms })).toMatch(/skipped st\(s\), behind|saltados, por trás/);
+  });
+});
+
+describe("colour charts", () => {
+  const F = `pattern "F"\nyarn w: worsted #ffffff\nyarn r: worsted #ff0000\nhook 4mm\ngauge 20 sc x 22 rows = 10cm\ngrid f: "." w, "x" r\n"xxx"\n"x.."\n"xx."\n"x.."\n`;
+  const colours = (p: Pattern) => p.parts[0].rows.map((r) => r.stitches.filter((id) => p.stitches[id].counted).map((id) => (p.contexts[p.stitches[id].context].yarns[0] === "r" ? "x" : ".")).join(""));
+  it("read odd lines from the right and even ones from the left in rows", () => {
+    const p = compile(`${F}part p (rows):\nR0: ch 5\nR1: skip 1, sc 4\nR2-R5: tch 1, sc grid f, sc\n`).pattern!;
+    expect(colours(p).slice(2)).toEqual(["..x.", "xx..", "..x.", "xxx."]);
+  });
+  it("read every line from the right in rounds, and begin again after the top", () => {
+    const p = compile(`${F}part p (rounds spiral):\nR1: mr 6\nR2-R6: [sc grid f] x2\n`).pattern!;
+    expect(colours(p).slice(1)).toEqual(["..x..x", ".xx.xx", "..x..x", "xxxxxx", "..x..x"]);
+  });
+  it.each([[true, 1], [false, 2]])("show the picture the right way round (odd: %s)", (_, first) => {
+    const p = compile(`${F}part p (rows):\nR0: ch 4\nR1: ${first === 1 ? "skip 1, sc grid f" : "skip 1, sc 3"}\n${first === 1 ? "R2-R4" : "R2-R5"}: tch 1, sc grid f\n`).pattern!;
+    const x = simulate(p).positions, c = cameraFor(p, x, "front"), at = (id: number, d: readonly number[]) => d[0] * x[3 * id] + d[1] * x[3 * id + 1] + d[2] * x[3 * id + 2];
+    const picture = p.parts[0].rows.slice(first).map((r) => r.stitches.filter((id) => p.stitches[id].counted)).sort((a, b) => at(b[0], c.up) - at(a[0], c.up))
+      .map((row) => row.sort((a, b) => at(a, c.right) - at(b, c.right)).map((id) => (p.contexts[p.stitches[id].context].yarns[0] === "r" ? "x" : ".")).join(""));
+    expect(picture).toEqual(["xxx", "x..", "xx.", "x.."]);
+  });
+  it("are spelled out row by row, also for following along", () => {
+    const r = compile(`${F}part p (rows):\nR0: ch 6\nR1: skip 1, sc 5\nR2-R3: tch 1, sc, sc grid f, sc\n`), text = exportWritten(r, { terms: "us" });
+    expect(text).toContain("Row 2: ch 1, turn, sc 3 in w, sc 1 in r, sc 1 in w (5)");
+    expect(text).toContain("Row 3: ch 1, turn, sc 1 in w, sc 2 in r, sc 2 in w (5)");
+    const steps = workSteps(r, { terms: "us" }), moves = steps.find((s) => s.id === "p.R3")!.moves;
+    expect(moves.map((m) => m.text)).toEqual(["ch 1", "sc in w", "sc in r", "sc in r", "sc in w", "sc in w"]);
+    expect(moves[3].run).toEqual({ at: 2, of: 2 });
+  });
+  it.each([
+    [`${F}"xx"\npart p (rows):\nR0: ch 3\n`, "E_SYNTAX:11"], [`${F}"x?x"\npart p (rows):\nR0: ch 3\n`, "E_SYNTAX:11"],
+    [`${F}part p (rows):\nR0: ch 4\nR1: skip 1, sc grid g\n`, "E_UNKNOWN_REF:13"], [`${F}part p (rows):\nR0: ch 5\nR1: skip 1, sc grid f\n`, "E_ROW_UNDERRUN:13"],
+    [`${F}part p (rows):\nR0: ch 4\nR1: skip 1, inc grid f\n`, "E_SYNTAX:13"], [F.replace('"x" r', '"x" red') + "part p (rows):\nR0: ch 3\n", "E_UNKNOWN_REF:6"],
+  ])("report mistakes where they are", (source, code) => { expect(codes(source)[0]).toBe(code); });
+});
+
+describe("reading aloud", () => {
+  it("says abbreviations in full", () => {
+    for (const [text, terms, said] of [
+      ["Rnd 4: [sc 2, inc] x6 (24)", "us", "round 4: single crochet 2, increase, 6 times, 24"],
+      ["dc", "uk", "double crochet"], ["sc2tog", "us", "single crochet 2 together"],
+      ["join with sl st in first st", "us", "join with slip stitch in first stitch"],
+      ["(dc 2, ch 2, dc 2) in next ch-sp", "us", "double crochet 2, chain 2, double crochet 2, in next chain space"],
+      ["Volta 4: [2 pb, aum] x6 (24)", "pt", "volta 4: 2 ponto baixo, aumento, 6 vezes, 24"],
+      ["Place the eyes now.", "us", "Place the eyes now."],
+    ] as const) expect(spoken(text, terms)).toBe(said);
+  });
+  it("leaves no abbreviation or bracket in the examples", () => {
+    for (const n of names("examples")) for (const s of workSteps(compile(read(`examples/${n}.skein`)), { terms: "us" }))
+      for (const t of [s.text, ...s.moves.map((m) => m.text)]) expect(spoken(t, "us"), t).not.toMatch(/[[\]()]|,,|\b(ch|sc|hdc|dc|tr|st|inc|dec|blo|flo|sp|Rnds?|x\d+)\b/);
   });
 });
 

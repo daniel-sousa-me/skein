@@ -12,6 +12,12 @@ export const STITCH_DEFS: Record<string, StitchDef> = {
   dc: { heightRows: 2, widthStitches: 1, bases: "any", terms: { us: "dc", uk: "tr", pt: "pa" }, symbol: "T1" },
   tr: { heightRows: 3, widthStitches: 1, bases: "any", terms: { us: "tr", uk: "dtr", pt: "pad" }, symbol: "T2" },
   dtr: { heightRows: 4, widthStitches: 1, bases: "any", terms: { us: "dtr", uk: "trtr", pt: "pat" }, symbol: "T3" },
+  // An extended stitch has one more chain in it, right after the hook goes in.
+  esc: { heightRows: 1.4, widthStitches: 1, bases: "any", terms: { us: "esc", uk: "edc", pt: "pbe" }, symbol: "cross" },
+  ehdc: { heightRows: 1.9, widthStitches: 1, bases: "any", terms: { us: "ehdc", uk: "ehtr", pt: "mpae" }, symbol: "T" },
+  edc: { heightRows: 2.5, widthStitches: 1, bases: "any", terms: { us: "edc", uk: "etr", pt: "pae" }, symbol: "T1" },
+  // Crab stitch: sc worked backwards, along the edge of a finished piece.
+  rsc: { heightRows: 0.8, widthStitches: 1, bases: 1, terms: { us: "rsc", uk: "rdc", pt: "pcar" }, symbol: "cross" },
 };
 
 /** Shorthand names. `make` stitches go into one target, or one stitch goes over `over` targets. */

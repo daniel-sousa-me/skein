@@ -1,4 +1,5 @@
 import type { CompileResult } from "../compile/compile.js";
+import { gridLines, gridsIn, gridYarns } from "../compile/grids.js";
 import { CONVENTIONS, type Convention, type PhraseKey } from "../data/conventions.js";
 import { STITCH_DEFS, SUGAR, VIRTUAL_KINDS } from "../data/stitches.js";
 import type { Item, OnItem, PartAst, PartRef, Ref, RowAst, StitchItem, Target } from "../parse/ast.js";
@@ -58,10 +59,23 @@ export function workSteps(result: CompileResult, opts: { terms: Terms }): WorkSt
 
 type Ast = NonNullable<CompileResult["ast"]>;
 
+type Coloured = Exclude<Item, StitchItem> | (StitchItem & { yarn?: string });
+
 class Writer {
   /** Abbreviations met while writing, in order of the stitch table and then of appearance. */
   private readonly key = new Map<string, string>();
+  /** The colours that charts give the row being written, by the name of the chart. */
+  private colours = new Map<string, string[]>();
+  /** The yarn in hand, which rows with a chart name for every stitch. */
+  private inHand = "";
   constructor(private readonly c: Convention, private readonly pattern: Pattern) {}
+
+  /** Looks up what the charts say for one row, before it is written. */
+  private lookUp(p: PartAst, row: number, ast: Ast): void {
+    const changes = (items: Item[]): string[] => items.flatMap((i) => (i.type === "repeat" ? changes(i.items) : i.type === "color" ? [i.yarn] : []));
+    this.inHand = p.rows.filter((r) => r.from < row).flatMap((r) => changes(r.items)).pop() ?? ast.yarns[0].id;
+    this.colours = new Map([...(gridLines(p).get(row) ?? [])].map(([id, at]) => [id, gridYarns(ast.grids.find((g) => g.id === id)!, at)]));
+  }
 
   write(ast: Ast): WrittenLine[] {
     const parts: WrittenLine[] = [];
@@ -70,13 +84,14 @@ class Writer {
     const gauge = ast.gauge;
     const sc = this.term("sc");
 
-    const out: WrittenLine[] = [{ text: `# ${ast.name}` }, { text: "" }];
+    const out: WrittenLine[] = [{ text: `# ${ast.name}` }, { text: "" }, ...(ast.size === undefined ? [] : [{ text: this.say("size", { name: ast.size }) }, { text: "" }])];
     const meta = Object.entries(ast.meta);
     if (meta.length) out.push(...meta.map(([k, v]) => ({ text: `- ${capital(k)}: ${v}` })), { text: "" });
     out.push({ text: `## ${this.say("materials")}` }, { text: "" });
-    const needs = new Map(yarnNeeds(this.pattern).map((n) => [n.yarn, n.metres]));
+    const needs = new Map(yarnNeeds(this.pattern).map((n) => [n.yarn, n]));
     for (const y of ast.yarns) {
-      const m = needs.get(y.id), much = m === undefined ? "" : this.say("yarnNeed", { m, yd: Math.round(m * 1.0936) });
+      const n = needs.get(y.id), balls = n?.grams === undefined ? "" : this.say("yarnBalls", { g: n.grams, ball: y.yarn.ball!.g, n: n.balls! });
+      const much = n === undefined ? "" : this.say("yarnNeed", { m: n.metres, yd: Math.round(n.metres * 1.0936) }) + balls;
       out.push({ text: `- ${this.say("yarn", { name: display(y.id), weight: y.yarn.weight, color: y.yarn.color })}${much}`, source: y.span.line });
     }
     out.push({ text: `- ${this.say("hook", { mm: ast.hookMm })}` });
@@ -108,6 +123,7 @@ class Writer {
       p.rows.forEach((row, index) => {
         for (let n = row.from; n <= row.to; n++) {
           const made = graph.rows.find((r) => r.number === n)!.stitches;
+          this.lookUp(p, n, ast);
           for (const id of made) madeTo = Math.max(madeTo, id + 1);
           out.push({
             id: `${graph.id}.R${n}`, heading, text: this.row({ ...row, from: n, to: n }, index, p.mode !== "rows", graph.rows), source: row.span.line,
@@ -132,7 +148,9 @@ class Writer {
   }
 
   /** Takes a row apart into moves, and hands each the stitches it made. */
-  private moves(row: RowAst, made: number[], rounds: boolean): Move[] {
+  private moves(source: RowAst, made: number[], rounds: boolean): Move[] {
+    const inHand = this.inHand, row = { ...source, items: this.coloured(source.items) };
+    this.inHand = inHand;
     const real = made.filter((id) => !VIRTUAL_KINDS.includes(this.pattern.stitches[id].kind));
     type Plan = Omit<Move, "stitches"> & { makes: number };
     /** What a list of items makes. `around` is worked out from what the rest of the row leaves for it. */
@@ -156,7 +174,7 @@ class Writer {
         case "stitch": {
           const n = it.n ?? 1, each = it.name === "mr" ? 1 : SUGAR[it.name]?.make ?? 1;
           // Stitches that share a place are one move. So are a few chains.
-          if ((it.target && it.target.type !== "ring") || (it.name === "ch" && n <= 5)) { add(this.item(it, rounds), n * each); break; }
+          if ((it.target && it.target.type !== "ring" && it.target.type !== "skipped" && it.target.type !== "below") || (it.name === "ch" && n <= 5)) { add(this.item(it, rounds), n * each); break; }
           const text = it.name === "mr" ? this.say("inMagicRing", { items: this.term("sc") }) : this.item({ ...it, n: undefined }, rounds);
           for (let i = 1; i <= n; i++) add(text, each, n > 1 ? { run: { at: i, of: n } } : {});
         }
@@ -197,7 +215,12 @@ class Writer {
     const graph = this.pattern.parts.find((q) => q.id === p.id || q.id === `${p.id}[1]`)!;
     const notes = (after: number) => p.notes.filter((n) => n.after === after).map((n) => ({ text: `- ${n.text}`, source: n.span.line }));
     out.push(...notes(-1));
-    p.rows.forEach((row, index) => out.push({ text: `- ${this.row(row, index, rounds, graph.rows)}`, source: row.span.line }, ...notes(row.to)));
+    p.rows.forEach((row, index) => {
+      // With a chart, every row has colours of its own.
+      const each = gridsIn(row.items).size ? Array.from({ length: row.to - row.from + 1 }, (_, i) => ({ ...row, from: row.from + i, to: row.from + i })) : [row];
+      each.forEach((one, i) => { this.lookUp(p, one.from, ast); out.push({ text: `- ${this.row(one, index + i, rounds, graph.rows)}`, source: row.span.line }); });
+      out.push(...notes(row.to));
+    });
     out.push(...this.beforeClosing(p, ast));
     out.push({ text: "" }, { text: this.say(p.ending === "close" ? "close" : "fastenOff"), source: p.endingSpan?.line }, { text: "" });
     const last = notes(Infinity);
@@ -215,18 +238,20 @@ class Writer {
     const items: string[] = [];
     // The turn at the end of a row is written at the start of the next one, after its chain.
     // After a foundation chain it goes without saying.
+    // Crab stitch goes back along the row before, with the same side in front.
     let turn = !rounds && index > 0;
+    const how = graph.some((g) => g.number >= row.from && g.number <= row.to && g.stitches.some((id) => this.pattern.stitches[id].kind === "rsc")) ? "noTurn" : "turn";
     // With several yarns, every part says which one it begins with.
     const [head] = row.items;
     if (index === 0 && this.pattern.contexts.length > 1) {
       const yarn = head?.type === "color" ? head.yarn : Object.keys(this.pattern.yarns)[0];
       items.push(this.say("startColor", { yarn: display(yarn) }));
     }
-    for (const it of row.items) {
+    for (const it of this.coloured(row.items)) {
       if (index === 0 && it === head && it.type === "color") continue;
-      if (turn && it.type !== "tch" && it.type !== "color") { if (index > 1) items.push(this.say("turn")); turn = false; }
+      if (turn && it.type !== "tch" && it.type !== "color") { if (index > 1) items.push(this.say(how)); turn = false; }
       items.push(this.item(it, rounds));
-      if (turn && it.type === "tch") { items.push(this.say("turn")); turn = false; }
+      if (turn && it.type === "tch") { items.push(this.say(how)); turn = false; }
     }
     return `${label}: ${items.join(", ")} (${same ? counts[0] : counts.join(", ")})`;
   }
@@ -256,6 +281,11 @@ class Writer {
       }
       case "repeat": {
         const inner = it.items.map((i) => this.item(i, rounds)).join(", ");
+        if (it.name !== undefined) {
+          const name = display(it.name);
+          this.note(name, inner, true);
+          return it.once ? name : it.times === "around" ? this.say(rounds ? "aroundRound" : "aroundRow", { items: name }) : this.say("repeat", { items: name, n: it.times });
+        }
         const items = it.bracketed || inner.includes(" ") ? `[${inner}]` : inner;
         return it.times === "around" ? this.say(rounds ? "aroundRound" : "aroundRow", { items }) : this.say("repeat", { items, n: it.times });
       }
@@ -269,7 +299,27 @@ class Writer {
     }
   }
 
-  private stitch(it: StitchItem, rounds: boolean): string {
+  /** In a row with a chart, its line becomes runs of one colour, and the plain stitches around it join in. */
+  private coloured(items: Item[]): Coloured[] {
+    if (!this.colours.size) return items;
+    const out: Coloured[] = [];
+    const add = (it: StitchItem, yarn: string, n: number) => {
+      const last = out[out.length - 1];
+      if (last?.type === "stitch" && last.yarn === yarn && last.name === it.name && last.loop === it.loop && !last.label && !it.label) last.n! += n;
+      else out.push({ ...it, grid: undefined, yarn, n });
+    };
+    for (const it of items) {
+      if (it.type === "repeat") out.push({ ...it, items: this.coloured(it.items) });
+      else if (it.type === "color") this.inHand = it.yarn;
+      else if (it.type !== "stitch" || it.target || it.name === "mr") out.push(it);
+      else if (it.grid === undefined) add(it, this.inHand, it.n ?? 1);
+      else for (const yarn of this.colours.get(it.grid)!) add(it, yarn, 1);
+    }
+    return out;
+  }
+
+  private stitch(it: StitchItem & { yarn?: string }, rounds: boolean): string {
+    if (it.yarn !== undefined) return this.say("inYarn", { items: this.stitch({ ...it, yarn: undefined }, rounds), yarn: display(it.yarn) });
     if (it.name === "mr") return this.say("inMagicRing", { items: this.many(this.term("sc"), it.n ?? 1) });
     let text: string;
     if (Object.hasOwn(SUGAR, it.name)) {
@@ -305,6 +355,8 @@ class Writer {
       case "next": this.note("stKey", "stName"); return this.say("inNext", { items });
       case "sp": this.note("spaceKey", "spaceName"); return this.say("inSpace", { items });
       case "ring": return this.say("inRing", { items });
+      case "skipped": this.note("stKey", "stName"); return this.say(t.lap === undefined ? "inSkipped" : t.lap > 0 ? "inSkippedFront" : "inSkippedBehind", { items });
+      case "below": this.note("stKey", "stName"); return this.say(t.rows === 1 ? "inBelowOne" : "inBelow", { items, n: t.rows });
       case "chain": return this.say("inChain", { items, n: t.n });
       case "ref":
         this.note("stKey", "stName");

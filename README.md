@@ -23,7 +23,7 @@ pnpm skein view examples/bear.skein      # opens on this computer
 pnpm skein view examples/bear.skein --host 0.0.0.0   # also from a phone on the same network
 ```
 
-In the viewer, `Follow` takes you through the pattern while you crochet. It holds the piece as you do, with the current row on top and the finished work below, counts the stitches and repeats of the row, and remembers your place. Space or the right arrow is the next stitch, and the down arrow the next row.
+In the viewer, `Follow` takes you through the pattern while you crochet. It holds the piece as you do, with the current row on top and the finished work below, counts the stitches and repeats of the row, and remembers your place. Space or the right arrow is the next stitch, and the down arrow the next row. A Bluetooth page-turner pedal counts too, and `Read aloud` says each stitch, so your hands and eyes stay on the work. It uses only voices on your device, and is hidden when there are none.
 
 The viewer also runs without a server of its own: `packages/viewer/dist` is a plain web page that works from any folder. Every push to `main` puts it on GitHub Pages, at <https://daniel-sousa-me.github.io/skein/>. Patterns stay in your browser there. `Open` and `Save` move them to and from files, and `Share` puts the pattern in the link itself.
 
@@ -35,18 +35,19 @@ The viewer also runs without a server of its own: `packages/viewer/dist` is a pl
 | --- | --- |
 | `skein check <file>` | Reports problems, each with its line, the arithmetic and a hint, and estimates the yarn |
 | `skein sim <file>` | Prints the simulated size, row lengths and yarn stretch |
-| `skein render <file>` | Draws the model as SVG or PNG: sharp (`model`), as finished yarn (`preview`), or from the front, side and top to scale. `--of head.R5` draws one part as it is after a row |
+| `skein render <file>` | Draws the model as SVG or PNG: with the chart symbol of every stitch (`model`), as finished yarn (`preview`), or from the front, side and top to scale. `--of head.R5` draws one part as it is after a row |
+| `skein chart <file>` | Draws a symbol chart of each part, with a key |
 | `skein export <file>` | Prints the written pattern, or with `--format html` a page to print, with a picture |
 | `skein inspect <file> <ref>` | Describes a stitch, row or part |
 | `skein reference`, `skein examples` | Print the language reference and the examples |
 | `skein view <file>` | Serves the viewer and keeps it in step with the file |
 | `skein mcp` | Runs the MCP server on stdin and stdout |
 
-Every command takes `-` for stdin and `--json`.
+Every command takes `-` for stdin and `--json`. `--size M` chooses one size of a pattern that has several.
 
 ## With an assistant
 
-The MCP server offers `check`, `simulate`, `render`, `export`, `inspect` and `reference`. Its configuration after a build:
+The MCP server offers `check`, `simulate`, `render`, `chart`, `export`, `inspect` and `reference`. Its configuration after a build:
 
 ```json
 { "mcpServers": { "skein": { "command": "node", "args": ["/path/to/repo/packages/cli/dist/main.js", "mcp"] } } }

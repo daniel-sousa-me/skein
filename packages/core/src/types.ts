@@ -13,11 +13,13 @@ export interface Diagnostic {
   fix?: { span: Span; replacement: string };
 }
 
-export interface Yarn { weight: string; color: string; [property: string]: unknown }
+export interface Yarn { weight: string; color: string; /** What one ball weighs and how long it is. */ ball?: { g: number; m: number }; [property: string]: unknown }
 
 export interface Pattern {
   format: 1;
   name: string;
+  /** Of the sizes the file is written for, the one that this is. */
+  size?: string;
   meta: Record<string, string>;
   yarns: Record<string, Yarn>;
   contexts: WorkContext[];
@@ -76,10 +78,18 @@ export interface Stitch {
   /** 1-based; 0 for stitches that are not counted. */
   indexInRow: number;
   counted: boolean;
+  /** It is worked into a row further down, over these stitches of the row before, one for each anchor. */
+  below?: number[];
   /** Unfinished stitches worked into the same place and closed together, as in a cluster. */
   legs?: number;
   /** Its legs stand out of the fabric: 1 toward whoever makes it, -1 away from them, 0 to both sides. */
   pops?: 1 | -1 | 0;
+  /** A popcorn, which is folded and not closed at the top as a bobble is. */
+  popcorn?: true;
+  /** It is a turning chain of so many chains that counts as this stitch. */
+  chains?: number;
+  /** It crosses stitches made before it in the row: 1 in front of them, as seen by whoever makes it, and -1 behind. */
+  lap?: 1 | -1;
   span: { line: number; col: number; endCol: number };
   ext?: Record<string, unknown>;
 }

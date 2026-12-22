@@ -17,6 +17,9 @@ Where iteration 1 departs from its spec or had to fill a gap, and why.
 - **`in ch 3`** counts back from the hook, as patterns do. Labels could name one such chain, but not a repeated one.
 - **Granny square.** Rule 2 worked as written, so there is no special case. The example is a solid square, because the spec's rules make chain spaces the only way to reach a gap.
 
+- **Sizes are settled right after the line is read.** `60/68/76` becomes the number for the size in hand before anything else sees it, so every later step works on a pattern of one size. The chosen size is written in the file (`make M`), so a shared link or a saved copy carries it.
+- **A stitch into a row further down covers the next stitch.** It keeps both: where it goes in, for the yarn and the chart, and what it covers, for the fabric. Under a chain lies the stitch it skips, which is how mosaic crochet finds its place.
+
 ## Simulator
 
 - **Bending is not a distance spring.** A spring between stitches two apart has no stiffness against a small crease, so flat pieces buckled. Bending now measures how far a stitch stands out of the surface through its neighbours. Rounds are at ease as circles.
@@ -33,7 +36,11 @@ Where iteration 1 departs from its spec or had to fill a gap, and why.
 - **Yarn** is estimated from the stitches: 3.2 stitch widths around each top and 4.85 row heights for each leg of a one-row stitch. Two published figures fix these numbers: 1.8 inches of worsted for an sc ([Shiny Happy World](https://www.shinyhappyworld.com/2014/03/how-much-yarn-do-i-need.html)), here at an assumed 6 mm stitch, and 1.89 against 2.39 square inches per gram for sc and dc ([Interweave](https://interweave.com/article/knitting/yarn-usage-knitting-vs-crochet-experiment)). Both were read from search results, as the pages could not be opened. Each piece gets 30 cm for its tails, and a tenth is added. Expect it to be off by a quarter either way.
 - **The work view** holds the piece by the stitch in hand: the hook moves from right to left, and the current row is on top. A flat circle faces the eye, and a round with a wall is seen from above. The whole round decides which, so the view does not flip halfway. Pieces that are not in hand stay out of the picture until the finishing.
 - **Post stitches** are a site and not a kind, as the spec asked: `fpdc` is `dc` at `front-post`. They start 0.3 of a stitch down the post they go around and stand 0.4 of a stitch width out of the fabric, so ribs form by themselves. Both numbers are judged by eye.
-- **Bobbles, popcorns and puffs** are clusters with a side to stand out on. They take the height of the row they are in, because a dc bobble among sc bends its legs until it fits. The ball itself is only drawn in the preview look, and `model` shows a thicker post.
+- **Cables** go back to skipped stitches with `in skipped`. The tops of crossed stitches stand in a row like any others and only the posts cross, so the graph needs nothing new but which one lies in front. The simulator takes the fabric as if the stitches were not crossed, and lets the posts lean in it. A post that leans reaches less high, but it is never shorter than its row, because loops that go far are drawn up longer.
+- **The colour map** in the work view shows this row and those below it as squares. It lies as the work does in the hands, so on the wrong side it shows the picture from the back.
+- **Colour charts** (`grid`) are strings with one character for each stitch, because that is how a chart looks as text, and people and assistants can read and draw it. Which line a row takes, and from which side it is read, follows from the rows, so nobody has to mirror every second line by hand. The first row that uses a chart sees it from the front. The written pattern spells out the colours of every row.
+- **Flat pieces in rows** are shown with the foundation at the bottom and from the right side, like charts and photos. The right side is the one a chart, a cable or a raised stitch is made on.
+- **Bobbles, popcorns and puffs** are clusters with a side to stand out on. They take the height of the row they are in, because a dc bobble among sc bends its legs until it fits. Both looks draw its legs.
 - **Clusters** are one stitch for the simulator, and only the pictures show their legs.
 - **Picots** are kept apart from the fabric around them: they have no faces, add no height and do not stand up like a turning chain.
 - **Flat first.** Pieces that only spread outward settle in their plane for 100 steps before they may bend.
@@ -49,11 +56,17 @@ Where iteration 1 departs from its spec or had to fill a gap, and why.
 
 - **Patterns with errors** are drawn up to them: each part up to its first bad row, without the parts that stand on what is missing. The viewer does this for a file that arrives with errors. While someone types, it keeps the last good version, because the model would jump with every key.
 - **A part after a row** is cut from the pattern and solved again, open and without its stuffing, because the photos in a pattern show the work at that moment. A slice of the finished model would already have its later shape.
-- **Two looks.** `model`, the default, is sharp and keeps every stitch and gap visible, for working on a pattern. `preview` shows plump, fuzzy yarn and the V that the legs of a real stitch make, for seeing what the finished piece will look like. The viewer has a switch between them. The shape is the same in both.
+- **Two looks.** `model`, the default, puts the sign of each stitch from crochet charts in its place: a cross for sc, a T for hdc, one slash more for each step up from dc, an oval for ch and a dot for slst. Whoever crochets knows them already, and an increase shows as a V by itself. A thin line gives the order of work, and light fabric behind hides the far side. `preview` follows the yarn itself. The viewer has a switch between them. The shape is the same in both.
+- **The path of the yarn** (`render/tubes.ts`) is one strand for each piece. For every stitch it goes down behind, through the stitch below, up in front as two legs, around the post once for each yarn over, and forward into the V on top. The points are given in the frame of the stitch, so the strand follows any shape, and which points there are depends on the pattern alone. It is a drawing on top of the simulated shape and not simulated itself, so strands may cut into each other where the fabric is tight.
+- **Colours for the kinds of stitch** (`--color stitch`) are an option, because the yarn's own colour matters more most of the time. The signs do not depend on them.
 - **Light and perspective.** Both have a light from the upper left, shadows and a ground, and no scale bar, because perspective has no single scale. The other views are drawn to scale.
-- **Shadows** are kept simple. The nearest yarn to the light is noted on a coarse grid, and the ground shadow is a blurred outline. Both use only operations that agree on every engine.
+- **The preview is painted and not drawn.** Core has a small painter with a depth map, round shading and soft shadows, and packs the result as a PNG inside the SVG. Vector strokes could not shade a round strand, and made files of 8 MB and more. It uses only operations that agree on every engine. The other views are still vectors.
 - **Accessories** (`eye`, `bead`, `cut` with `glue`, `embroider`) are only pictures and lines in the written pattern. They weigh nothing and do not touch the fabric. Core turns them into triangles, so pictures and viewer show the same thing. A flat glued shape stays flat, also on a curved surface. The pupils of googly eyes hang down.
-- **A dark skin** behind the yarn closes the gaps between stitches, because the model draws yarn thinner than it is.
+- **Fabric behind the yarn** closes the gaps between stitches: dark in the preview, as between real loops, and a light tint of the yarn behind the symbols.
+
+**Symbol charts** are checked in two ways. The tests read each chart back from the positions of its signs and compare it with the stitch graph. And readers who had never seen the patterns wrote them out from the picture, which showed what a test cannot: joins drawn on the wrong stitch, a crowded beginning of rounds, and a motif drawn as in a mirror. The last reading got every stitch, direction and count of three charts right. The signs follow the descriptions of [Yarnspirations](https://www.yarnspirations.com/how-to-read-crochet-chart-symbols.html), [Crochet Kim](https://crochetkim.com/crochet-symbols-charts/) and [Lion Brand](https://www.lionbrand.com/pages/how-to-crochet-chart). No agreed sign was found for extended and crab stitches, so those are this program's own, and the key explains them.
+
+**Crab stitch** goes back along the row before without a turn, so the same side stays in front. The simulator treats it as the same row made forwards.
 
 ## Tools
 
@@ -61,6 +74,8 @@ Where iteration 1 departs from its spec or had to fill a gap, and why.
 - If the file changes on disk during an edit in the viewer, the version on disk wins. Undo brings the edit back.
 - The MCP `path` argument only reads `.skein` files.
 - Diagnostics appear below their line in the editor and not on hover, so that phones show them.
+
+**Sharing.** A link holds the whole pattern. Measured: bear 0.5, octopus 0.7 and Konqui 1.3 thousand characters, and a blanket with a picture of 150 by 200 stitches 2.0 thousand. Three options are open: leave it, shorten links by about a fifth with a built-in dictionary, or keep patterns on a server for short links.
 
 ## Checked against published patterns
 

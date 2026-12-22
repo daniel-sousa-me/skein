@@ -1,4 +1,4 @@
-import { refOf, type Pattern } from "@skein/core";
+import { chooseSize, refOf, type Pattern } from "@skein/core";
 
 /** How a cue names a stitch: by its label if it has one, because labels survive edits. */
 export function cueRef(pattern: Pattern, stitch: number): string {
@@ -30,6 +30,13 @@ export function pinEdit(source: string, pattern: Pattern, stitch: number, atMm: 
   if (shape < 0) return { from: end, to: source.length, insert: `\n\nshape:\n  ${pin}\n` };
   const indent = last > shape ? /^\s*/.exec(lines[last])![0] : "  ";
   return { from: end, to: source.length, insert: `\n${indent}${pin}\n` };
+}
+
+/** Choosing a size, as a text edit of the one line that says so. */
+export function sizeEdit(source: string, size: string): { from: number; to: number; insert: string } {
+  const before = source.split("\n"), after = chooseSize(source, size).split("\n"), n = Math.max(0, before.findIndex((l, i) => l !== after[i]));
+  const from = before.slice(0, n).reduce((sum, l) => sum + l.length + 1, 0);
+  return { from, to: from + before[n].length, insert: after[n] };
 }
 
 /** Stitches that a source line is about: those it makes, or those its cue touches. */

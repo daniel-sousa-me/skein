@@ -6,21 +6,19 @@ Skein is an interface for patterns that exist. People and assistants write the p
 
 ## Next
 
-1. **Expressing more existing patterns**: stitches out of order for cables, colour charts. The language section has the list.
-2. **Help for whoever writes the file**: drawing one part or row in the viewer too, as `render --of` does.
-3. **The work view**: hands-free counting by voice or volume keys, and time spent.
-4. Variables and sizes: `let`, arithmetic in counts, and one file for several sizes. The words are reserved.
+1. **Sharing large patterns**: the owner chooses between the options in `DECISIONS.md`.
+2. **The work view**: counting by voice waits for speech recognition that runs on the device; browsers do not pass on the volume keys.
 
 ## Language
 
-- Cables, which cross stitches over each other: working into stitches out of order.
+- Corner-to-corner blanket charts, where a cell is a block of stitches. The blocks grow diagonally, which neither the simulator nor the symbol chart can lay out yet.
+- Loop stitches.
 - `on` for parts made `x2`.
-- Colour charts for pictures in rows of sc.
-- Reusable stitch groups (`def`, `use`).
+- Rows for some sizes only have to be left out with an empty range, such as `R7-R6/7/7`, which is hard to read.
 
 ## Written pattern and tools
 
-- Symbol charts for rounds and rows.
+- The signs of symbol charts follow published descriptions. They have not been compared with the drawings of the Craft Yarn Council.
 - Yarn in grams or balls, from the length on the label.
 - A spelled-out style for beginners.
 - Portuguese terms reviewed by a native speaker, and Brazilian terms.
@@ -39,7 +37,9 @@ Good enough to work with. Improve it when a real pattern needs it, with a genera
 - Petals on long chain loops can fold over the middle.
 - Rounds that begin in the middle of a joined piece stretch the yarn.
 - Parts pass through each other, and nothing rests on the ground: the octopus stands on tiptoe.
-- Loops (`blo`, `flo`) make no ridge.
+- Loops (`blo`, `flo`) make no ridge in the shape or the yarn. Only their symbol shows them.
+- A turning chain that counts as a stitch is drawn as that stitch, and not as chains.
+- The model view of a very large piece (8,000 stitches) is a 13 MB SVG.
 - A four-legged animal as an example, in place of the cat on two legs.
 
 ## Trust

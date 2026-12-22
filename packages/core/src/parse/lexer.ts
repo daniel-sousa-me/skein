@@ -1,18 +1,19 @@
-import type { Span } from "../types.js";
+import type { Diagnostic, Span } from "../types.js";
 
 export type TokenType = "id" | "num" | "str" | "color" | "punct" | "bad";
-export interface Token { type: TokenType; text: string; span: Span }
+export interface Token { type: TokenType; text: string; span: Span; /** One of several numbers, given for the size in hand. */ chosen?: true; /** What is wrong with the line. */ error?: Diagnostic }
 
 const ID = /[\p{L}_][\p{L}\p{N}_]*/uy;
 const NUM = /\d+(?:\.\d+)?/y;
 const STR = /"[^"]*"/y;
 const COLOR = /#(?:[0-9a-fA-F]{6}|[0-9a-fA-F]{3})(?![\p{L}\p{N}_])/uy;
-const PUNCT = /\.\.|[()[\],:=.@-]/y;
+const PUNCT = /\.\.|[()[\],:=.@/-]/y;
 
 /** Splits one line into tokens. Columns are 1-based and `endCol` is exclusive. */
 export function lexLine(text: string, line: number): Token[] {
   const tokens: Token[] = [];
   let i = 0;
+  const isLet = /^\s*let\b/.test(text);
   const isColored = /^\s*(yarn|eye|bead|cut)\b/.test(text);
   while (i < text.length) {
     const c = text[i];
@@ -29,6 +30,7 @@ export function lexLine(text: string, line: number): Token[] {
     else if ((s = match(NUM, text, i)) !== undefined) push("num", s);
     else if ((s = match(STR, text, i)) !== undefined) push("str", s);
     else if ((s = match(PUNCT, text, i)) !== undefined) push("punct", s);
+    else if (isLet && c === "+") push("punct", c);
     else push("bad", String.fromCodePoint(text.codePointAt(i)!));
   }
   return tokens;
