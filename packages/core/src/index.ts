@@ -6,7 +6,7 @@ export { excerpt } from "./compile/excerpt.js";
 export { missingText, salvage, type Salvage } from "./compile/salvage.js";
 export { refOf } from "./compile/refs.js";
 export { CONVENTIONS } from "./data/conventions.js";
-export { guide, GUIDE_IDS, levelOf, techniques, type Guide } from "./data/guide.js";
+export { guide, GUIDE_IDS, techniques, type Guide } from "./data/guide.js";
 export { STITCH_DEFS } from "./data/stitches.js";
 export { EXAMPLES, REFERENCE } from "./embedded.js";
 export { spoken } from "./export/spoken.js";

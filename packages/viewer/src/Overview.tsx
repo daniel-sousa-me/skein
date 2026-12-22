@@ -1,11 +1,10 @@
-import { colorName, extras, guide, levelOf, techniques, yarnNeeds, type CompileResult } from "@skein/core";
+import { colorName, extras, guide, techniques, yarnNeeds, type CompileResult } from "@skein/core";
 import { useEffect, useRef, useState } from "react";
 import type { Frame } from "./protocol.js";
 import { duration, readTime } from "./progress.js";
 import { ballEdit, colorEdit, gaugeEdit, hookEdit, sizeEdit } from "./source.js";
 import { about, change, useSettings, type Notes } from "./store.js";
 
-export const LEVELS = { 1: "Easy", 2: "Medium", 3: "Advanced" } as const;
 /** The number and name that yarn labels have for a thickness. */
 const WEIGHTS: Record<string, string> = { lace: "very fine, 0 on the label", fingering: "fine, 1 on the label", sock: "fine, 1 on the label", sport: "fine, 2 on the label", dk: "light, 3 on the label", "light worsted": "light, 3 on the label", worsted: "medium, 4 on the label", aran: "medium, 4 on the label", bulky: "thick, 5 on the label", chunky: "thick, 5 on the label", "super bulky": "very thick, 6 on the label", jumbo: "extra thick, 7 on the label" };
 const HOOKS: Record<number, string> = { 2.25: "B", 2.75: "C", 3.25: "D", 3.5: "E", 3.75: "F", 4: "G", 4.5: "7", 5: "H", 5.5: "I", 6: "J", 6.5: "K", 8: "L", 9: "M", 10: "N" };
@@ -22,7 +21,7 @@ interface Props {
 export function Overview({ id, source, result, size, sound, share, where, notes, onEdit, onMake, onRestart, onGuide, onNote }: Props) {
   const { terms, full } = useSettings(), pattern = result.pattern!, ast = result.ast!, lang = terms === "pt" ? "pt" : "en";
   const needs = new Map(yarnNeeds(pattern).map((n) => [n.yarn, n])), stitches = pattern.stitches.filter((s) => s.counted).length;
-  const level = levelOf(pattern), text = about(source), cm = size?.measurements.boundsCm, spent = readTime(id), finished = share >= 1;
+  const text = about(source), cm = size?.measurements.boundsCm, spent = readTime(id), finished = share >= 1;
   const sides = cm && [cm.x, cm.y, cm.z], thick = sides?.filter((n) => n >= 0.5), flat = thick?.length === 2, shown = flat ? thick : sides;
   const per = (by: number) => shown!.map((n) => (n / by).toFixed(1)).join(" × ");
   const embroidered = new Set(pattern.cues.flatMap((c) => (c.type === "embroider" ? [c.yarn] : [])));
@@ -31,7 +30,7 @@ export function Overview({ id, source, result, size, sound, share, where, notes,
     <div className="overview">
       <h1>{pattern.name}</h1>
       {text && <p className="about">{text}</p>}
-      <p className="facts"><span>{LEVELS[level]}</span><span>{stitches.toLocaleString("en")} stitches</span><span title="At 10 stitches a minute. Everybody has their own pace.">about {duration(Math.ceil(stitches / 100) * 10 * 60e3)}</span></p>
+      <p className="facts"><span>{stitches.toLocaleString("en")} stitches</span>{ast.parts.length > 1 && <span>{ast.parts.length} pieces</span>}</p>
       <div className="start">
         <button type="button" className="primary" onClick={onMake}>{finished ? "Look at the steps" : share > 0 ? "Continue" : "Start making"}</button>
         {share > 0 && <div><progress value={share} aria-label="Progress" /><small>{finished ? "Finished" : `${where}, ${Math.floor(share * 100)}% done`}{spent >= 60e3 && `, ${duration(spent)} so far`}</small></div>}
@@ -64,7 +63,7 @@ export function Overview({ id, source, result, size, sound, share, where, notes,
         <Gauge key={`${ast.gauge.stitches} ${ast.gauge.rows} ${ast.gauge.cm} ${ast.hookMm}`} gauge={ast.gauge} hook={ast.hookMm} disabled={!sound} onGauge={(s, r) => onEdit(gaugeEdit(source, s, r, ast.gauge.cm))} onHook={(mm) => onEdit(hookEdit(source, mm))} />
         {ast.yarns.filter((y) => needs.has(y.id)).map((y) => <Ball key={`${y.id} ${y.yarn.ball?.g} ${y.yarn.ball?.m}`} name={ast.yarns.length > 1 ? y.id.replace(/_/g, " ") : undefined} ball={y.yarn.ball} disabled={!sound} onBall={(g, m) => onEdit(ballEdit(source, y.span.line, g, m))} />)}
       </details>
-      {!sound && <p className="soft-text">The pattern has an error, so it can only be changed under Code.</p>}
+      {!sound && <p className="soft-text">The pattern file has an error, so it can only be changed there.</p>}
 
       <h2>What you will do</h2>
       <p className="soft-text">Tap one to see how it goes, or see <button type="button" className="link" onClick={() => onGuide("all")}>how to crochet</button> from the start.</p>

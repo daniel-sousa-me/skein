@@ -176,7 +176,3 @@ export function techniques(pattern: Pattern, ids?: readonly number[]): string[] 
   return [...found].filter((k) => GUIDES[k]).sort((a, b) => rank(a) - rank(b));
 }
 
-/** The level of the hardest thing in the pattern. Many pieces to put together ask for some practice too. */
-export function levelOf(pattern: Pattern): 1 | 2 | 3 {
-  return Math.max(pattern.parts.length > 3 ? 2 : 1, ...techniques(pattern).map((k) => GUIDES[k].level)) as 1 | 2 | 3;
-}

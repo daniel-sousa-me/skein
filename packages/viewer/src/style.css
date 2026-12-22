@@ -77,7 +77,7 @@ nav button[aria-current] { color: var(--accent); font-weight: 600; box-shadow: i
 .pane { height: 100%; overflow: auto; } .pane[hidden] { display: none; }
 /* The editor keeps its size while another view covers it, so that it does not have to start again. */
 .edit { position: absolute; inset: 0; display: flex; flex-direction: column; overflow: clip; } .edit[data-off] { visibility: hidden; }
-.edit-bar { display: flex; gap: 6px; padding: 8px 12px; border-bottom: 1px solid var(--line); } .edit-bar button:last-child { margin-left: auto; } .edit-bar button { padding: 0 10px; }
+.edit-bar { display: flex; gap: 6px; padding: 8px 12px; border-bottom: 1px solid var(--line); } .edit-bar .push { margin-left: auto; } .edit-bar button { padding: 0 10px; }
 .model { grid-area: 2 / 2 / 4 / 3; position: relative; min-width: 0; min-height: 0; z-index: 1; background: radial-gradient(ellipse 75% 70% at 50% 46%, var(--stage-light), var(--stage) 100%); }
 .model canvas { touch-action: none; display: block; }
 .narrow-only { display: none; }
@@ -111,7 +111,8 @@ input[type="search"]::-webkit-search-cancel-button { display: none; }
 /* Home */
 .home { height: 100dvh; overflow: auto; } .home header { position: sticky; top: 0; z-index: 4; }
 .home main { max-width: 1120px; margin: 0 auto; padding: 8px 20px 48px; } .home h1 { font-size: 26px; margin: 20px 0 12px; } .home h2 { font-size: 18px; margin: 34px 0 12px; }
-.welcome p { font-size: 17px; max-width: 56ch; margin: 0; color: var(--ink-2); }
+.welcome { font-size: 17px; max-width: 60ch; margin: 0; color: var(--ink-2); } .shelf { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 20px 0 12px; } .shelf h1 { margin: 0; } .kept { margin-top: 34px; } .home[data-over] main { outline: 3px dashed var(--accent); outline-offset: -8px; }
+.paste { display: grid; gap: 4px; font-size: 14px; color: var(--ink-2); } .paste textarea { font: 13px/1.5 ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
 .cards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; } .cards li { position: relative; display: grid; }
 .card { display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 3px; padding: 0 0 12px; border-radius: 12px; overflow: hidden; text-align: left; white-space: normal; }
 .card > :not(img, i) { margin-inline: 14px; } .card img, .no-picture { width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; background: radial-gradient(ellipse at 50% 46%, var(--stage-light), var(--stage)); margin-bottom: 9px; }

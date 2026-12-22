@@ -60,7 +60,12 @@ const settled = (page) => page.waitForFunction(() => /\d cm/.test(document.query
 // The editor only draws the lines in sight, so the page is no measure of its text.
 const text = (page) => page.evaluate(() => window.skeinText());
 const snap = (page, name) => (shots ? page.screenshot({ path: join(shots, `${name}.png`) }) : undefined);
-const tab = (page, name) => page.getByRole("navigation").getByRole("button", { name: new RegExp(`^${name}`) }).click();
+/** The three views of a pattern. Its file is behind the menu. */
+const tab = async (page, name) => {
+  if (name !== "Code") return page.getByRole("navigation").getByRole("button", { name: new RegExp(`^${name}`) }).click();
+  await page.getByRole("button", { name: "More", exact: true }).click();
+  await page.getByRole("button", { name: "Pattern file" }).click();
+};
 async function changed(page, before) {
   await page.waitForFunction((b) => { const t = document.querySelector(".readout")?.textContent ?? ""; return /\d cm/.test(t) && t !== b; }, before);
 }
@@ -84,7 +89,7 @@ async function step(name, run) { await run(); console.log(`ok  ${name}`); }
 try {
   const phone = await open(devices["Pixel 7"], plain, null);
   await step("phone: the list of patterns comes first, and search finds things by other names", async () => {
-    await phone.getByText("Pick a pattern.").waitFor();
+    await phone.getByText("Patterns you add or begin are kept here").waitFor();
     await phone.waitForFunction(() => [...document.images].slice(0, 4).every((i) => i.complete && i.naturalWidth > 100));
     await snap(phone, "phone-home");
     await phone.getByRole("button", { name: "Find anything" }).click();
@@ -93,7 +98,7 @@ try {
     await phone.getByRole("dialog", { name: "Half double crochet" }).getByText("Yarn over the hook first.").waitFor();
     await phone.keyboard.press("Escape");
     await phone.locator(".card", { hasText: "Bear head" }).click();
-    await phone.getByText("Easy").waitFor();
+    await phone.getByText("414 stitches").waitFor();
     await phone.locator(".size b").waitFor();
   });
   // The counted stitch that starts the second ear.
@@ -147,7 +152,7 @@ try {
     await phone.touchscreen.tap(p.x, p.y);
     await phone.locator(".chip b").waitFor();
     await snap(phone, "phone-tap");
-    await phone.getByRole("button", { name: "Show line" }).click();
+    await phone.getByRole("button", { name: "Show in the file" }).click();
     await phone.locator(".cm-line.linked").waitFor();
     await tab(phone, "Read");
     await phone.locator(".written-body .linked").waitFor();
@@ -341,13 +346,13 @@ try {
     await page.reload();
     await page.locator(".chip.error").waitFor();
     await tab(page, "Overview");
-    await page.getByText("The pattern has an error").waitFor();
+    await page.getByText("The pattern file has an error").waitFor();
     await tab(page, "Make");
     await page.getByRole("button", { name: "Next stitch" }).waitFor();
     await page.goBack();
     await page.locator(".mine .card").waitFor();
     await page.getByRole("button", { name: "More for Bear head" }).click();
-    await page.getByRole("button", { name: "Remove from your patterns" }).click();
+    await page.getByRole("button", { name: "Remove", exact: true }).click();
     assert.equal(await page.locator(".mine .card").count(), 0);
     await page.getByRole("button", { name: "Undo" }).click();
     assert.equal(await page.locator(".mine .card").count(), 1);

@@ -1,5 +1,5 @@
 import { ballEdit, colorEdit } from "../packages/viewer/src/source.js";
-import { charts, compile, EXAMPLES, exportWritten, guide, GUIDE_IDS, levelOf, salvage, STITCH_DEFS, techniques, workSteps, writtenLines } from "@skein/core";
+import { charts, compile, EXAMPLES, exportWritten, guide, GUIDE_IDS, salvage, STITCH_DEFS, techniques, workSteps, writtenLines } from "@skein/core";
 import { describe, expect, it } from "vitest";
 import { rows } from "./util.js";
 
@@ -18,10 +18,8 @@ describe("the guide", () => {
     const of = (name: string) => techniques(compile(EXAMPLES[name]).pattern!);
     expect(of("bear")).toEqual(["sc", "mr", "inc", "dec", "spiral", "stuff", "sew", "finish"]);
     expect(of("granny")).toEqual(["knot", "ch", "dc", "ring", "space", "join", "finish"]);
-    expect(levelOf(compile(EXAMPLES.bear).pattern!)).toBe(1);
     const cable = rows("rows", "R0: ch 13", "R1: skip 1, sc 12", "R2: tch 2, dc 4, skip 2, fptr 2, fptr 2 in skipped, bobble, blo dc 3");
     expect(techniques(cable)).toEqual(expect.arrayContaining(["cable", "frontPost", "bobble", "blo", "tr"]));
-    expect(levelOf(cable)).toBe(3);
   });
   it("puts what is new in a move before the plain stitch", () => {
     const r = compile(EXAMPLES.bear), steps = workSteps(r, { terms: "us" }), at = (row: number, move: number) => techniques(r.pattern!, steps.find((s) => s.id === `head.R${row}`)!.moves[move].stitches);
