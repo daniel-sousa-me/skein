@@ -41,7 +41,8 @@ const problems = [];
 async function open(options, address) {
   const context = await browser.newContext(options);
   const page = await context.newPage();
-  page.setDefaultTimeout(8_000);
+  // Machines without a graphics card draw slowly.
+  page.setDefaultTimeout(20_000);
   page.on("pageerror", (e) => problems.push(String(e)));
   page.on("console", (m) => { if (m.type() === "error") problems.push(m.text()); });
   await page.goto(address);
@@ -262,7 +263,7 @@ try {
     await page.context().close();
   });
 
-  const wide = await open({ viewport: { width: 1360, height: 820 }, deviceScaleFactor: 2, permissions: ["clipboard-read", "clipboard-write"] }, url);
+  const wide = await open({ viewport: { width: 1360, height: 820 }, deviceScaleFactor: shots ? 2 : 1, permissions: ["clipboard-read", "clipboard-write"] }, url);
   await step("wide: the file on disk appears, and edits reach it", async () => {
     assert.match(await text(wide), /Bear head/);
     await edit(wide, "stuff head firm", ["Enter", "stiff head 2"]);
@@ -305,7 +306,7 @@ try {
     await sharing.getByText("Link copied").waitFor();
     const link = await sharing.evaluate(() => navigator.clipboard.readText());
     assert.match(link, /#p=[\w-]+$/);
-    const other = await open({ viewport: { width: 1360, height: 820 }, deviceScaleFactor: 2 }, link);
+    const other = await open({ viewport: { width: 1360, height: 820 }, deviceScaleFactor: shots ? 2 : 1 }, link);
     assert.match(await text(other), /Granny square/);
     assert.equal(new URL(other.url()).hash, "");
     await snap(other, "wide-granny");
