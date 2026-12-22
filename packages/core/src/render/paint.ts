@@ -30,7 +30,7 @@ const square = (v: number) => (v / 255) * (v / 255);
 export function paint(s: Scene): Uint8Array {
   const fine = s.width > 1500 ? 1 : 2, W = s.width * fine, H = s.height * fine;
   const { right, up, eye, light, yarn } = s;
-  const near = new Float32Array(W * H).fill(-1e9), what = new Int32Array(W * H).fill(-1), part = new Float32Array(W * H), normals = new Float32Array(3 * W * H);
+  const near = new Float32Array(W * H).fill(-1e9), what = new Int32Array(W * H).fill(-1), part = new Float32Array(W * H), part2 = new Float32Array(W * H), normals = new Float32Array(3 * W * H);
 
   // The pieces: two ends in the model, a radius, a colour, and what they are.
   const pieces: { a: Vec; b: Vec; r: number; color: Vec; from: number; hair: boolean }[] = [];
@@ -95,7 +95,7 @@ export function paint(s: Scene): Uint8Array {
       const z = az + u * (bz - az) + v * (cz - az) - back, i = y * W + x;
       if (z <= near[i]) continue;
       const n = unit(add(add(scale(na, 1 - u - v), scale(nb, u)), scale(nc, v)));
-      near[i] = z; what[i] = tag;
+      near[i] = z; what[i] = tag; part[i] = u; part2[i] = v;
       normals[3 * i] = dot(n, right); normals[3 * i + 1] = dot(n, up); normals[3 * i + 2] = dot(n, eye);
     }
   };
@@ -152,11 +152,11 @@ export function paint(s: Scene): Uint8Array {
     if (k >= STUFF) {
       const [r, g, b] = paints[k - STUFF];
       color = [square(r), square(g), square(b)];
-      const t = 9 * (k - STUFF); at = [positions[t], positions[t + 1], positions[t + 2]];
+      const t = 3 * (k - STUFF); at = within(take(positions, t), take(positions, t + 1), take(positions, t + 2), part[i], part2[i]);
       if (glossy[k - STUFF]) { const h = Math.max(0, nx * half[0] + ny * half[1] + nz * half[2]), h2 = h * h, h4 = h2 * h2, h8 = h4 * h4, h32 = h8 * h8 * h8 * h8; shine = 0.75 * h32 * h32; }
     } else if (k >= SKIN) {
       const t = k - SKIN;
-      color = scale(colorOf(s.skinOf[t]), 0.3); at = s.skin[3 * t]; deep = 0.5;
+      color = scale(colorOf(s.skinOf[t]), 0.3); at = within(s.skin[3 * t], s.skin[3 * t + 1], s.skin[3 * t + 2], part[i], part2[i]); deep = 0.5;
     } else {
       const p = pieces[k], f = part[i], j = p.from;
       color = p.color; at = add(p.a, scale(sub(p.b, p.a), f));
@@ -253,6 +253,8 @@ function grain(x: number, y: number): number {
   const n = (a: number, b: number) => 0.5 + 0.5 * noise(i + a, j + b);
   return (n(0, 0) * (1 - u) + n(1, 0) * u) * (1 - v) + (n(0, 1) * (1 - u) + n(1, 1) * u) * v;
 }
+
+function within(a: Vec, b: Vec, c: Vec, u: number, v: number): Vec { return add(add(scale(a, 1 - u - v), scale(b, u)), scale(c, v)); }
 
 function unit(v: Vec): Vec { const l = length(v); return l < 1e-9 ? [0, 0, 1] : scale(v, 1 / l); }
 
