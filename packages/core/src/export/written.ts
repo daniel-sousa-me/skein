@@ -1,6 +1,6 @@
 import type { CompileResult } from "../compile/compile.js";
 import { gridLines, gridsIn, gridYarns } from "../compile/grids.js";
-import { CONVENTIONS, type Convention, type PhraseKey } from "../data/conventions.js";
+import { CONVENTIONS, FULL, type Convention, type PhraseKey } from "../data/conventions.js";
 import { STITCH_DEFS, SUGAR, VIRTUAL_KINDS } from "../data/stitches.js";
 import type { Item, OnItem, PartAst, PartRef, Ref, RowAst, StitchItem, Target } from "../parse/ast.js";
 import { resolveStitch } from "../parse/parser.js";
@@ -9,18 +9,21 @@ import { yarnNeeds } from "./yarn.js";
 
 export type Terms = "us" | "uk" | "pt";
 
+/** `full` writes the names of the stitches out, in place of abbreviations. */
+export interface WriteOptions { terms: Terms; full?: boolean }
+
 /** One line of the written pattern. `source` is the line of the pattern file it comes from. */
 export interface WrittenLine { text: string; source?: number }
 
-export function exportWritten(result: CompileResult, opts: { terms: Terms }): string {
+export function exportWritten(result: CompileResult, opts: WriteOptions): string {
   return writtenLines(result, opts).map((l) => l.text).join("\n") + "\n";
 }
 
-export function writtenLines(result: CompileResult, opts: { terms: Terms }): WrittenLine[] {
+export function writtenLines(result: CompileResult, opts: WriteOptions): WrittenLine[] {
   if (!result.pattern || !result.ast) throw new Error("Only a compiled pattern can be exported.");
   const convention = CONVENTIONS[opts.terms];
   if (!convention) throw new Error(`Unknown terms "${opts.terms}". Use one of ${Object.keys(CONVENTIONS).join(", ")}.`);
-  return new Writer(convention, result.pattern).write(result.ast);
+  return new Writer(styled(convention, opts), result.pattern, opts.full).write(result.ast);
 }
 
 /** One thing to do at a time, for following the pattern with the hook in hand. */
@@ -52,10 +55,12 @@ export interface Move {
 }
 
 /** Every row of every copy, in the order of work. */
-export function workSteps(result: CompileResult, opts: { terms: Terms }): WorkStep[] {
+export function workSteps(result: CompileResult, opts: WriteOptions): WorkStep[] {
   if (!result.pattern || !result.ast) throw new Error("Only a compiled pattern can be followed.");
-  return new Writer(CONVENTIONS[opts.terms], result.pattern).steps(result.ast);
+  return new Writer(styled(CONVENTIONS[opts.terms], opts), result.pattern, opts.full).steps(result.ast);
 }
+
+function styled(c: Convention, opts: WriteOptions): Convention { return opts.full ? { ...c, phrases: { ...c.phrases, ...FULL[c.id] } } : c; }
 
 type Ast = NonNullable<CompileResult["ast"]>;
 
@@ -68,7 +73,7 @@ class Writer {
   private colours = new Map<string, string[]>();
   /** The yarn in hand, which rows with a chart name for every stitch. */
   private inHand = "";
-  constructor(private readonly c: Convention, private readonly pattern: Pattern) {}
+  constructor(private readonly c: Convention, private readonly pattern: Pattern, private readonly full = false) {}
 
   /** Looks up what the charts say for one row, before it is written. */
   private lookUp(p: PartAst, row: number, ast: Ast): void {
@@ -96,12 +101,12 @@ class Writer {
     }
     out.push({ text: `- ${this.say("hook", { mm: ast.hookMm })}` });
     out.push(...this.accessories());
-    out.push({ text: `- ${this.say("gauge", { n: gauge.stitches, st: sc, rows: gauge.rows, cm: gauge.cm })}` }, { text: "" });
-    out.push({ text: `## ${this.say("abbreviations")}` }, { text: "" });
+    out.push({ text: `- ${this.say("gauge", { n: gauge.stitches, st: this.full ? plural(sc, this.c.id) : sc, rows: gauge.rows, cm: gauge.cm })}` }, { text: "" });
     const order = Object.keys(STITCH_DEFS).map((k) => this.termOf(k));
     const rank = (t: string) => (order.includes(t) ? order.indexOf(t) : order.length);
-    const entries = [...this.key].map((e, i) => ({ e, i })).sort((a, b) => rank(a.e[0]) - rank(b.e[0]) || a.i - b.i);
-    out.push(...entries.map(({ e }) => ({ text: `- ${e[0]}: ${e[1]}` })), { text: "" });
+    const entries = [...this.key].filter(([k, name]) => !this.full || k.toLowerCase() !== name.replace(/ \(.*|,.*/, "")).map((e, i) => ({ e, i })).sort((a, b) => rank(a.e[0]) - rank(b.e[0]) || a.i - b.i);
+    if (entries.length) out.push({ text: `## ${this.say("abbreviations")}` }, { text: "" });
+    out.push(...entries.map(({ e }) => ({ text: `- ${e[0]}: ${e[1]}` })), ...(entries.length ? [{ text: "" }] : []));
     out.push(...parts);
     if (finishing.length) out.push({ text: `## ${this.say("finishing")}` }, { text: "" }, ...finishing, { text: "" });
     out.pop();
@@ -328,7 +333,7 @@ class Writer {
       const short = this.say(it.name as PhraseKey);
       this.term(sugar.kind);
       this.note(short, this.say(`${it.name}Name` as PhraseKey, { st }), true);
-      text = it.n === undefined ? short : this.many(short, it.n);
+      text = it.n === undefined ? short : this.say("times", { st: short, n: it.n });
     } else {
       const s = resolveStitch(it.name)!;
       if (s.pop) {
@@ -337,7 +342,7 @@ class Writer {
         text = it.n === undefined ? short : this.say("togMany", { tog: short, n: it.n });
       } else if (s.over > 1) {
         const st = this.termAt(s.kind, s.site);
-        const tog = this.say("tog", { st, n: s.over });
+        const tog = this.say("tog", { st: this.full ? plural(st, this.c.id) : st, n: s.over });
         this.note(tog, this.say("togName", { st, n: s.over }), true);
         text = it.n === undefined ? tog : this.say("togMany", { tog, n: it.n });
       } else text = it.n === undefined ? this.termAt(s.kind, s.site) : this.many(this.termAt(s.kind, s.site), it.n);
@@ -423,7 +428,10 @@ class Writer {
     return this.say(r.first === r.last ? "placeStitch" : "placeRange", { word, n: r.row!, part, i: r.first, j: r.last! });
   }
 
-  private termOf(kind: string): string { return this.pattern.stitchDefs[kind]?.terms[this.c.id] ?? kind; }
+  private termOf(kind: string): string {
+    if (this.full && this.c.names[kind]) return this.c.names[kind].replace(/ \(.*|,.*/, "");
+    return this.pattern.stitchDefs[kind]?.terms[this.c.id] ?? kind;
+  }
   /** The abbreviation of a kind, which also enters it in the key. */
   private term(kind: string): string {
     const t = this.termOf(kind);
@@ -441,7 +449,7 @@ class Writer {
     const k = literal ? key : this.say(key as PhraseKey);
     if (!this.key.has(k)) this.key.set(k, literal ? name : this.say(name as PhraseKey));
   }
-  private many(st: string, n: number): string { return this.say("stitch", { st, n }); }
+  private many(st: string, n: number): string { return this.say("stitch", { st: this.full && n !== 1 ? plural(st, this.c.id) : st, n }); }
   private say(key: PhraseKey, values: Record<string, string | number> = {}): string {
     return this.c.phrases[key].replace(/\{(\w+)\}/g, (_, name: string) => String(values[name] ?? ""));
   }
@@ -450,6 +458,10 @@ class Writer {
 /** A safety eye has a washer on the inside. Googly eyes are glued on. */
 function inside<C extends { type: string }>(c: C): c is Extract<C, { type: "eye" }> { return c.type === "eye" && !("googly" in c && c.googly); }
 
+/** `single crochets`, and `pontos baixos`. */
+function plural(st: string, terms: string): string {
+  return terms === "pt" ? st.replace(/\b(ponto|meio|corrente|alto|baixo|duplo|triplo|estendido|baixíssimo)(?![\p{L}])/gu, "$1s") : st.endsWith("stitch") ? `${st}es` : `${st}s`;
+}
 function display(id: string): string { return id.replace(/_/g, " "); }
 function capital(s: string): string { return s.charAt(0).toUpperCase() + s.slice(1); }
 function refName(r: PartRef): string { return display(r.part) + (r.copy === undefined ? "" : ` ${r.copy}`); }

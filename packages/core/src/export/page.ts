@@ -2,7 +2,7 @@ import { charts } from "../chart/chart.js";
 import type { CompileResult } from "../compile/compile.js";
 import { renderSvg } from "../render/svg.js";
 import type { SimResult } from "../sim/simulate.js";
-import { writtenLines, type Terms } from "./written.js";
+import { writtenLines, type WriteOptions } from "./written.js";
 
 const STYLE = `
 :root { color-scheme: light; font: 11.5pt/1.5 system-ui, sans-serif; color: #1d2527; background: #fff; }
@@ -21,7 +21,7 @@ li.do::before { content: ""; left: 0; top: 5pt; width: 8pt; height: 8pt; border:
 `;
 
 /** The written pattern as one web page to print, with a picture, a box to tick for each step, and symbol charts if asked for. */
-export function exportPage(result: CompileResult, sim: SimResult, opts: { terms: Terms; charts?: boolean }): string {
+export function exportPage(result: CompileResult, sim: SimResult, opts: WriteOptions & { charts?: boolean }): string {
   const pattern = result.pattern!;
   const out: string[] = [];
   let list = false;

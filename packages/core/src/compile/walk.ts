@@ -238,14 +238,19 @@ export class PartWalker {
     }
     if (row.count !== undefined && row.count !== this.counted && !(wasUnknown && row.items.some(isAround))) {
       const used = this.previous !== undefined && !wasUnknown && this.queue.length > 0;
+      // The next row tells which of the two is the mistake.
+      const after = this.row < row.to ? undefined : this.ast.rows.find((r) => r.from === this.row + 1), next = after && !after.broken && !leaves && !after.items.some((i) => i.type === "leave") ? measure(after.items)?.uses : undefined;
+      const wanted = next === row.count && next !== this.counted, off = Math.abs(row.count - this.counted);
       fail("E_COUNT_MISMATCH", row.countSpan ?? row.span,
         `Row ${this.row} makes ${plural(this.counted, "stitch")}${used ? ` out of the ${this.pos} it works into` : ""}, but the count says ${row.count}.`,
         {
           expected: row.count, actual: this.counted,
-          hint: used && !leaves
+          hint: wanted
+            ? `Row ${this.row + 1} works into ${next}, so (${row.count}) is probably right, and this row is ${plural(off, "stitch")} ${this.counted < row.count ? "short" : "over"}.`
+            : used && !leaves
             ? `The row uses all ${this.queue.length} stitches of row ${this.previous}, so the count is the likely mistake: write (${this.counted}).`
             : `Write (${this.counted}), or change the stitches to make ${row.count}.`,
-          fix: used && !leaves && row.countSpan ? { span: row.countSpan, replacement: `(${this.counted})` } : undefined,
+          fix: used && !leaves && !wanted && row.countSpan ? { span: row.countSpan, replacement: `(${this.counted})` } : undefined,
         });
     }
     if (wasUnknown && row.items.some(isAround) && row.count !== undefined && row.count !== this.counted) {

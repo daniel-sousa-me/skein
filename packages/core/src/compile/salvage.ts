@@ -17,6 +17,8 @@ export function salvage(broken: CompileResult): Salvage | undefined {
   // Just below the size limit, a pattern is still far too large to draw.
   if (broken.ok || !broken.ast || broken.diagnostics.some((d) => d.code === "E_LIMIT")) return undefined;
   let ast = broken.ast, errors = broken.diagnostics.filter((d) => d.severity === "error");
+  // Without any yarn line, the pieces still have a shape.
+  if (!ast.yarns.length) ast = { ...ast, yarns: [{ id: "main", yarn: { weight: "worsted", color: "#b9b2a5" }, span: { line: 1, col: 1, endLine: 1, endCol: 1 } }] };
   // Every turn removes a row or a part, unless an error cannot be placed.
   for (let size = sizeOf(ast) + 1; size > sizeOf(ast) && ast.parts.length;) {
     size = sizeOf(ast);
