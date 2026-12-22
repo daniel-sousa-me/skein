@@ -80,6 +80,10 @@ export interface Stitch {
   legs?: number;
   /** Its legs stand out of the fabric: 1 toward whoever makes it, -1 away from them, 0 to both sides. */
   pops?: 1 | -1 | 0;
+  /** A popcorn, which is folded and not closed at the top as a bobble is. */
+  popcorn?: true;
+  /** It is a turning chain of so many chains that counts as this stitch. */
+  chains?: number;
   /** It crosses stitches made before it in the row: 1 in front of them, as seen by whoever makes it, and -1 behind. */
   lap?: 1 | -1;
   span: { line: number; col: number; endCol: number };

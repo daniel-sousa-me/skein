@@ -1,6 +1,6 @@
 import { cos, PI, sin } from "../math/trig.js";
 import { add, cross, dot, length, scale, sub, type Vec } from "../sim/place.js";
-import type { Pattern } from "../types.js";
+import type { Part, Pattern } from "../types.js";
 
 export type View = "model" | "preview" | "front" | "side" | "top" | "iso";
 export const VIEWS: readonly View[] = ["model", "preview", "front", "side", "top", "iso"];
@@ -26,14 +26,14 @@ function uprightRows(pattern: Pattern, x: ArrayLike<number>): boolean {
  * Whether a flat piece shows its right side only when turned over. Colour pictures, cables and raised
  * stitches are made on the right side, and bobbles on the wrong one. Plain rows begin on it.
  */
-function facesAway(pattern: Pattern): boolean {
-  const { rows } = pattern.parts[0], at = (id: number) => pattern.stitches[id];
+export function facesAway(pattern: Pattern, part: Part = pattern.parts[0]): boolean {
+  const { rows } = part, at = (id: number) => pattern.stitches[id];
   for (const r of rows) {
     const line = r.stitches.map(at).filter((s) => s.counted);
     if (line.some((s) => s.pops === -1)) return r.direction === 1;
     if (line.some((s) => s.lap !== undefined || s.anchors[0]?.site === "front-post" || s.context !== line[0].context)) return r.direction === -1;
   }
-  return rows[1].direction === -1;
+  return (rows[1] ?? rows[0])?.direction === -1;
 }
 
 /** Where a picture is taken from, in the model frame. Cues choose the angle and which way is up. */

@@ -1,3 +1,4 @@
+import { charts, type PartChart } from "./chart/chart.js";
 import { compile, type CompileResult } from "./compile/compile.js";
 import { excerpt } from "./compile/excerpt.js";
 import { missingText, salvage } from "./compile/salvage.js";
@@ -20,6 +21,7 @@ export interface CheckOutcome extends Outcome { name?: string; stitches?: number
 export interface SimulateOutcome extends Outcome { converged?: boolean; steps?: number; measurements?: Measurements }
 export interface ExportOutcome extends Outcome { terms: Terms; text?: string }
 export interface RenderOutcome extends Outcome { /** What the pictures leave out because of errors. */ missing?: string; images: { view: View; colorBy: ColorBy; svg: string }[] }
+export interface ChartOutcome extends Outcome { terms: Terms; charts: PartChart[] }
 export interface InspectOutcome extends Outcome { result?: InspectResult }
 
 export function checkOp(source: string): CheckOutcome {
@@ -75,6 +77,17 @@ export function exportOp(source: string, terms: Terms = "us"): ExportOutcome {
 export function pageOp(source: string, terms: Terms = "us"): ExportOutcome {
   const { compiled, sim, diagnostics } = solve(source);
   return sim ? { ok: true, terms, text: exportPage(compiled, sim, { terms }), diagnostics } : { ok: false, terms, diagnostics };
+}
+
+/** Symbol charts, one for each part. */
+export function chartOp(source: string, opts: { terms?: Terms; of?: string; width?: number } = {}): ChartOutcome {
+  const terms = opts.terms ?? "us", whole = compile(source);
+  if (!whole.ok) return { ok: false, terms, charts: [], diagnostics: whole.diagnostics };
+  const r = opts.of === undefined ? whole : only(whole, opts.of);
+  if (!r.ok) return { ok: false, terms, charts: [], diagnostics: r.diagnostics };
+  const all = charts(r, { terms, width: opts.width });
+  // The pieces that a part stands on come with it, but only the part was asked for.
+  return { ok: true, terms, charts: opts.of === undefined ? all : all.filter((c) => c.part === /^\w+/.exec(opts.of!)![0]), diagnostics: whole.diagnostics };
 }
 
 export function renderOp(source: string, opts: { views?: readonly View[]; colorBy?: ColorBy; width?: number; of?: string } = {}): RenderOutcome {

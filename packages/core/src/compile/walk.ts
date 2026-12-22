@@ -300,7 +300,7 @@ export class PartWalker {
       case "tch": {
         if (!it.as) { for (let i = 0; i < it.n; i++) this.emit("ch", [], it.span, { counted: false }); return; }
         const base = this.intoRing ? this.ringAnchor(it.span) : this.top(this.take(1, it.span, row)[0]);
-        this.emit(it.as, [base], it.span);
+        this.emit(it.as, [base], it.span, { chains: it.n });
         return;
       }
       case "repeat": this.repeat(it, row); return;
@@ -334,7 +334,7 @@ export class PartWalker {
     for (let i = 0; i < n; i++) {
       const bases = (back ? this.goBack(s.over, it.span) : this.take(s.over, it.span, row)).map((b) => ({ stitch: b.id, site: b.site ?? site ?? "top" }));
       if (s.site) for (const b of bases) this.hasPost(b, it);
-      for (let k = 0; k < s.make; k++) this.emit(s.kind, bases.map((a) => ({ ...a })), it.span, { label: it.label, labelSpan: it.labelSpan, legs: s.legs, pops: this.popsOf(s.pop), lap: back && this.lapOf(back, s.site) });
+      for (let k = 0; k < s.make; k++) this.emit(s.kind, bases.map((a) => ({ ...a })), it.span, { label: it.label, labelSpan: it.labelSpan, legs: s.legs, pops: this.popsOf(s.pop), popcorn: s.pop === "popcorn", lap: back && this.lapOf(back, s.site) });
     }
   }
 
@@ -345,7 +345,7 @@ export class PartWalker {
       const base = this.take(1, it.span, row)[0], a = { stitch: base.id, site: base.site ?? (it.loop ? LOOPS[it.loop] : s.site) ?? "top" };
       if (s.site) this.hasPost(a, it);
       this.context = this.b.contextOf(yarn, it.span);
-      this.emit(s.kind, [a], it.span, { legs: s.legs, pops: this.popsOf(s.pop) });
+      this.emit(s.kind, [a], it.span, { legs: s.legs, pops: this.popsOf(s.pop), popcorn: s.pop === "popcorn" });
     }
     this.context = before;
   }
@@ -412,13 +412,13 @@ export class PartWalker {
     }
   }
 
-  private flatten(items: Item[]): { kind: string; name: string; counted?: boolean; site?: string; legs?: number; pops?: 1 | -1 | 0; loop?: string; label?: string; labelSpan?: Span; span: Span }[] {
+  private flatten(items: Item[]): { kind: string; name: string; counted?: boolean; site?: string; legs?: number; pops?: 1 | -1 | 0; popcorn?: boolean; chains?: number; loop?: string; label?: string; labelSpan?: Span; span: Span }[] {
     const out: ReturnType<PartWalker["flatten"]> = [];
     for (const it of items) {
       if (it.type === "repeat") {
         for (let i = 0; i < (it.times as number); i++) { out.push(...this.flatten(it.items)); if (out.length > MAX_STITCHES) tooLarge(it.span); }
       } else if (it.type === "tch") {
-        if (it.as) out.push({ kind: it.as, name: it.as, span: it.span });
+        if (it.as) out.push({ kind: it.as, name: it.as, chains: it.n, span: it.span });
         else for (let i = 0; i < it.n; i++) out.push({ kind: "ch", name: "ch", counted: false, span: it.span });
       } else if (it.type === "stitch") {
         const s = it.name === "mr" ? undefined : resolveStitch(it.name)!;
@@ -426,7 +426,7 @@ export class PartWalker {
         if (it.grid !== undefined) fail("E_SYNTAX", it.span, "A chart covers many stitches, so it cannot go into one place.", { hint: `Write \`${it.name} grid ${it.grid}\` without a group.` });
         const n = (it.n ?? 1) * s!.make;
         if (it.label !== undefined && n > 1) fail("E_SYNTAX", it.labelSpan!, `The label @${it.label} would name ${n} stitches at once.`, { hint: "Label a single stitch, for example `(sc 2, sc @tip) in next`." });
-        for (let i = 0; i < n; i++) out.push({ kind: s!.kind, name: it.name, site: s!.site, legs: s!.legs ?? (s!.over > 1 ? s!.over : undefined), pops: this.popsOf(s!.pop), loop: it.loop, label: it.label, labelSpan: it.labelSpan, span: it.span });
+        for (let i = 0; i < n; i++) out.push({ kind: s!.kind, name: it.name, site: s!.site, legs: s!.legs ?? (s!.over > 1 ? s!.over : undefined), pops: this.popsOf(s!.pop), popcorn: s!.pop === "popcorn", loop: it.loop, label: it.label, labelSpan: it.labelSpan, span: it.span });
         if (out.length > MAX_STITCHES) tooLarge(it.span);
       }
     }
@@ -510,12 +510,14 @@ export class PartWalker {
 
   private top(slot: Slot): Anchor { return { stitch: slot.id, site: slot.site ?? "top" }; }
 
-  private emit(kind: string, anchors: Anchor[], span: Span, opts: { counted?: boolean; legs?: number; pops?: 1 | -1 | 0; lap?: 1 | -1; label?: string; labelSpan?: Span } = {}): number {
+  private emit(kind: string, anchors: Anchor[], span: Span, opts: { counted?: boolean; legs?: number; pops?: 1 | -1 | 0; popcorn?: boolean; chains?: number; lap?: 1 | -1; label?: string; labelSpan?: Span } = {}): number {
     const counted = opts.counted ?? true;
     const id = this.push(kind, anchors, span, counted, counted ? ++this.counted : 0);
     this.current.push(id);
     if (opts.legs) this.b.stitches[id].legs = opts.legs;
     if (opts.pops !== undefined) this.b.stitches[id].pops = opts.pops;
+    if (opts.popcorn) this.b.stitches[id].popcorn = true;
+    if (opts.chains) this.b.stitches[id].chains = opts.chains;
     if (opts.lap !== undefined) this.b.stitches[id].lap = opts.lap;
     if (opts.label !== undefined) {
       if (Object.hasOwn(this.part.labels, opts.label))

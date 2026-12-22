@@ -9,6 +9,8 @@ export { STITCH_DEFS } from "./data/stitches.js";
 export { EXAMPLES, REFERENCE } from "./embedded.js";
 export { spoken } from "./export/spoken.js";
 export { exportWritten, workSteps, writtenLines, type Move, type Terms, type WorkStep, type WrittenLine } from "./export/written.js";
+export { charts, type PartChart } from "./chart/chart.js";
+export { layChart, type Chart, type Sign } from "./chart/layout.js";
 export { exportPage } from "./export/page.js";
 export { yarnNeeds, type YarnNeed } from "./export/yarn.js";
 export { inspect, type InspectResult } from "./inspect/inspect.js";

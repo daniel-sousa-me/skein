@@ -3,7 +3,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { basename, extname, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import {
-  checkOp, EXAMPLES, exportOp, EXTENSION, inspectOp, NAME, pageOp, REFERENCE, refOf, renderOp, simulateOutcome, solve, VERSION, VIEWS,
+  chartOp, checkOp, EXAMPLES, exportOp, EXTENSION, inspectOp, NAME, pageOp, REFERENCE, refOf, renderOp, simulateOutcome, solve, VERSION, VIEWS,
   type ColorBy, type Diagnostic, type Terms, type View,
 } from "@skein/core";
 import { checkText, diagnosticsText, inspectText, simText } from "./text.js";
@@ -28,6 +28,11 @@ const USAGE = `${NAME} ${VERSION}: compile, simulate and draw crochet patterns
   ${NAME} export <file>           Print the written pattern.
       --terms us|uk|pt           Default us.
       --format text|html         html is a page to print, with a picture. Default text.
+  ${NAME} chart <file>            Draw a symbol chart of each part, with a key.
+      --format svg|png           Default svg.
+      --terms us|uk|pt           For the key. Default us.
+      --width <pixels>           Default: large enough to read.
+      --of <ref>, --out <dir>    As for render.
   ${NAME} inspect <file> <ref>    Describe a part, row or stitch, such as head.R4[2].
   ${NAME} reference               Print the language reference.
   ${NAME} examples [name]         List the example patterns, or print one.
@@ -52,6 +57,7 @@ const ALLOWED: Record<string, { options: Option[]; operands: [number, number]; n
   sim: { options: ["out", "max-steps", "of"], operands: [1, 1], needs: "a file" },
   render: { options: ["out", "view", "format", "color", "width", "of"], operands: [1, 1], needs: "a file" },
   export: { options: ["terms", "format"], operands: [1, 1], needs: "a file" },
+  chart: { options: ["out", "format", "terms", "width", "of"], operands: [1, 1], needs: "a file" },
   inspect: { options: [], operands: [2, 2], needs: "a file and a reference such as head.R4[2]" },
   reference: { options: [], operands: [0, 0] },
   examples: { options: [], operands: [0, 1] },
@@ -125,6 +131,20 @@ async function main(argv: string[]): Promise<number> {
       const wrote = () => written.map((w) => `Wrote ${w.path}`).join("\n"), code = finish({ ...rest, images: written } as { ok: boolean; diagnostics: Diagnostic[] }, wrote);
       if (!rest.ok && written.length && !o.json) print(`${wrote()}\nBecause of the errors, ${written.length > 1 ? "these pictures leave" : "this picture leaves"} out ${rest.missing || "nothing but cues"}.`);
       return code;
+    }
+    case "chart": {
+      const format = oneOf("format", o.format ?? "svg", ["svg", "png"]), dir = o.out ?? ".";
+      const width = o.width === undefined ? undefined : integer("width", o.width, 64, 4096);
+      const { charts, ...rest } = chartOp(await read(file), { terms: oneOf<Terms>("terms", o.terms ?? "us", ["us", "uk", "pt"]), of: o.of, width });
+      const toPng = format === "png" ? (await import("@skein/mcp")).toPng : undefined, stem = file === "-" ? "pattern" : basename(file, extname(file));
+      const written: { part: string; format: string; path: string }[] = [];
+      if (charts.length) await mkdir(dir, { recursive: true });
+      for (const c of charts) {
+        const path = join(dir, `${stem}-${o.of === undefined ? c.part : o.of.replace(/[^\w]+/g, "-").replace(/-+$/, "")}-chart.${format}`);
+        await writeFile(path, toPng ? await toPng(c.svg) : c.svg);
+        written.push({ part: c.part, format, path });
+      }
+      return finish({ ...rest, charts: written } as { ok: boolean; diagnostics: Diagnostic[] }, () => written.map((w) => `Wrote ${w.path}`).join("\n"));
     }
     case "export": {
       const op = oneOf("format", o.format ?? "text", ["text", "html"]) === "html" ? pageOp : exportOp;
