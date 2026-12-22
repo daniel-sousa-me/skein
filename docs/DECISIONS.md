@@ -75,7 +75,19 @@ Where iteration 1 departs from its spec or had to fill a gap, and why.
 - The MCP `path` argument only reads `.skein` files.
 - Diagnostics appear below their line in the editor and not on hover, so that phones show them.
 
-**Sharing.** A link holds the whole pattern. Measured: bear 0.5, octopus 0.7 and Konqui 1.3 thousand characters, and a blanket with a picture of 150 by 200 stitches 2.0 thousand. Three options are open: leave it, shorten links by about a fifth with a built-in dictionary, or keep patterns on a server for short links.
+**Sharing.** A link holds the whole pattern. Measured: bear 0.5, octopus 0.7 and Konqui 1.3 thousand characters, and a blanket with a picture of 150 by 200 stitches 2.0 thousand. That is short enough, so there is no server for short links.
+
+## The app
+
+- **One pattern has four views**: overview, make, read, edit. They are the same on a phone and on a wide screen, and the model stays beside them. Nobody has to see the source to use a pattern.
+- **It opens on a list of patterns**, because people have several projects at once. An example becomes one's own with the first change or stitch, and keeps its changes, progress and notes in the browser.
+- **Six people were played by assistants** who only saw the screen, with little, some and much experience, before the change and after it. Before, all three groups lost their way between `Pattern` (the source) and `Written` (the pattern), and nobody found out how to make a stitch.
+- **Names are written out** until somebody asks for abbreviations. The terms follow the language of the browser until they are chosen.
+- **Two ways to count**: each stitch, or the whole round. Sixty taps for a round are too many for those who can count.
+- **Every control over the model says what it is for** in the `View` menu, so that the model has three buttons and not nine.
+- **Level and time are estimates.** The level is that of the hardest technique, or the middle one for more than three pieces. The time is ten stitches a minute.
+- **A stitch in the guide opens a search for videos** and not one video, since those come and go. Only the name of the stitch leaves the browser, and only on a tap.
+- **A mistake in the file never closes the app.** A test cuts and breaks every line of two examples, and a guard around the pattern leads back to the list.
 
 ## Checked against published patterns
 

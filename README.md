@@ -23,11 +23,18 @@ pnpm skein view examples/bear.skein      # opens on this computer
 pnpm skein view examples/bear.skein --host 0.0.0.0   # also from a phone on the same network
 ```
 
-In the viewer, `Follow` takes you through the pattern while you crochet. It holds the piece as you do, with the current row on top and the finished work below, counts the stitches and repeats of the row, and remembers your place. Space or the right arrow is the next stitch, and the down arrow the next row. A Bluetooth page-turner pedal counts too, and `Read aloud` says each stitch, so your hands and eyes stay on the work. It uses only voices on your device, and is hidden when there are none.
+The viewer opens on a list of patterns: those you have begun, with how far you are, and examples to make. Each pattern has four views, always beside its model:
 
-The viewer also runs without a server of its own: `packages/viewer/dist` is a plain web page that works from any folder. Every push to `main` puts it on GitHub Pages, at <https://daniel-sousa-me.github.io/skein/>. Patterns stay in your browser there. `Open` and `Save` move them to and from files, and `Share` puts the pattern in the link itself.
+- **Overview**: what you need, the finished size, what you will learn, and your notes. Change the colours, the size or the gauge here, without touching the file.
+- **Make**: one stitch at a time while you crochet. It holds the piece as you do, with the current row on top, counts stitches and repeats, explains each stitch, and remembers your place. Space or the right arrow is the next stitch, and the down arrow the next row. A Bluetooth page-turner pedal counts too, and `Read aloud` says each stitch, with voices on your device only.
+- **Read**: the written pattern in US, UK or Portuguese terms, with names in full or abbreviated, as symbol charts, or as a table of counts.
+- **Edit**: the file itself, with its problems, completion and help. `Pull into shape` turns a dragged stitch into a `pin`.
 
-`Photo` shows a picture of the original beside the model, to compare the two. It stays in your browser.
+`Find anything` (Ctrl+K) leads to all of it, by whatever name you know it.
+
+The viewer also runs without a server of its own: `packages/viewer/dist` is a plain web page that works from any folder. Every push to `main` puts it on GitHub Pages, at <https://daniel-sousa-me.github.io/skein/>. Patterns stay in your browser there. They can be opened from files and saved to them, and a shared link holds the whole pattern.
+
+A photo of the original can stand beside the model (`View`), to compare the two. It stays in your browser.
 
 `view` prints an address with a random key. Anyone with that address can edit the file, so share it with care.
 
