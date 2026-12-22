@@ -35,6 +35,9 @@ export function paint(s: Scene): Uint8Array {
   // The pieces: two ends in the model, a radius, a colour, and what they are.
   const pieces: { a: Vec; b: Vec; r: number; color: Vec; from: number; hair: boolean }[] = [];
   const spot = (i: number): Vec => [yarn.at[4 * i], yarn.at[4 * i + 1], yarn.at[4 * i + 2]];
+  /** Which way the strand runs at a sample, from its neighbours on both sides. */
+  const tangents: (Vec | undefined)[] = [];
+  const tangent = (i: number): Vec => (tangents[i] ??= unit(sub(spot(yarn.joined[i] ? i + 1 : i), spot(i > 0 && yarn.joined[i - 1] ? i - 1 : i))));
   const colors = new Map<number, Vec>();
   const colorOf = (id: number): Vec => {
     let c = colors.get(id);
@@ -162,7 +165,8 @@ export function paint(s: Scene): Uint8Array {
       color = p.color; at = add(p.a, scale(sub(p.b, p.a), f));
       deep = yarn.open[j] + (yarn.open[j + 1] - yarn.open[j]) * f;
       if (!p.hair) {
-        const n = add(add(scale(right, nx), scale(up, ny)), scale(eye, nz)), t = unit(sub(p.b, p.a));
+        // Between two pieces the strand bends, and the light on it should as well.
+        const t = unit(add(scale(tangent(j), 1 - f), scale(tangent(j + 1), f))), raw = add(add(scale(right, nx), scale(up, ny)), scale(eye, nz)), n = unit(sub(raw, scale(t, dot(raw, t))));
         at = add(at, scale(n, p.r));
         const side: Vec = [yarn.across[4 * j], yarn.across[4 * j + 1], yarn.across[4 * j + 2]], other = cross(t, side);
         const run = (yarn.across[4 * j + 3] + (yarn.across[4 * j + 7] - yarn.across[4 * j + 3]) * f) / s.thick;
@@ -172,7 +176,7 @@ export function paint(s: Scene): Uint8Array {
         tone = (0.5 + 0.56 * Math.sqrt(round)) * (0.84 + 0.34 * fibre);
         const lean = 0.62 * bulge * Math.abs(bulge) + 0.24 * (fibre - 0.5), b = cross(t, n), m = unit(add(n, scale(add(scale(b, 0.93), scale(t, 0.36)), lean)));
         nx = dot(m, right); ny = dot(m, up); nz = dot(m, eye);
-        edge = 1 - Math.max(0, normals[3 * i + 2]);
+        edge = 1 - Math.max(0, dot(n, eye));
       } else tone = 1.05;
     }
     // Yarn that stands higher all around leaves less sky to see.

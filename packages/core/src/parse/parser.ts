@@ -3,25 +3,26 @@ import { HABITS, UNSUPPORTED, UNSUPPORTED_CUES } from "../data/unsupported.js";
 import { LOOPS, POPS, POSTS, STITCH_DEFS, SUGAR } from "../data/stitches.js";
 import type { Diagnostic, Mode, Span, StuffLevel } from "../types.js";
 import { closest, diagnostic, DiagnosticError, fail, joinSpans } from "../validate/diagnostics.js";
-import type { CueAst, Item, PartAst, PartRef, PatternAst, Ref, RowAst, StitchItem, Target } from "./ast.js";
+import type { CueAst, Item, GridAst, PartAst, PartRef, PatternAst, Ref, RowAst, StitchItem, Target } from "./ast.js";
 import { lexLine, type Token } from "./lexer.js";
 
 export interface ParseResult { ast?: PatternAst; diagnostics: Diagnostic[] }
 
 const MAX_INT = 100_000;
 const CUES = ["stuff", "sew", "tie", "pin", "stiff", "lay", "up", "view", "eye", "bead", "cut", "glue", "embroider"];
-const HEADER = ["pattern", "yarn", "hook", "gauge", "part", "shape"];
+const HEADER = ["pattern", "yarn", "hook", "gauge", "grid", "part", "shape"];
 
 /** Recursive descent over one statement per line. A bad line is reported and skipped. */
 export function parse(source: string): ParseResult {
   const diagnostics: Diagnostic[] = [];
   const lines = source.split("\n");
   const ast: PatternAst = {
-    name: "", meta: {}, yarns: [], hookMm: 0, gauge: { stitches: 0, rows: 0, cm: 0 }, parts: [], cues: [],
+    name: "", meta: {}, yarns: [], hookMm: 0, gauge: { stitches: 0, rows: 0, cm: 0 }, grids: [], parts: [], cues: [],
   };
   const seen: Record<string, boolean> = {};
   let section: "header" | "part" | "shape" = "header";
   let part: PartAst | undefined;
+  let grid: GridAst | undefined;
   let firstPart: Span | undefined;
   let lastSpan: Span = { line: 1, col: 1, endLine: 1, endCol: 1 };
 
@@ -81,7 +82,12 @@ export function parse(source: string): ParseResult {
       p.next(); p.expect(":", "`:` after `shape`"); p.end();
       return;
     }
-    if (section === "header") return header(p, word, bad);
+    if (section === "header") {
+      if (head.type === "str" && grid) return gridRow(p, bad, grid);
+      if (grid && !grid.rows.length) { const { id, span } = grid; grid = undefined; fail("E_SYNTAX", span, `The chart "${id}" has no lines.`, { hint: "Put its lines below it in double quotes, for example: \"..x..\"" }); }
+      if (word !== "grid") grid = undefined;
+      return header(p, word, bad);
+    }
     if (section === "shape") {
       rejectBad(bad);
       ast.cues.push(parseCue(p, word));
@@ -117,6 +123,7 @@ export function parse(source: string): ParseResult {
       part?.notes.push({ text, after: part.endingSpan ? Infinity : part.rows[part.rows.length - 1]?.to ?? -1, span: p.whole() });
       return;
     }
+    if (word === "grid" && next?.type === "id") fail("E_SYNTAX", p.whole(), "A chart comes before the parts.", { hint: "Move it between the header and the first part." });
     if (part) part.damaged = true;
     if (UNSUPPORTED[word]) unsupported(word, head.span);
     if (CUES.includes(word))
@@ -124,6 +131,18 @@ export function parse(source: string): ParseResult {
     fail("E_SYNTAX", head.span, `Expected a row, an ending, a part or \`shape:\`, but found \`${head.text}\`.`, {
       hint: /^(r|rnd|round|row)\d*$/i.test(word) ? "Rows are written with a capital R and a number, for example `R3: sc 12 (12)`." : "A row looks like `R3: [sc, inc] x6 (18)`.",
     });
+  }
+
+  function gridRow(p: Line, bad: Token | undefined, g: GridAst) {
+    rejectBad(bad);
+    const t = p.next()!, cells = [...t.text.slice(1, -1)].map((c, i) => ({ c, i })).filter(({ c }) => c !== " ");
+    p.end();
+    const wrong = cells.find(({ c }) => !Object.hasOwn(g.key, c));
+    // The line still counts, so that the ones after it are not blamed.
+    g.rows.push(cells.map(({ c }) => (Object.hasOwn(g.key, c) ? g.key[c] : Object.values(g.key)[0])));
+    if (wrong) fail("E_SYNTAX", t.span, `The chart "${g.id}" does not say which yarn \`${wrong.c}\` is.`, { hint: `Its key has ${Object.keys(g.key).map((k) => `\`${k}\``).join(", ")}. Add \`"${wrong.c}" ${ast.yarns[0]?.id ?? "main"}\` to the line \`grid ${g.id}\`.` });
+    const wide = g.rows[0].length;
+    if (!cells.length || cells.length !== wide) fail("E_SYNTAX", t.span, cells.length ? `This line of the chart "${g.id}" has ${cells.length} stitches, but the first has ${wide}.` : "This line of the chart is empty.", { expected: wide || undefined, actual: cells.length, hint: "Every line of a chart is equally wide, with one character for each stitch. Spaces do not count." });
   }
 
   function header(p: Line, word: string, bad: Token | undefined) {
@@ -168,6 +187,24 @@ export function parse(source: string): ParseResult {
             color: longColor(hex),
           },
         });
+        return;
+      }
+      case "grid": {
+        p.next();
+        const id = p.id("a name for the chart"), key: Record<string, string> = {};
+        p.expect(":", "`:` after the name of the chart");
+        do {
+          const t = p.next(), char = t?.type === "str" ? t.text.slice(1, -1) : "";
+          if ([...char].length !== 1 || char === " ") p.expected("one character in double quotes", t, "The key of a chart says which yarn each character is: grid heart: \".\" white, \"x\" red");
+          if (Object.hasOwn(key, char)) fail("E_DUPLICATE", t!.span, `The key says twice what \`${char}\` is.`, { hint: "Keep one of them." });
+          const yarn = p.id("a yarn name"), near = closest(yarn.text, ast.yarns.map((y) => y.id));
+          if (!ast.yarns.some((y) => y.id === yarn.text)) fail("E_UNKNOWN_REF", yarn.span, `There is no yarn called "${yarn.text}" above this chart.`, { hint: near ? `Did you mean \`${near}\`?` : `Add a line such as: yarn ${yarn.text}: worsted #d9c7a3` });
+          key[char] = yarn.text;
+        } while (p.accept(","));
+        p.end();
+        if (ast.grids.some((g) => g.id === id.text)) fail("E_DUPLICATE", id.span, `The chart "${id.text}" is defined twice.`, { hint: "Give each chart its own name." });
+        grid = { id: id.text, key, rows: [], span: p.whole() };
+        ast.grids.push(grid);
         return;
       }
       case "hook": {
@@ -378,6 +415,13 @@ function stitch(p: Line): StitchItem {
   if (t.text !== "mr" && !resolveStitch(t.text)) unknownStitch(t);
   if (loop && resolveStitch(t.text)?.site) fail("E_SYNTAX", joinSpans(start, t.span), "A post stitch goes around the stitch below, so it has no loop to choose.", { hint: `Write \`${t.text}\` without \`${loop}\`.` });
   const s: StitchItem = { type: "stitch", name: t.text, nameSpan: t.span, loop, span: start };
+  if (p.peek()?.text === "grid") {
+    p.next();
+    const id = p.id("the name of a chart after `grid`"), form = resolveStitch(t.text);
+    s.grid = id.text; s.span = joinSpans(start, id.span);
+    if (!form || form.make > 1 || form.over > 1 || STITCH_DEFS[form.kind].bases === 0) fail("E_SYNTAX", s.span, `\`${t.text}\` cannot follow a chart, which has one stitch for each place.`, { hint: `For example: \`sc grid ${id.text}\`.` });
+    return s;
+  }
   if (p.peek()?.type === "num") {
     const n = p.int("a number");
     if (n.value < 1) fail("E_SYNTAX", n.span, "A stitch needs a number from 1.", { hint: "Remove the stitch, or give a number from 1." });
@@ -413,9 +457,14 @@ function target(p: Line): Target {
       if (n.value < 1) fail("E_SYNTAX", n.span, "Chains are counted from 1, which is the one next to the hook.", { hint: "For example: `ch 3, hdc in ch 3`." });
       return { type: "chain", n: n.value, span: joinSpans(start, n.span) };
     }
+    if (t.text === "skipped") {
+      p.next();
+      const lap = p.accept("behind") ? -1 : p.accept("front") ? 1 : undefined;
+      return { type: "skipped", ...(lap && { lap }), span: joinSpans(start, p.last()) };
+    }
     if (UNSUPPORTED[t.text]) unsupported(t.text, t.span);
   }
-  return p.expected("`next`, `sp`, `ring`, `ch 3` or a reference such as `head.R2[3]` after `in`", t, t?.text === "same" || t?.text === "st" ? "To put several stitches into one, write `(sc 3) in next`." : undefined);
+  return p.expected("`next`, `sp`, `ring`, `skipped`, `ch 3` or a reference such as `head.R2[3]` after `in`", t, t?.text === "same" || t?.text === "st" ? "To put several stitches into one, write `(sc 3) in next`." : undefined);
 }
 
 export interface StitchForm {

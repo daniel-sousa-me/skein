@@ -1,5 +1,6 @@
-import type { Terms, WorkStep } from "@skein/core";
+import type { Pattern, Terms, WorkStep } from "@skein/core";
 import { useEffect, useState } from "react";
+import { ColorMap } from "./ColorMap.js";
 import { useSpeech } from "./speech.js";
 
 const KEY = "skein.place.";
@@ -17,10 +18,10 @@ export function writePlace(name: string, place: Place): void {
   try { localStorage.setItem(KEY + name, JSON.stringify(place)); } catch { /* private browsing, or full */ }
 }
 
-interface Props { steps: WorkStep[]; index: number; done: number; terms: Terms; onGo(index: number, done?: number): void; onStop(): void }
+interface Props { pattern: Pattern; steps: WorkStep[]; index: number; done: number; terms: Terms; onGo(index: number, done?: number): void; onStop(): void }
 
 /** One row at a time, large enough to read from the lap, with a counter to go through it stitch by stitch. */
-export function Follow({ steps, index, done, terms, onGo, onStop }: Props) {
+export function Follow({ pattern, steps, index, done, terms, onGo, onStop }: Props) {
   const lang = terms === "pt" ? "pt" : "en", [aloud, setAloud] = useState(false);
   const step = steps[index], next = steps[index + 1], { moves } = step;
   const move = moves[done], after = moves[done + 1], counts = moves.length > 0;
@@ -51,6 +52,7 @@ export function Follow({ steps, index, done, terms, onGo, onStop }: Props) {
       <progress value={index + (counts ? done / moves.length : 0)} max={steps.length} aria-label="Progress" />
       <div className="follow-head"><b lang={lang}>{step.heading}</b><span>Step {index + 1} of {steps.length}</span>{canSpeak && <button type="button" aria-pressed={aloud} title="Say each stitch, with a voice on this device" onClick={() => setAloud(!aloud)}>Read aloud</button>}<button type="button" onClick={onStop}>Stop</button></div>
       <p className={counts ? "follow-row" : "follow-row alone"} lang={lang}>{step.text}</p>
+      {counts && <ColorMap pattern={pattern} made={step.stitches} now={move?.stitches ?? []} />}
       {counts && (
         <div className="counter" aria-live="polite">
           <b className="counter-now" lang={lang}>{move ? move.text : "Row done"}</b>

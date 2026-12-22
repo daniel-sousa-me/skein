@@ -10,7 +10,7 @@ export const UNSUPPORTED: Record<string, string> = {
   tdc: "Tunisian crochet", tunisian: "Tunisian crochet",
   stitch: "custom stitch definitions", def: "custom definitions", use: "reusable sub-patterns", let: "variables",
   size: "sizes", strand: "extra strands", rejoin: "rejoined yarn", attach: "attached yarn", until: "conditional repeats",
-  grid: "colour charts", below: "working into rows below", tlo: "third loop work",
+  below: "working into rows below", tlo: "third loop work",
 };
 
 /** Shaping cues that are planned but not implemented. */
@@ -31,5 +31,7 @@ export const HABITS: Record<string, string> = {
   cluster: "A cluster in one stitch is written `dc3tog in next`.", cl: "A cluster in one stitch is written `dc3tog in next`.",
   bo: "A bobble is written `bobble`, or `dc4bobble` for another number of legs.", pc: "A popcorn is written `popcorn`, or `dc4popcorn` for another number of legs.",
   picot: "A picot is written `ch 3, slst in ch 3`.",
+  cable: "A cable is written `skip 2, fpdc 2, fpdc 2 in skipped`.",
+  chart: "A colour chart is written `sc grid heart`, with a `grid heart:` block above the parts.",
   sk: "Skipping is written `skip 1`.",
 };

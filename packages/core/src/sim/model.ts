@@ -2,6 +2,7 @@ import { KNOWN_SITES } from "../data/stitches.js";
 import { cos, TAU } from "../math/trig.js";
 import type { Anchor, Pattern, Stitch } from "../types.js";
 import { atRowEnd, findJoints, foldsBack, inward } from "./joints.js";
+import { uncross } from "./cross.js";
 import { TUNING } from "./tuning.js";
 
 export const YARN = 0, POST = 1, SHEAR = 2, HUB = 3, SEAM = 4;
@@ -41,7 +42,8 @@ export function postSide(s: Stitch): -1 | 0 | 1 {
  * Builds the physical model from stitches, anchors and strands alone. Rows are only consulted
  * for the side a face shows, which flips when the work is turned.
  */
-export function buildModel(pattern: Pattern): Model {
+export function buildModel(crossed: Pattern): Model {
+  const { pattern, legs } = uncross(crossed);
   const { stitches, strands } = pattern;
   const n = stitches.length;
   const width = new Float64Array(n), height = new Float64Array(n), shift = new Float64Array(n);
@@ -104,6 +106,20 @@ export function buildModel(pattern: Pattern): Model {
     let tallest = 0;
     for (const id of row.stitches) if (stitches[id].counted && stitches[id].pops === undefined) tallest = Math.max(tallest, height[id]);
     for (const id of row.stitches) if (stitches[id].pops !== undefined && tallest > 0) height[id] = Math.min(height[id], tallest);
+  }
+  // A post that leans reaches less high.
+  // But its loops are drawn up longer where the row beside it is taller.
+  const leaning = new Map<number, number>();
+  if (legs.size) for (const part of pattern.parts) for (const row of part.rows) {
+    let beside = 0;
+    for (const id of row.stitches) if (stitches[id].counted && !legs.has(id)) beside = Math.max(beside, height[id]);
+    for (const id of row.stitches) {
+      const own = legs.get(id), h = height[id];
+      if (!own) continue;
+      const side = Math.max(...own.map((l) => Math.abs(l.ahead))) * width[id];
+      leaning.set(id, h);
+      height[id] = Math.max(Math.sqrt(Math.max(h * h - side * side, 0.36 * h * h)), Math.min(h, beside));
+    }
   }
   const back = Uint8Array.from(stitches, (s) => (foldsBack(pattern, s.id) ? 1 : 0));
   const isRing = (id: number) => stitches[id].kind === "ring";
@@ -207,7 +223,13 @@ export function buildModel(pattern: Pattern): Model {
       if (site === "ring" || isRing(a.stitch)) { add(id, a.stitch, height[id] + hubRadius[a.stitch], TUNING.post, POST); return; }
       const side = isJoin(id) ? 0 : offset(id, j);
       if (j === 0) shift[id] = side;
-      add(id, a.stitch, Math.sqrt(height[id] * height[id] + side * side), TUNING.post, POST);
+      const rest = Math.sqrt(height[id] * height[id] + side * side), leg = legs.get(id)?.[j];
+      if (leg && leg.ahead !== 0) {
+        // The fabric keeps its height here, and the yarn runs across.
+        const across = leg.ahead * width[id];
+        add(id, a.stitch, rest, TUNING.shear, SHEAR);
+        add(id, leg.stitch, Math.max(leaning.get(id)!, Math.sqrt(height[id] * height[id] + across * across)), TUNING.post, POST);
+      } else add(id, a.stitch, rest, TUNING.post, POST);
     });
     // Along the column: keeps a stitch in line with the one it stands on.
     const base = s.anchors[0].stitch;

@@ -147,6 +147,8 @@ export function renderPhoto(pattern: Pattern, sim: SimResult, opts: SvgOptions):
     const r = (thick / 2) * size(Math.min(z, 0.8 * far));
     left = Math.min(left, u - r); rightmost = Math.max(rightmost, u + r); bottom = Math.min(bottom, v - r); top = Math.max(top, v + r);
   }
+  // Loops and bobbles may stand further out than the stitches they belong to.
+  for (let i = 0; i < count; i++) { const [u, v] = project(spot(i)); left = Math.min(left, u); rightmost = Math.max(rightmost, u); bottom = Math.min(bottom, v); top = Math.max(top, v); }
   if (n === 0) left = rightmost = bottom = top = 0;
   const margin = 0.07 * width, spanX = Math.max(rightmost - left, thick), spanY = Math.max(top - bottom, thick);
   const zoom = Math.min((width - 2 * margin) / spanX, (1.3 * width) / spanY);

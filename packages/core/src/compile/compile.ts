@@ -66,6 +66,11 @@ export function build(ast: PatternAst, diagnostics: Diagnostic[]): Pattern {
           }
           return resolveRef({ ...ref, copy: undefined }, [{ ...within, id: ref.part }], stitches, (_, row) => isUnknown(within.id, row));
         },
+        grid(id, span) {
+          const found = ast.grids.find((g) => g.id === id), near = closest(id, ast.grids.map((g) => g.id));
+          if (!found) fail("E_UNKNOWN_REF", span, `There is no chart called "${id}".`, { hint: near ? `Did you mean \`${near}\`?` : `Add it above the parts: grid ${id}: "." ${ast.yarns[0]?.id ?? "main"}, and below that its lines in double quotes.` });
+          return found!;
+        },
         pick({ ref, side, toRow, ...item }: OnItem, within: Part, before: Reached | undefined) {
           const others = parts.filter((q) => q !== within);
           if (!others.some((q) => baseName(q.id) === ref.part) && ast.parts.some((q) => q.id === ref.part))

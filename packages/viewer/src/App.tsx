@@ -196,7 +196,7 @@ export function App({ source: initial, syncKey, notice: firstNotice }: Start) {
         {photo.url && <Photo url={photo.url} onRemove={photo.remove} />}
         {paint === "stitch" && engine.pattern && !step && <Legend pattern={engine.pattern} terms={terms} />}
         {strain && <div className="scale"><span>0%</span><i /><span>15% stretch</span></div>}
-        {step ? <Follow steps={steps} index={at} done={done} terms={terms} onGo={go} onStop={() => setFollowing(false)} /> : <div className="foot">
+        {step ? <Follow pattern={shown!.pattern!} steps={steps} index={at} done={done} terms={terms} onGo={go} onStop={() => setFollowing(false)} /> : <div className="foot">
           {errors > 0 && shown && (
             <button type="button" className="chip error" onClick={() => setTab("pattern")}>{errors === 1 ? "1 error" : `${errors} errors`} in the pattern. {partial ? partial.missing.length ? `Not shown: ${missingText(partial.missing)}.` : "" : "This is the last version without errors."}</button>
           )}

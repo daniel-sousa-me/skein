@@ -52,7 +52,7 @@ export function tubes(pattern: Pattern, look: Look): (x: ArrayLike<number>) => T
 
   const total = runs.reduce((m, r) => m + r.knots.length, 0);
   // Close to, a loop should be round. On a large piece nobody can tell.
-  const per = look === "symbols" ? 3 : total < 14000 ? 4 : total < 45000 ? 3 : total < 120000 ? 2 : 1;
+  const per = look === "symbols" ? 3 : total < 7000 ? 6 : total < 14000 ? 4 : total < 45000 ? 3 : total < 120000 ? 2 : 1;
   const samplesOf = (r: Run) => (r.smooth ? (r.knots.length - (r.closed ? 0 : 1)) * per + 1 : r.knots.length) + (r.closed ? 0 : 4);
   const count = runs.reduce((m, r) => m + samplesOf(r), 0);
   const out: Tubes = { count, at: new Float32Array(4 * count), across: new Float32Array(4 * count), open: new Float32Array(count), stitch: new Int32Array(count), joined: new Uint8Array(count).fill(1) };
@@ -200,9 +200,11 @@ function yarnRuns(pattern: Pattern): Run[] {
         return (u: number, t: number, v: number, n: number, open: number) => knots.push({ u, v, n, t: start + (1 - start) * t, r: R, open, stitch: id, top: id, foot, under });
       };
       if (join) { const at = from(0); at(-0.1, 0.4, 0, -0.1, 0.5); at(0, 0, 0.05, 0.2, 0.9); at(0.1, 0.6, 0.05, 0.1, 0.8); continue; }
+      /** Legs that are pushed out at the back show their loops there. */
+      const face = s.pops === -1 ? -1 : 1;
       /** One loop drawn up from `low` to `high`, with its two legs in front. */
       const loop = (at: ReturnType<typeof from>, low: number, high: number, foot: number, head: number, lean: (t: number) => [number, number]) => {
-        const p = (u: number, t: number, v: number, n: number, open: number) => { const [a, b] = lean(t); at(u + a, t, v, n + b, open); };
+        const p = (u: number, t: number, v: number, n: number, open: number) => { const [a, b] = lean(t); at(u + a, t, v, face * n + b, open); };
         const h = high - low, dip = low === 0 ? -0.12 : -0.04;
         p(-foot * 0.6, low, dip, -0.2, 0.35); p(-foot, low, dip, 0.16, 0.6); p(-foot - 0.02, low + 0.3 * h, 0, 0.34, 1); p(-head, low + 0.8 * h, 0, 0.26, 1);
         p(-head * 0.5, high, 0, -0.02, 0.45); p(head * 0.5, high, 0, -0.02, 0.45);
@@ -213,21 +215,22 @@ function yarnRuns(pattern: Pattern): Run[] {
         const p = (u: number, t: number, n: number, open: number) => { const [a, b] = lean(t); at(u + a, t, 0, n + b, open); };
         p(-0.32, t - 0.06, -0.06, 0.6); p(-0.16, t - 0.03, 0.42, 1); p(0.18, t + 0.05, 0.42, 1); p(0.32, t + 0.08, -0.06, 0.6); p(0, t + 0.05, -0.32, 0.8);
       };
-      const straight = (): [number, number] => [0, 0];
+      // Crossed posts bow out of each other's way.
+      const bow = 0.42 * (s.lap ?? 0), straight = (t: number): [number, number] => [0, 4 * t * (1 - t) * bow];
       const count = legs || s.anchors.length;
       for (let a = 0; a < count; a++) {
         const at = from(legs ? 0 : a), side = count === 1 ? 0 : (2 * a) / (count - 1) - 1;
         // Legs in one place are fullest in the middle, and stitches worked together meet at the top.
         const lean = legs ? (t: number): [number, number] => {
-          const full = 4 * t * (1 - t), swell = s.pops === undefined ? 0 : s.pops * (0.75 - 0.3 * side * side) + (s.pops === 0 ? (a % 2 ? 0.35 : -0.35) : 0);
-          return [0.6 * side * full, swell * full];
-        } : count > 1 ? (t: number): [number, number] => [0.24 * side * t, 0] : straight;
+          const full = 4 * t * (1 - t), swell = s.pops === undefined ? 0 : s.pops * (0.95 - 0.35 * side * side) + (s.pops === 0 ? (a % 2 ? 0.35 : -0.35) : 0);
+          return [(s.pops ? 0.75 : 0.6) * side * full, swell * full];
+        } : count > 1 ? (t: number): [number, number] => [0.24 * side * t, straight(t)[1]] : straight;
         const slim = count > 1 ? 0.6 : 1;
         if (post) {
           // Down in front, behind the post below, and up again on its other side. From the back it is the other way round.
-          at(-0.3, 0.7, 0, 0.25 * post, 0.9); at(-0.32, 0.15, 0, 0.42 * post, 1); at(-0.28, -0.05, 0, 0.1 * post, 0.6); at(0, -0.05, 0, -0.34 * post, 0.5);
-          at(0.28, -0.05, 0, 0.1 * post, 0.6); at(0.32, 0.15, 0, 0.42 * post, 1); at(0.22, 0.7, 0, 0.36 * post, 1); at(0, 1, 0, -0.02, 0.45);
-          for (let o = 0; o < overs(s.kind); o++) wrap(at, 0.45 + 0.2 * o, () => [0, post < 0 ? -0.25 : 0]);
+          at(-0.3, 0.7, 0, 0.25 * post + bow, 0.9); at(-0.32, 0.15, 0, 0.42 * post + bow, 1); at(-0.28, -0.05, 0, 0.1 * post, 0.6); at(0, -0.05, 0, -0.34 * post, 0.5);
+          at(0.28, -0.05, 0, 0.1 * post, 0.6); at(0.32, 0.15, 0, 0.42 * post + bow, 1); at(0.22, 0.7, 0, 0.36 * post + bow, 1); at(0, 1, 0, -0.02, 0.45);
+          for (let o = 0; o < overs(s.kind); o++) wrap(at, 0.45 + 0.2 * o, () => [0, (post < 0 ? -0.25 : 0) + bow]);
           continue;
         }
         at(-0.3, 0.5, 0, -0.26, 0.7);
@@ -294,7 +297,7 @@ function symbolRuns(pattern: Pattern): Run[] {
     const stem = 0.095, slashes = overs(s.kind) - (s.kind === "hdc" ? 1 : 0) || 0;
     for (let a = 0; a < count; a++) {
       const base = s.anchors[legs ? 0 : a], under = post ? stitches[base.stitch].anchors[0]?.stitch ?? -1 : -1, side = count === 1 ? 0 : (2 * a) / (count - 1) - 1;
-      const at = (u: number, t: number, r: number, n = 0, v = 0): Knot => ({ u, v, n, t: start + (1 - start) * t, r, open: 1, stitch: id, top: id, foot: base.stitch, under });
+      const at = (u: number, t: number, r: number, n = 0, v = 0): Knot => ({ u, v, n: n + 1.2 * (s.lap ?? 0) * t * (1 - t), t: start + (1 - start) * t, r, open: 1, stitch: id, top: id, foot: base.stitch, under });
       if (legs) {
         const bow = (t: number): [number, number] => [0.55 * side * 4 * t * (1 - t), (s.pops ?? 0) * 0.6 * (1 - 0.4 * side * side) * 4 * t * (1 - t)];
         line([0.04, 0.25, 0.5, 0.75, 1].map((t) => at(bow(t)[0], t, 0.08, bow(t)[1])), false, true);

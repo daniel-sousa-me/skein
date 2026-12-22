@@ -84,6 +84,7 @@ nav { display: none; }
 .follow-head { display: flex; align-items: center; gap: 10px; margin-top: 8px; color: var(--ink-2); font-size: 14px; font-variant-numeric: tabular-nums; }
 .follow-head span { flex: 1; }
 .follow-row { margin-block: 4px 8px; font-size: 16px; line-height: 1.35; max-height: 20vh; overflow: auto; }
+.colors { display: block; width: 100%; max-height: 112px; margin-block: 0 8px; background: color-mix(in srgb, var(--ink) 12%, var(--paper)); border-radius: 7px; } .colors-now { fill: none; stroke: var(--ink); stroke-width: 0.13; }
 .follow-row.alone { font-size: 21px; margin-block: 8px 14px; }
 .counter { display: grid; grid-template-columns: 1fr auto; align-items: baseline; column-gap: 12px; margin-bottom: 10px; font-variant-numeric: tabular-nums; }
 .counter-now, .counter-at { font-size: 28px; line-height: 1.2; } .counter-now { overflow-wrap: anywhere; } .counter-at small { font-size: 16px; color: var(--ink-2); }

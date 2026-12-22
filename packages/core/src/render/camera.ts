@@ -11,10 +11,36 @@ export interface Camera { right: Vec; up: Vec; eye: Vec; sky: Vec }
 /** Degrees around the model from the front, and above it. A `view` cue replaces those of `model` and `preview`. */
 const ANGLES: Record<View, readonly [number, number]> = { model: [30, 25], preview: [30, 25], front: [0, 0], side: [90, 0], top: [0, 90], iso: [45, 35.264389682754654] };
 
+/**
+ * The first part grows downward, as a toy does from the top of its head. A flat piece in rows is shown
+ * the other way up, as in charts and photos: with its foundation at the bottom.
+ */
+function uprightRows(pattern: Pattern, x: ArrayLike<number>): boolean {
+  const { rows } = pattern.parts[0] ?? {};
+  if (!rows || rows.length < 2 || pattern.parts.some((p) => p.mode !== "rows")) return false;
+  const d = sub(middle(x, rows[rows.length - 1].stitches), middle(x, rows[0].stitches));
+  return d[1] < 0 && d[1] * d[1] > 0.8 * dot(d, d);
+}
+
+/**
+ * Whether a flat piece shows its right side only when turned over. Colour pictures, cables and raised
+ * stitches are made on the right side, and bobbles on the wrong one. Plain rows begin on it.
+ */
+function facesAway(pattern: Pattern): boolean {
+  const { rows } = pattern.parts[0], at = (id: number) => pattern.stitches[id];
+  for (const r of rows) {
+    const line = r.stitches.map(at).filter((s) => s.counted);
+    if (line.some((s) => s.pops === -1)) return r.direction === 1;
+    if (line.some((s) => s.lap !== undefined || s.anchors[0]?.site === "front-post" || s.context !== line[0].context)) return r.direction === -1;
+  }
+  return rows[1].direction === -1;
+}
+
 /** Where a picture is taken from, in the model frame. Cues choose the angle and which way is up. */
 export function cameraFor(pattern: Pattern, positions: ArrayLike<number>, view: View): Camera {
   let [around, above] = ANGLES[view];
-  let sky: Vec = [0, 1, 0];
+  const upright = uprightRows(pattern, positions), turned = upright && facesAway(pattern);
+  let sky: Vec = [0, upright ? -1 : 1, 0];
   for (const c of pattern.cues) {
     if (c.type === "view" && (view === "model" || view === "preview")) { around = c.around; above = c.above; }
     if (c.type === "up") {
@@ -27,7 +53,7 @@ export function cameraFor(pattern: Pattern, positions: ArrayLike<number>, view: 
   // The shortest turn that takes +Y to the sky.
   const axis = cross([0, 1, 0], sky);
   const tilt = (v: Vec): Vec => {
-    if (sky[1] < -0.999999) return [v[0], -v[1], -v[2]];
+    if (sky[1] < -0.999999) return turned ? [-v[0], -v[1], v[2]] : [v[0], -v[1], -v[2]];
     const once = cross(axis, v);
     return add(add(v, once), scale(cross(axis, once), 1 / (1 + sky[1])));
   };

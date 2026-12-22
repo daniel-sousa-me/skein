@@ -265,6 +265,22 @@ try {
     await changed(sharing, before);
     await snap(sharing, "wide-partial");
   });
+  const chart = await open({ ...devices["Pixel 7"] }, plain);
+  await step("phone: a colour chart shows which stitch is next", async () => {
+    const source = `pattern "Letter"\nyarn white: worsted #efe9dc\nyarn red: worsted #c8373d\nhook 4mm\ngauge 16 sc x 18 rows = 10cm\ngrid f: "." white, "x" red\n"xxx"\n"x.."\n"xx."\n"x.."\npart p (rows):\nR0: ch 8\nR1: skip 1, sc 7\nR2-R5: tch 1, sc 2, sc grid f, sc 2\n`;
+    await chart.locator("input[type=file]").first().setInputFiles({ name: "letter.skein", mimeType: "text/plain", buffer: Buffer.from(source) });
+    await chart.locator(".title", { hasText: "Letter" }).waitFor();
+    await chart.getByRole("button", { name: "Follow" }).click();
+    for (let i = 0; i < 3; i++) await chart.getByRole("button", { name: "Skip to next row" }).click();
+    for (let i = 0; i < 3; i++) await chart.getByRole("button", { name: "Next stitch" }).click();
+    assert.match(await chart.locator(".counter-now").innerText(), /^(sc in|pb em) red$/);
+    // Row 3 is worked from the left of the picture, and the map shows it from the back: red on the right.
+    const fills = await chart.locator(".colors rect").evaluateAll((all) => all.slice(0, 7).sort((a, b) => a.x.baseVal.value - b.x.baseVal.value).map((r) => (r.getAttribute("fill") === "rgb(200,55,61)" ? "x" : ".")).join(""));
+    assert.equal(fills, "...xx..");
+    await snap(chart, "phone-chart");
+  });
+  await chart.context().close();
+
   await step("the file cannot be reached without the key", async () => {
     const refused = await sharing.evaluate(() => new Promise((done) => { const w = new WebSocket(`ws://${location.host}/sync?key=wrong`); w.onopen = () => done(false); w.onerror = () => done(true); }));
     assert.equal(refused, true);
