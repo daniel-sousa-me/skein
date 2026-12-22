@@ -25,7 +25,7 @@ export function ViewMenu({ making, parts, paint, only, photo, onPaint, onOnly, o
       {!making && parts && <div><b>Show</b><select aria-label="Parts to show" value={only ?? ""} onChange={(e) => onOnly(e.target.value ? { part: e.target.value } : undefined)}>
         <option value="">Whole piece</option>
         {parts.map((p) => <option key={p.id} value={p.id}>Only the {p.id.replace(/_/g, " ")}</option>)}
-      </select><small>One part by itself, also as it is after a certain row.</small></div>}
+      </select><small>One part by itself. A slider then takes it back to any row.</small></div>}
       <div><b>Photo</b>{photo ? <button type="button" onClick={() => { close(); onRemovePhoto(); }}>Remove photo</button> : <button type="button" onClick={() => { close(); onPhoto(); }}>Add a photo</button>}<small>Keep a photo of the original beside the model. It stays in this browser.</small></div>
     </div>}</Menu>
   );

@@ -5,7 +5,7 @@ import { LEVELS } from "./Overview.js";
 import { about, forget, library, nameOf, useSettings, type Saved } from "./store.js";
 import { Icon, Menu, MenuItem } from "./ui.js";
 
-const PRACTICE = new Set(["disc", "swatch-sc", "swatch-dc", "ruffle"]);
+const SMALL = new Set(["disc", "swatch-sc", "swatch-dc", "ruffle"]);
 /** The easiest to recognise first. */
 const ORDER = ["ball", "bear", "cat", "granny", "beanie", "cup", "swatch-sc", "swatch-dc", "disc", "ruffle"];
 export const START = `# A new pattern. Say here what it is.
@@ -35,8 +35,7 @@ export function Home({ onSaved, onExample, onText, onGuide }: Props) {
   const actions: Action[] = [
     ...mine.map((s) => ({ title: `Open ${nameOf(s.source)}`, detail: "One of your patterns", words: "continue resume project", run: () => onSaved(s) })),
     ...examples.map((e) => ({ title: `Make: ${e.name}`, detail: e.about, words: `example pattern begin ${e.key}`, run: () => onExample(e.key) })),
-    { title: "Stitch guide", detail: "How to make each stitch", words: "learn beginner tutorial help abbreviations glossary", run: () => onGuide("all") },
-    { title: "First steps", detail: "For those who have never crocheted", words: "beginner start learn new help hold", run: () => onGuide("start") },
+    { title: "How to crochet", detail: "From holding the hook to every stitch", words: "stitch guide learn begin beginner start basics first tutorial help abbreviations glossary", run: () => onGuide("all") },
     { title: "Open a pattern file", detail: `A file that ends in ${EXTENSION}`, words: "load upload disk", run: choose },
     { title: "Write a pattern", detail: "In the format of this app", words: "new create design blank", run: () => onText(START, true) },
   ];
@@ -45,14 +44,14 @@ export function Home({ onSaved, onExample, onText, onGuide }: Props) {
   const card = (e: (typeof examples)[number]) => (
     <li key={e.key}><button type="button" className="card" onClick={() => onExample(e.key)}>
       <img src={`./examples/${e.key}.webp`} alt="" loading="lazy" width="320" height="320" />
-      <b>{e.name}</b><span>{e.about}</span>{e.key === "ball" && !mine.length && <span className="tag">Best to begin with</span>}<small>{LEVELS[e.level]}, {e.stitches.toLocaleString("en")} stitches</small>
+      <b>{e.name}</b><span>{e.about}</span><small>{LEVELS[e.level]}, {e.stitches.toLocaleString("en")} stitches</small>
     </button></li>
   );
   return (
     <div className="home">
       <header>
         <strong className="brand">{TITLE}</strong><span className="title" />
-        <button type="button" onClick={() => onGuide("all")}>Stitch guide</button>
+        <button type="button" onClick={() => onGuide("all")}>How to crochet</button>
         <button type="button" aria-label="Find anything" title="Find anything (Ctrl+K)" className="find-button" onClick={find}><Icon name="search" /><span>Find anything</span></button>
       </header>
       <main>
@@ -69,15 +68,13 @@ export function Home({ onSaved, onExample, onText, onGuide }: Props) {
               <Menu label={`More for ${nameOf(s.source)}`} icon="more" side="right">{(close) => <MenuItem title="Remove from your patterns" onClick={() => { close(); setGone({ name: nameOf(s.source), undo: forget(s.id) }); setMine(library()); }} />}</Menu>
             </li>
           ))}</ul>
-          {mine.every((s) => !s.share) && <p><button type="button" className="link" onClick={() => onGuide("start")}>I have never crocheted before</button></p>}
         </> : <div className="welcome">
           <h1>Make something by the stitch</h1>
           <p>Pick a pattern. Skein shows you what it looks like, what you need, and each stitch as you make it, on a model that grows with your work.</p>
-          <p><button type="button" onClick={() => onGuide("start")}>I have never crocheted before</button></p>
         </div>}
         <h2>{mine.length ? "More to make" : "Patterns to make"}</h2>
-        <ul className="cards">{fresh.filter((e) => !PRACTICE.has(e.key)).map(card)}</ul>
-        {fresh.some((e) => PRACTICE.has(e.key)) && <><h2>Small pieces to practise on</h2><ul className="cards">{fresh.filter((e) => PRACTICE.has(e.key)).map(card)}</ul></>}
+        <ul className="cards">{fresh.filter((e) => !SMALL.has(e.key)).map(card)}</ul>
+        {fresh.some((e) => SMALL.has(e.key)) && <><h2>Small pieces</h2><ul className="cards">{fresh.filter((e) => SMALL.has(e.key)).map(card)}</ul></>}
         <h2>Bring your own</h2>
         <p className="own-pattern">
           <label className="button">Open a pattern file<input id="open-file" type="file" accept={`${EXTENSION},.txt,text/plain`} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void f.text().then((t) => onText(t.replace(/\r\n?/g, "\n"))); }} /></label>

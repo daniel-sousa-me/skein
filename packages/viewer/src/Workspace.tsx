@@ -118,7 +118,8 @@ export function Workspace({ opened, syncKey, onHome, onGuide }: Props) {
 
   const go = useCallback((to: Tab) => {
     if (to === "make") { setPull(undefined); setPicked(undefined); setLine(undefined); setPaint("yarn"); setOnly(undefined); setHelp(false); }
-    if (to !== "edit") { setHelp(false); setTool("turn"); setPull((p) => { if (p) engine.release(); return undefined; }); }
+    if (to !== "edit") setHelp(false);
+    if (to === "make") { setTool("turn"); setPull((p) => { if (p) engine.release(); return undefined; }); }
     setLarge(false); setFinished(false); setTab(to);
     // On a phone, the model has another size in each view.
     if (matchMedia("(max-width: 820px)").matches) setFit((n) => n + 1);
@@ -228,7 +229,7 @@ export function Workspace({ opened, syncKey, onHome, onGuide }: Props) {
     { title: "Jump to a row", detail: "Choose it at the top of Make", words: "go round skip find place frog undo mistake missed back", run: () => { go("make"); requestAnimationFrame(() => document.querySelector<HTMLElement>(".follow-head select")?.focus()); } },
     ...steps.flatMap((s, i) => (notes[s.id] ? [{ title: `Your note at ${stepName(shown!.pattern!, s)}`, detail: notes[s.id], words: "notes", run: () => jump(i) }] : [])),
     ...(notes[""] ? [{ title: "Your notes about the pattern", detail: notes[""].slice(0, 120), words: notes[""], run: () => go("overview") }] : []),
-    ...steps.flatMap((s, i) => (/\.R\d+$/.test(s.id) ? [{ title: `Go to ${s.heading}, ${stepName(shown!.pattern!, s).toLowerCase()}`, words: "row round jump", hidden: true, run: () => jump(i) }] : [])),
+    ...steps.flatMap((s, i) => (/\.R\d+$/.test(s.id) ? [{ title: `Go to ${s.heading}, ${stepName(shown!.pattern!, s).toLowerCase()}`, words: "row round jump", many: true, run: () => jump(i) }] : [])),
     { title: "Write a note", detail: "About the pattern, or about one row while you make it", words: "remember comment memo", run: () => { go("overview"); requestAnimationFrame(() => document.querySelector<HTMLElement>(".overview textarea")?.focus()); } },
     { title: "Print", detail: "On paper or as a PDF", words: "pdf paper", run: () => (print ? print(false) : setNotice("Printing is available once the model has settled.")) },
     { title: "Copy the text", detail: "The written pattern, to paste elsewhere", words: "clipboard export", run: () => void copy() },
@@ -239,11 +240,12 @@ export function Workspace({ opened, syncKey, onHome, onGuide }: Props) {
     { title: "Colour each kind of stitch", detail: "With how many there are", words: "legend kinds types view", run: () => { if (making) go("overview"); setPaint("stitch"); } },
     { title: "See where the yarn is stretched", detail: "Tight places are red", words: "strain stress tension tight", run: () => { if (making) go("overview"); setPaint("strain"); } },
     { title: "UK, US or Portuguese terms", detail: `Now: ${CONVENTIONS[terms].title}`, words: "language abbreviations british american english", run: () => go("read") },
-    { title: "First steps", detail: "For those who have never crocheted", words: "beginner start learn new help hold", run: () => onGuide("start") },
-    { title: "Stitch guide", detail: "How to make each stitch", words: "learn beginner tutorial help abbreviations glossary", run: () => onGuide("all") },
+    { title: "How to crochet", detail: "From holding the hook to every stitch", words: "stitch guide learn begin beginner start basics first tutorial help abbreviations glossary", run: () => onGuide("all") },
     { title: "Change the pattern itself", detail: "Under Code, in the format of this app", words: "edit source text row", run: () => go("edit") },
     { title: "Help with the pattern format", detail: "What can be written, with examples", words: "reference syntax language documentation manual", run: () => { go("edit"); setHelp(true); } },
-    { title: "Keyboard", detail: "Ctrl+K or / finds anything. In Make: space or → is the next stitch, ← goes back, ↓ is the next row. In Code: Ctrl+F finds, Ctrl+Z undoes.", words: "shortcut shortcuts keys hotkeys", hidden: true, run: () => {} },
+    { title: "Pull the model into shape", detail: "Drag a stitch, and keep it there", words: "pin drag move shape sculpt bend", run: () => { if (making || of !== undefined) { go("overview"); setOnly(undefined); } setTool("pull"); } },
+    { title: "One part by itself", detail: "Under View, also as it is after any row", words: "only show hide piece", run: () => { if (making) go("overview"); requestAnimationFrame(() => document.querySelector<HTMLElement>('.tools .menu > button')?.click()); } },
+    { title: "Keyboard", detail: "Keys for finding, making and editing", words: "shortcut shortcuts keys hotkeys", run: () => setNotice("Ctrl+K or / finds anything. In Make: space or → is the next stitch, ← goes back, ↓ is the next row. In Code: Ctrl+F finds, Ctrl+Z undoes.") },
     { title: "Find in the pattern", detail: "Search the text under Code", words: "search replace", run: () => { go("edit"); requestAnimationFrame(() => editor.current?.find()); } },
     ...(syncKey ? [] : [{ title: "All patterns", detail: "Yours, and more to make", words: "home library projects examples other", run: onHome }]),
   ];
@@ -262,7 +264,7 @@ export function Workspace({ opened, syncKey, onHome, onGuide }: Props) {
           <MenuItem title="Print" detail={print ? "The written pattern, with boxes to tick." : "Available once the model has settled."} disabled={!print} onClick={() => { close(); print?.(false); }} />
           <MenuItem title="Copy the text" detail="The written pattern, to paste elsewhere." disabled={!shown} onClick={() => { close(); void copy(); }} />
           <MenuItem title="Save as a file" detail="A copy to keep, or to open elsewhere." onClick={() => { close(); saveFile(source); }} />
-          <MenuItem title="Stitch guide" detail="How to make each stitch." onClick={() => { close(); onGuide("all"); }} />
+          <MenuItem title="How to crochet" detail="From holding the hook to every stitch." onClick={() => { close(); onGuide("all"); }} />
         </>}</Menu>
       </header>
       <input ref={photoInput} type="file" accept="image/*" hidden aria-label="Photo of the original" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) { void photo.choose(f); store({}); } }} />
@@ -305,7 +307,7 @@ export function Workspace({ opened, syncKey, onHome, onGuide }: Props) {
         <div className="tools">
           <ViewMenu making={making} parts={whole?.ast?.parts} paint={paint} only={of === undefined ? undefined : only?.part} photo={!!photo.url} onPaint={setPaint} onOnly={showOnly} onPhoto={() => photoInput.current?.click()} onRemovePhoto={photo.remove} />
           <button type="button" className="square" aria-label="Centre the model" title="Centre the model" onClick={() => setFit(fit + 1)}><Icon name="centre" /></button>
-          {tab === "edit" && of === undefined && <button type="button" aria-pressed={tool === "pull"} title="Drag a stitch to pull the fabric into shape" onClick={() => setTool(tool === "pull" ? "turn" : "pull")}>Pull into shape</button>}
+          {!making && of === undefined && <button type="button" aria-pressed={tool === "pull"} title="Drag a stitch to pull the fabric into shape" onClick={() => setTool(tool === "pull" ? "turn" : "pull")}>Pull into shape</button>}
           <button type="button" className="square narrow-only" aria-label={large ? "Make the model smaller" : "Make the model larger"} onClick={() => { setLarge(!large); setFit(fit + 1); }}><Icon name={large ? "small" : "large"} /></button>
           {of !== undefined && onlyPart && <RowSlider part={onlyPart} only={only!} onChange={showOnly} />}
           {paint === "stitch" && engine.pattern && !step && <Legend pattern={engine.pattern} terms={terms} />}

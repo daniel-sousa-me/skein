@@ -3,35 +3,37 @@ import { Fragment, type ReactNode } from "react";
 import { HookPicture, MOMENTS, say } from "./HookPicture.js";
 import { Sheet } from "./ui.js";
 
-/** What to learn first, in this order. It is enough for the ball. */
+/** From the bare hook to a first piece, in this order. */
 const FIRST = ["hold", "yo", "knot", "ch", "mr", "sc", "top", "inc", "dec", "numbers"];
 /** Words in the steps that have a guide of their own. */
 const WORDS: [string, RegExp][] = [["yo", /yarn over|fio por cima/i], ["top", /\bthe V\b|\bdo V\b/], ["knot", /slip knot|nó corrediço/i]];
 
-const GROUPS: [title: string, level: 1 | 2 | 3][] = [["The basics", 1], ["Next steps", 2], ["For later", 3]];
+/** By what they are about. Whatever is in no group is under the last. */
+const GROUPS: [title: string, ids: string[]][] = [
+  ["Stitches, from short to tall", ["slst", "sc", "esc", "hdc", "ehdc", "dc", "edc", "tr", "dtr", "rsc"]],
+  ["Into other places", ["ring", "space", "blo", "flo", "frontPost", "backPost", "spike"]],
+  ["Textures", ["cluster", "bobble", "popcorn", "puff", "cable"]],
+  ["Rows and rounds", ["turn", "join", "spiral", "color"]],
+  ["Yarn, size and finishing", ["weight", "gauge", "stuff", "sew", "finish"]],
+];
+const REST = GUIDE_IDS.filter((g) => !FIRST.includes(g) && !GROUPS.some(([, ids]) => ids.includes(g)));
 const TERMS: Record<Terms, string> = { us: "US terms", uk: "UK terms", pt: "Portuguese terms" };
 
 /** How to make one stitch, in steps, or the list of all of them. */
 export function GuideSheet({ id, terms, onOpen, onClose }: { id: string; terms: Terms; onOpen(id: string): void; onClose(): void }) {
   const lang = terms === "pt" ? "pt" : "en";
   if (id === "all") return (
-    <Sheet label="Stitch guide" onClose={onClose}>
-      <h2>Stitch guide</h2>
-      <p className="soft-text">How to make each stitch, in {TERMS[terms]}.</p>
-      <p><button type="button" onClick={() => onOpen("start")}>New to crochet? First steps</button></p>
-      {GROUPS.map(([title, level]) => (
-        <section key={level}>
+    <Sheet label="How to crochet" onClose={onClose}>
+      <h2>How to crochet</h2>
+      <p className="soft-text">Names are {TERMS[terms]}.</p>
+      <h3>From the start, in order</h3>
+      <div className="chips" lang={lang}>{FIRST.map((g, i) => <button key={g} type="button" onClick={() => onOpen(g)}>{i + 1}. {guide(g, terms).title}</button>)}</div>
+      {GROUPS.map(([title, ids], i) => (
+        <section key={title}>
           <h3>{title}</h3>
-          <div className="chips" lang={lang}>{GUIDE_IDS.map((g) => guide(g, terms)).filter((g) => g.level === level).map((g) => <button key={g.id} type="button" onClick={() => onOpen(g.id)}>{g.title}</button>)}</div>
+          <div className="chips" lang={lang}>{[...ids, ...(i === GROUPS.length - 1 ? REST : [])].map((g) => <button key={g} type="button" onClick={() => onOpen(g)}>{guide(g, terms).title}</button>)}</div>
         </section>
       ))}
-    </Sheet>
-  );
-  if (id === "start") return (
-    <Sheet label="First steps" onClose={onClose}>
-      <h2>First steps</h2>
-      <p className="soft-text">Take some yarn that is not too thin or dark, and a hook that fits it. Go through these in order. After that you can make the ball, and then the bear.</p>
-      <ol className="first-steps" lang={lang}>{FIRST.map((f, i) => <li key={f}><button type="button" onClick={() => onOpen(f)}>{i + 1}. {guide(f, terms).title}</button></li>)}</ol>
     </Sheet>
   );
   const at = FIRST.indexOf(id), after = at >= 0 ? FIRST[at + 1] : undefined, moments = MOMENTS[id];
@@ -47,7 +49,7 @@ export function GuideSheet({ id, terms, onOpen, onClose }: { id: string; terms: 
         {/* Only the name of the stitch goes to the other site, and only on a tap. */}
         <a className="button" target="_blank" rel="noreferrer" href={`https://www.youtube.com/results?search_query=${encodeURIComponent(`${lang === "pt" ? "croché como fazer" : "crochet how to"} ${g.title}${terms === "uk" ? " UK terms" : ""}`)}`}>Find a video on YouTube</a>
         {after && <button type="button" onClick={() => onOpen(after)}>Next: {guide(after, terms).title}</button>}
-        <button type="button" onClick={() => onOpen("all")}>All stitches</button>
+        <button type="button" onClick={() => onOpen("all")}>How to crochet</button>
       </p>
     </Sheet>
   );

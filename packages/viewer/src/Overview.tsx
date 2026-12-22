@@ -5,7 +5,7 @@ import { duration, readTime } from "./progress.js";
 import { ballEdit, colorEdit, gaugeEdit, hookEdit, sizeEdit } from "./source.js";
 import { about, change, useSettings, type Notes } from "./store.js";
 
-export const LEVELS = { 1: "Easy", 2: "Some practice helps", 3: "For experienced hands" } as const;
+export const LEVELS = { 1: "Easy", 2: "Medium", 3: "Advanced" } as const;
 /** The number and name that yarn labels have for a thickness. */
 const WEIGHTS: Record<string, string> = { lace: "very fine, 0 on the label", fingering: "fine, 1 on the label", sock: "fine, 1 on the label", sport: "fine, 2 on the label", dk: "light, 3 on the label", "light worsted": "light, 3 on the label", worsted: "medium, 4 on the label", aran: "medium, 4 on the label", bulky: "thick, 5 on the label", chunky: "thick, 5 on the label", "super bulky": "very thick, 6 on the label", jumbo: "extra thick, 7 on the label" };
 const HOOKS: Record<number, string> = { 2.25: "B", 2.75: "C", 3.25: "D", 3.5: "E", 3.75: "F", 4: "G", 4.5: "7", 5: "H", 5.5: "I", 6: "J", 6.5: "K", 8: "L", 9: "M", 10: "N" };
@@ -31,14 +31,12 @@ export function Overview({ id, source, result, size, sound, share, where, notes,
     <div className="overview">
       <h1>{pattern.name}</h1>
       {text && <p className="about">{text}</p>}
-      <p className="facts"><span>{LEVELS[level]}</span><span>{stitches.toLocaleString("en")} stitches</span><span title="At 10 stitches a minute. Everybody has their own pace.">about {duration(Math.ceil(stitches / 100) * 10 * 60e3)}, longer the first time</span></p>
+      <p className="facts"><span>{LEVELS[level]}</span><span>{stitches.toLocaleString("en")} stitches</span><span title="At 10 stitches a minute. Everybody has their own pace.">about {duration(Math.ceil(stitches / 100) * 10 * 60e3)}</span></p>
       <div className="start">
         <button type="button" className="primary" onClick={onMake}>{finished ? "Look at the steps" : share > 0 ? "Continue" : "Start making"}</button>
         {share > 0 && <div><progress value={share} aria-label="Progress" /><small>{finished ? "Finished" : `${where}, ${Math.floor(share * 100)}% done`}{spent >= 60e3 && `, ${duration(spent)} so far`}</small></div>}
         {share > 0 && <button type="button" className="link" onClick={onRestart}>Start again</button>}
       </div>
-
-      {share === 0 && level === 1 && <p><button type="button" className="link" onClick={() => onGuide("start")}>Never crocheted before? Start here</button></p>}
 
       <h2>What you need</h2>
       <ul className="needs">
@@ -61,7 +59,7 @@ export function Overview({ id, source, result, size, sound, share, where, notes,
       {ast.sizes && <label className="field">Size to make<select value={ast.size} disabled={!sound} onChange={(e) => onEdit(sizeEdit(source, e.target.value))}>{ast.sizes.map((s) => <option key={s} value={s}>{s}</option>)}</select></label>}
       <p className="size" role="status">{shown ? <><b>{per(1)} cm</b> <span>({per(2.54)} in){flat && ", flat"}</span></> : "Working it out…"}</p>
       <details className="own">
-        <summary>I use other yarn, or another hook</summary>
+        <summary>Use your own yarn, hook or gauge</summary>
         <p className="soft-text">Make a small square in {guide("sc", terms).title.toLowerCase()} and count. The size and the amount of yarn follow. <button type="button" className="link" onClick={() => onGuide("gauge")}>How to measure</button></p>
         <Gauge key={`${ast.gauge.stitches} ${ast.gauge.rows} ${ast.gauge.cm} ${ast.hookMm}`} gauge={ast.gauge} hook={ast.hookMm} disabled={!sound} onGauge={(s, r) => onEdit(gaugeEdit(source, s, r, ast.gauge.cm))} onHook={(mm) => onEdit(hookEdit(source, mm))} />
         {ast.yarns.filter((y) => needs.has(y.id)).map((y) => <Ball key={`${y.id} ${y.yarn.ball?.g} ${y.yarn.ball?.m}`} name={ast.yarns.length > 1 ? y.id.replace(/_/g, " ") : undefined} ball={y.yarn.ball} disabled={!sound} onBall={(g, m) => onEdit(ballEdit(source, y.span.line, g, m))} />)}
@@ -69,7 +67,7 @@ export function Overview({ id, source, result, size, sound, share, where, notes,
       {!sound && <p className="soft-text">The pattern has an error, so it can only be changed under Code.</p>}
 
       <h2>What you will do</h2>
-      <p className="soft-text">Tap one to see how it goes.</p>
+      <p className="soft-text">Tap one to see how it goes, or see <button type="button" className="link" onClick={() => onGuide("all")}>how to crochet</button> from the start.</p>
       <div className="chips" lang={lang}>{techniques(pattern).map((t) => <button key={t} type="button" onClick={() => onGuide(t)}>{guide(t, terms).title}</button>)}</div>
       <label className="field">Names of stitches<select value={terms} onChange={(e) => change({ terms: e.target.value as typeof terms })}><option value="us">as in the US</option><option value="uk">as in the UK</option><option value="pt">em português</option></select></label>
 

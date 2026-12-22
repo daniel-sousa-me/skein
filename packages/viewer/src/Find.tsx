@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Sheet } from "./ui.js";
 
 /** Something the app can do. `words` are other names that people may look for. */
-export interface Action { title: string; detail?: string; words?: string; /** Only shown when somebody looks for it. */ hidden?: boolean; run(): void }
+export interface Action { title: string; detail?: string; words?: string; /** One of many alike, such as every row. The list has one entry for them until somebody types. */ many?: boolean; run(): void }
 
 /** Words that lead to a guide without being in its name. */
 const MORE: Record<string, string> = { yo: "yoh wrap", weight: "worsted aran dk thickness label", gauge: "tension swatch bigger smaller", numbers: "brackets count parentheses", top: "loops v where", finish: "ends sew in weave tail", color: "stripes", sew: "attach join pieces", dec: "invisible", spiral: "marker", mr: "magic circle loop adjustable", hold: "tension grip" };
@@ -21,7 +21,7 @@ export function Find({ actions, terms, onGuide, onClose }: { actions: Action[]; 
     const title = plain(a.title), rest = plain(`${a.detail ?? ""} ${a.words ?? ""}`);
     const score = asked.reduce((n, w) => n + (title.split(/\W+/).some((t) => t.startsWith(w)) ? 3 : rest.split(/\W+/).some((t) => t.startsWith(w)) ? 2 : title.includes(w) ? 1 : -9), 0);
     return { a, i, score };
-  }).filter((f) => f.score > 0).sort((x, y) => y.score - x.score || x.i - y.i).map((f) => f.a).slice(0, 12) : actions.filter((a) => !a.hidden);
+  }).filter((f) => f.score > 0).sort((x, y) => y.score - x.score || x.i - y.i).map((f) => f.a).slice(0, 12) : actions.filter((a) => !a.many);
   useEffect(() => setAt(0), [text]);
   const pick = (a: Action | undefined) => { if (a) { onClose(); a.run(); } };
   return (

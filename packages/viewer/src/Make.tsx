@@ -79,7 +79,7 @@ export function Make({ id, pattern, steps, index, done, terms, notes, onGo, onNo
         {!note && !writing && <button type="button" className="link" onClick={() => setWriting(true)}>Add a note</button>}
       </div>}
       {(note || writing) && <label className="own-note"><span>Your note</span><textarea autoFocus={writing} rows={2} value={note ?? ""} placeholder="Such as: used a 4 mm hook here" onChange={(e) => onNote(step.id, e.target.value)} onBlur={() => setWriting(false)} /></label>}
-      {!shown && counts && <p className="hint">Make the stitch above, then tap <b>Next stitch</b>. On the model it has this colour: <i className="mark" style={{ background: marks?.now }} />, and the rest of the {word} this one: <i className="mark" style={{ background: marks?.row }} />. If you would rather count yourself, make the whole {word} and tap <b>{cap(word)} done</b>. <button type="button" className="link" onClick={() => onGuide("start")}>I have never crocheted before</button></p>}
+      {!shown && counts && <p className="hint">Make the stitch above, then tap <b>Next stitch</b>. On the model it has this colour: <i className="mark" style={{ background: marks?.now }} />, and the rest of the {word} this one: <i className="mark" style={{ background: marks?.row }} />. If you would rather count yourself, make the whole {word} and tap <b>{cap(word)} done</b>.</p>}
       <div className="follow-go" data-counts={counts || undefined}>
         <button type="button" disabled={index === 0 && done === 0} onClick={back}>Back</button>
         {counts && done < moves.length && <button type="button" className="primary" onClick={forward}>Next stitch</button>}

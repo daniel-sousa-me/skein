@@ -282,10 +282,10 @@ try {
     await phone.getByRole("button", { name: "Show all" }).click();
     assert.equal(await phone.getByRole("button", { name: "One row less" }).count(), 0);
   });
-  await step("phone: first steps, and what was tapped by mistake can be taken back", async () => {
+  await step("phone: how to crochet from the start, and what was tapped by mistake can be taken back", async () => {
     const page = await open({ ...devices["Pixel 7"] }, plain, "Ball"), at = page.locator(".counter-at");
-    await page.getByRole("button", { name: "Never crocheted before?" }).click();
-    await page.getByRole("button", { name: "Hold the hook" }).click();
+    await page.getByRole("button", { name: "how to crochet" }).click();
+    await page.getByRole("button", { name: "1. Hold the hook" }).click();
     await page.getByRole("button", { name: "Next: Yarn over" }).click();
     await page.getByRole("button", { name: "Close" }).click();
     await page.getByRole("button", { name: "Start making" }).click();
@@ -329,7 +329,7 @@ try {
     const page = await open({ ...devices["Pixel 7"] }, plain, "Bear head"), before = await readout(page);
     await page.getByLabel("Colour of brown").fill("#ff88aa");
     await page.waitForFunction(() => /yarn brown: worsted #ff88aa/.test(window.skeinText()));
-    await page.getByText("I use other yarn").click();
+    await page.getByText("Use your own yarn").click();
     await page.getByLabel("Stitches in 10 cm").fill("10");
     await page.getByLabel("Stitches in 10 cm").press("Enter");
     await page.waitForFunction(() => /gauge 10 sc x 22 rows = 10cm/.test(window.skeinText()));

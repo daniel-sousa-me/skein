@@ -80,12 +80,13 @@ Where iteration 1 departs from its spec or had to fill a gap, and why.
 ## The app
 
 - **One pattern has four views**: overview, make, read, code. They are the same on a phone and on a wide screen, and the model stays beside them. Nobody has to see the source to use a pattern.
+- **One app for everybody.** It has no levels, modes or beginner path, never asks how much somebody knows, and shows everybody the same things in the same places. What is on screen depends on what somebody is doing, and never on who they are. Details open on a tap, so that they are there for whoever wants them and in nobody's way. The difficulty on a card is about the pattern.
 - **It opens on a list of patterns**, because people have several projects at once. An example becomes one's own with the first change or stitch, and keeps its changes, progress and notes in the browser.
-- **Six people were played by assistants** who only saw the screen, with little, some and much experience, before the change and after it. Before, all three groups lost their way between `Pattern` (the source) and `Written` (the pattern), and nobody found out how to make a stitch. The second three finished what they set out to do, except for a beginner who needed pictures and a first lesson, and found a form that broke the file. Both are corrected.
+- **Six people were played by assistants** who only saw the screen, with little, some and much experience, before the change and after it. Before, all three groups lost their way between `Pattern` (the source) and `Written` (the pattern), and nobody found out how to make a stitch. The second three finished what they set out to do, except that one missed pictures and an order to learn in, and one found a form that broke the file. Both are corrected.
 - **Names are written out** until somebody asks for abbreviations. The terms follow the language of the browser until they are chosen.
 - **Two ways to count**: each stitch, or the whole round. Sixty taps for a round are too many for those who can count.
 - **Every control over the model says what it is for** in the `View` menu, so that the model has three buttons and not nine.
-- **Level and time are estimates.** The level is that of the hardest technique, or the middle one for more than three pieces. The time is ten stitches a minute.
+- **Level and time are estimates.** The difficulty is that of the hardest technique, or the middle one for more than three pieces. The time is ten stitches a minute.
 - **A stitch in the guide opens a search for videos** and not one video, since those come and go. Only the name of the stitch leaves the browser, and only on a tap.
 - **A mistake in the file never closes the app.** A test cuts and breaks every line of two examples, and a guard around the pattern leads back to the list.
 

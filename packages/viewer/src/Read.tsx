@@ -55,10 +55,10 @@ export function Read({ result, form, line, steps, notes, sizes, size, onSize, on
         })}
       </div>}
       {/* Below the text and not in it, so that no line moves under the hand. */}
-      {line !== undefined && makes.has(line) && <div className="line-do">
+      <div className="line-do">{line === undefined || !makes.has(line) ? <span className="soft-text">Tap a row to make it from there, or to see how its stitches go.</span> : <>
         <button type="button" className="primary" onClick={() => onMake(line)}>Make it from here</button>
         {helps(result, line).map((g) => <button key={g} type="button" onClick={() => onGuide(g)}>How to: {guide(g, terms).title}</button>)}
-      </div>}
+      </>}</div>
     </div>
   );
 }
