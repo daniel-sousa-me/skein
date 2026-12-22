@@ -50,6 +50,11 @@ nav { display: none; }
 .editor .cm-gutters { background: transparent; border: 0; color: var(--ink-3); }
 .editor .cm-activeLine, .editor .cm-activeLineGutter { background: color-mix(in srgb, var(--accent) 9%, transparent); }
 .editor .cm-line.linked { background: var(--mark); }
+.editor .cm-tooltip { border: 1px solid var(--line); border-radius: 8px; background: var(--paper, Canvas); color: var(--ink); overflow: hidden; box-shadow: 0 4px 16px rgb(0 0 0 / 0.14); }
+.editor .cm-tooltip.cm-tooltip-autocomplete > ul { font: inherit; }
+.editor .cm-tooltip.cm-tooltip-autocomplete > ul > li { padding: 5px 10px; }
+.editor .cm-tooltip.cm-tooltip-autocomplete > ul > li[aria-selected] { background: var(--accent); color: #fff; }
+.editor .cm-completionDetail { font-style: normal; opacity: 0.65; }
 .squiggle { text-decoration: underline wavy 1px; text-underline-offset: 4px; }
 .squiggle.error { text-decoration-color: var(--bad); }
 .squiggle.warning { text-decoration-color: var(--warn); }

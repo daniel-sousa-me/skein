@@ -88,9 +88,10 @@ class Writer {
     const meta = Object.entries(ast.meta);
     if (meta.length) out.push(...meta.map(([k, v]) => ({ text: `- ${capital(k)}: ${v}` })), { text: "" });
     out.push({ text: `## ${this.say("materials")}` }, { text: "" });
-    const needs = new Map(yarnNeeds(this.pattern).map((n) => [n.yarn, n.metres]));
+    const needs = new Map(yarnNeeds(this.pattern).map((n) => [n.yarn, n]));
     for (const y of ast.yarns) {
-      const m = needs.get(y.id), much = m === undefined ? "" : this.say("yarnNeed", { m, yd: Math.round(m * 1.0936) });
+      const n = needs.get(y.id), balls = n?.grams === undefined ? "" : this.say("yarnBalls", { g: n.grams, ball: y.yarn.ball!.g, n: n.balls! });
+      const much = n === undefined ? "" : this.say("yarnNeed", { m: n.metres, yd: Math.round(n.metres * 1.0936) }) + balls;
       out.push({ text: `- ${this.say("yarn", { name: display(y.id), weight: y.yarn.weight, color: y.yarn.color })}${much}`, source: y.span.line });
     }
     out.push({ text: `- ${this.say("hook", { mm: ast.hookMm })}` });

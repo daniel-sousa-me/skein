@@ -1,4 +1,4 @@
-import { compile, exportWritten, simulate, workSteps } from "@skein/core";
+import { compile, exportWritten, simulate, workSteps, yarnNeeds } from "@skein/core";
 import { describe, expect, it } from "vitest";
 import { HEAD, problems, rows } from "./util.js";
 
@@ -74,5 +74,15 @@ describe("named groups", () => {
     expect(file("def shell = (dc 5) in next", "R0: ch 5", "R1: skip 1, shel, sc 3").diagnostics[0].hint).toContain("`shell`");
     expect(file("def sc = dc 5", "R0: ch 5").diagnostics.map((d) => d.code)).toEqual(["E_SYNTAX"]);
     expect(file("def a = sc 2, leave", "R0: ch 5").diagnostics.map((d) => d.code)).toEqual(["E_MODE"]);
+  });
+});
+
+describe("the size of a ball", () => {
+  it("gives the yarn in grams and balls", () => {
+    const r = compile(`${HEAD.replace(/(yarn [^\n]*)/, "$1, 50g = 100m")}part p (rows):\nR0: ch 101\nR1: skip 1, sc 100\nR2-R40: tch 1, sc 100\n`), [need] = yarnNeeds(r.pattern!);
+    expect(need.grams! / need.metres).toBeCloseTo(0.5, 1);
+    expect(need.balls).toBe(-Math.floor(-need.metres / 100));
+    expect(exportWritten(r, { terms: "us" })).toContain(`, or ${need.grams} g (balls of 50 g: ${need.balls})`);
+    expect(compile(`${HEAD.replace(/(yarn [^\n]*)/, "$1, 50g")}`).diagnostics[0].code).toBe("E_SYNTAX");
   });
 });

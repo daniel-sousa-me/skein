@@ -61,7 +61,8 @@ async function changed(page, before) {
 async function edit(page, find, keys) {
   await page.locator(".cm-line", { hasText: find }).first().click();
   await page.keyboard.press("End");
-  for (const k of keys) await (/^(Enter|Backspace)$/.test(k) ? page.keyboard.press(k) : page.keyboard.type(k));
+  // On Android, the editor takes a moment to act on Enter.
+  for (const k of keys) { if (/^(Enter|Backspace)$/.test(k)) { await page.keyboard.press(k); await page.waitForTimeout(100); } else await page.keyboard.type(k); }
 }
 /** Drags with one finger, through the browser's own touch input. */
 async function swipe(page, from, to) {
@@ -104,6 +105,20 @@ try {
     await phone.evaluate((t) => { const d = new DataTransfer(); d.setData("text/plain", t); document.querySelector(".cm-content").dispatchEvent(new ClipboardEvent("paste", { clipboardData: d, bubbles: true, cancelable: true })); }, shorter);
     await tab(phone, "Model");
     await changed(phone, before);
+  });
+  await step("phone: the editor offers the names in the file", async () => {
+    const page = await open(devices["Pixel 7"], plain), first = async () => { const l = page.locator(".cm-tooltip-autocomplete li"); await l.first().waitFor(); return l.allInnerTexts(); };
+    await tab(page, "Pattern");
+    await edit(page, "stuff head", ["Enter", "sew ea"]);
+    assert.match((await first()).join(), /^ear/);
+    await page.keyboard.type("r.R2");
+    await page.waitForFunction(() => /R2/.test(document.querySelector(".cm-tooltip-autocomplete li")?.textContent ?? ""));
+    await snap(page, "phone-complete");
+    // The list ignores keys at first, so that nobody picks from it by accident.
+    await page.waitForTimeout(300);
+    await page.keyboard.press("ArrowDown"); await page.keyboard.press("Enter");
+    assert.match(await text(page), /\nsew ear\.R2\n|\n *sew ear\.R2\n/);
+    await page.context().close();
   });
   await step("phone: tapping a stitch links to its line", async () => {
     const p = await phone.evaluate(() => window.skeinScreen(300 - 90));
@@ -182,7 +197,11 @@ try {
     await snap(phone, "phone-follow");
     await phone.getByRole("button", { name: "Stop" }).click();
     assert.equal(await phone.locator(".follow").count(), 0);
+    // The time spent is kept with the pattern.
+    const key = await phone.evaluate(() => { const k = Object.keys(localStorage).find((n) => n.startsWith("skein.time.")); const kept = Number(localStorage.getItem(k)); localStorage.setItem(k, String(kept + 65 * 60e3)); return kept; });
+    assert.ok(key > 500 && key < 60e3, `${key} ms`);
     await phone.getByRole("button", { name: "Follow" }).click();
+    await phone.getByText("1 h 5 min").waitFor();
     assert.equal(await at.innerText(), "10 / 30");
     await phone.getByRole("button", { name: "One back" }).click();
     assert.equal(await at.innerText(), "9 / 30");

@@ -11,7 +11,7 @@ const TAILS_MM = 300;
 /** Spare, because nobody crochets exactly to gauge. */
 const SPARE = 1.1;
 
-export interface YarnNeed { yarn: string; /** Rounded up, with some to spare. */ metres: number }
+export interface YarnNeed { yarn: string; /** Rounded up, with some to spare. */ metres: number; /** If the file says what a ball weighs. */ grams?: number; balls?: number }
 
 /** How much of each yarn the pattern takes, in the order of the file. Yarn only used to embroider is left out. */
 export function yarnNeeds(pattern: Pattern): YarnNeed[] {
@@ -29,6 +29,7 @@ export function yarnNeeds(pattern: Pattern): YarnNeed[] {
   }
   return Object.keys(pattern.yarns).filter((y) => mm.has(y)).map((yarn) => {
     const m = (mm.get(yarn)! * SPARE) / 1000, step = m < 20 ? 1 : m < 100 ? 5 : 10;
-    return { yarn, metres: -Math.floor(-m / step) * step };
+    const metres = -Math.floor(-m / step) * step, { ball } = pattern.yarns[yarn];
+    return { yarn, metres, ...(ball && { grams: -Math.floor((-m * ball.g) / ball.m), balls: -Math.floor(-m / ball.m) }) };
   });
 }

@@ -186,6 +186,15 @@ export function parse(source: string): ParseResult {
         if (words.length === 0) p.expected("a yarn weight such as `worsted`", p.peek());
         const color = p.next();
         if (!color) p.expected("a colour such as `#8a5a3c`", undefined);
+        let ball: { g: number; m: number } | undefined;
+        if (p.accept(",")) {
+          const g = p.number("the weight of a ball, such as `50g`").value;
+          p.expect("g", "`g`"); p.expect("=", "`=` and the length of the ball");
+          const m = p.number("the length of a ball, such as `125m`").value;
+          p.expect("m", "`m`");
+          if (!(g > 0 && m > 0)) fail("E_SYNTAX", p.whole(), "A ball weighs and measures more than 0.", { hint: "For example: yarn main: worsted #d9c7a3, 50g = 90m" });
+          ball = { g, m };
+        }
         p.end();
         if (ast.yarns.some((y) => y.id === id.text))
           fail("E_DUPLICATE", id.span, `Yarn "${id.text}" is defined twice.`, { hint: "Give each yarn its own name." });
@@ -194,7 +203,7 @@ export function parse(source: string): ParseResult {
           id: id.text, span: p.whole(),
           yarn: {
             weight: p.source(words[0].span, words[words.length - 1].span),
-            color: longColor(hex),
+            color: longColor(hex), ...(ball && { ball }),
           },
         });
         return;

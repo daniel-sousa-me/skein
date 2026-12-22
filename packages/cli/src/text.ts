@@ -8,7 +8,7 @@ export function checkText(r: CheckOutcome): string {
   const errors = r.diagnostics.filter((d) => d.severity === "error").length, warnings = r.diagnostics.length - errors;
   const found = [errors && count(errors, "error"), warnings && count(warnings, "warning")].filter(Boolean).join(", ");
   const head = r.ok ? `${r.name}${r.size === undefined ? "" : `, size ${r.size}`}: ${count(r.stitches!, "stitch")} in ${count(r.parts!.length, "part")}, no errors${r.sizes ? " in any size" : ""}${found ? `, ${found}` : ""}.` : `${found}.`;
-  const yarn = r.yarn?.length ? `Yarn, estimated with some to spare: ${r.yarn.map((y) => `${y.yarn} ${y.metres} m`).join(", ")}.` : "";
+  const yarn = r.yarn?.length ? `Yarn, estimated with some to spare: ${r.yarn.map((y) => `${y.yarn} ${y.metres} m${y.grams === undefined ? "" : ` (${y.grams} g)`}`).join(", ")}.` : "";
   return [diagnosticsText(r.diagnostics), [head, yarn].filter(Boolean).join("\n")].filter(Boolean).join("\n\n");
 }
 

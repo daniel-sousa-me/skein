@@ -7,7 +7,7 @@ Skein is an interface for patterns that exist. People and assistants write the p
 ## Next
 
 1. **Sharing large patterns**: the owner chooses between the options in `DECISIONS.md`.
-2. **The work view**: time spent. Counting by voice waits for speech recognition that runs on the device; browsers do not pass on the volume keys.
+2. **The work view**: counting by voice waits for speech recognition that runs on the device; browsers do not pass on the volume keys.
 
 ## Language
 

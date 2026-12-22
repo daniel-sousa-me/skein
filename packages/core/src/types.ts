@@ -13,7 +13,7 @@ export interface Diagnostic {
   fix?: { span: Span; replacement: string };
 }
 
-export interface Yarn { weight: string; color: string; [property: string]: unknown }
+export interface Yarn { weight: string; color: string; /** What one ball weighs and how long it is. */ ball?: { g: number; m: number }; [property: string]: unknown }
 
 export interface Pattern {
   format: 1;

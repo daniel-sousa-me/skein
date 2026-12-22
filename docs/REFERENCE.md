@@ -35,7 +35,7 @@ shape:
 ```
 file    := header part+ shape?
 header  := ('skein' INT)? 'pattern' STRING  yarn+  hook  gauge  sizes?  let*  def*  grid*     # other `name "text"` lines are kept as notes
-yarn    := 'yarn' ID ':' WEIGHT COLOR
+yarn    := 'yarn' ID ':' WEIGHT COLOR (',' NUM 'g' '=' NUM 'm')?    # one ball: yarn main: worsted #d9c7a3, 50g = 90m
 grid    := 'grid' ID ':' STRING ID (',' STRING ID)*  STRING+     # each line of the chart on a line of its own
 sizes   := 'sizes' NAME (',' NAME)* ('make' NAME)?      let := 'let' ID '=' sum     # let body = panel x 2 + 4       def := 'def' ID '=' seq
 hook    := 'hook' NUMBER 'mm'          gauge   := 'gauge' INT 'sc' 'x' INT 'rows' '=' NUMBER 'cm'

@@ -11,7 +11,7 @@ export interface Convention {
 }
 
 export type PhraseKey =
-  | "materials" | "abbreviations" | "finishing" | "yarn" | "yarnNeed" | "hook" | "gauge" | "make" | "copyOf"
+  | "materials" | "abbreviations" | "finishing" | "yarn" | "yarnNeed" | "yarnBalls" | "hook" | "gauge" | "make" | "copyOf"
   | "round" | "rounds" | "row" | "rows" | "roundWord" | "rowWord"
   | "stitch" | "inc" | "incName" | "dec" | "decName" | "tog" | "togMany" | "togName"
   | "inMagicRing" | "inNext" | "toSpace" | "inSpace" | "inRing" | "inStitch" | "inLabel"
@@ -26,7 +26,7 @@ export type PhraseKey =
 
 const english = {
   materials: "Materials", abbreviations: "Abbreviations", finishing: "Finishing",
-  yarn: "Yarn: {name}, {weight}, colour {color}", yarnNeed: ", about {m} m ({yd} yd)", hook: "Hook: {mm} mm", make: "{part} (make {n})", copyOf: "{part} {i} of {n}",
+  yarn: "Yarn: {name}, {weight}, colour {color}", yarnNeed: ", about {m} m ({yd} yd)", yarnBalls: ", or {g} g (balls of {ball} g: {n})", hook: "Hook: {mm} mm", make: "{part} (make {n})", copyOf: "{part} {i} of {n}",
   round: "Rnd {n}", rounds: "Rnds {a}-{b}", row: "Row {n}", rows: "Rows {a}-{b}", roundWord: "round", rowWord: "row",
   stitch: "{st} {n}", inc: "inc", dec: "dec", tog: "{st}{n}tog", togMany: "{tog} {n}",
   inMagicRing: "{items} in magic ring", inNext: "{items} in next st", toSpace: "{st} to the next ch-sp", inSpace: "{items} in next ch-sp", inRing: "{items} in ring",
@@ -83,7 +83,7 @@ export const CONVENTIONS: Record<string, Convention> = {
     names: { ch: "corrente", slst: "ponto baixíssimo", sc: "ponto baixo", hdc: "meio ponto alto", dc: "ponto alto", tr: "ponto alto duplo", dtr: "ponto alto triplo", esc: "ponto baixo estendido", ehdc: "meio ponto alto estendido", edc: "ponto alto estendido", rsc: "ponto caranguejo, trabalhado para trás" },
     phrases: {
       materials: "Materiais", abbreviations: "Abreviaturas", finishing: "Acabamentos",
-      yarn: "Fio: {name}, {weight}, cor {color}", yarnNeed: ", cerca de {m} m", hook: "Agulha: {mm} mm", gauge: "Amostra: {n} {st} x {rows} carreiras = {cm} cm", make: "{part} (fazer {n})", copyOf: "{part} {i} de {n}",
+      yarn: "Fio: {name}, {weight}, cor {color}", yarnNeed: ", cerca de {m} m", yarnBalls: ", ou {g} g (novelos de {ball} g: {n})", hook: "Agulha: {mm} mm", gauge: "Amostra: {n} {st} x {rows} carreiras = {cm} cm", make: "{part} (fazer {n})", copyOf: "{part} {i} de {n}",
       round: "Volta {n}", rounds: "Voltas {a}-{b}", row: "Carreira {n}", rows: "Carreiras {a}-{b}", roundWord: "volta", rowWord: "carreira",
       stitch: "{n} {st}", inc: "aum", incName: "aumento (2 {st} no mesmo ponto)", dec: "dim", decName: "diminuição (2 {st} fechados juntos)",
       tog: "{n} {st} juntos", togMany: "{n} vezes {tog}", togName: "{n} {st} fechados juntos",
