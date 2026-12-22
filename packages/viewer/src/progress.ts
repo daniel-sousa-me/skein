@@ -14,8 +14,11 @@ export function readPlace(id: string): Place | undefined {
 export function writePlace(id: string, place: Place): void {
   try { localStorage.setItem(KEY + id, JSON.stringify(place)); } catch { /* private browsing, or full */ }
 }
-export function clearPlace(id: string): void {
+/** Forgets where the work stands, and returns the way back. */
+export function clearPlace(id: string): () => void {
+  const place = readPlace(id), time = readTime(id);
   try { localStorage.removeItem(KEY + id); localStorage.removeItem(`skein.time.${id}`); } catch { /* nothing is kept */ }
+  return () => { if (place) writePlace(id, place); try { localStorage.setItem(`skein.time.${id}`, String(time)); } catch { /* full */ } };
 }
 
 /** Pauses longer than this are breaks, and do not count. */
@@ -45,11 +48,13 @@ export function useTime(id: string, at: string): number {
 export function stepName(pattern: Pattern, step: WorkStep): string {
   const row = /^(.*)\.R(\d+)$/.exec(step.id);
   if (!row) return step.moves.length ? step.text : step.text.length > 48 ? `${step.text.slice(0, 46)}…` : step.text;
+  if (row[2] === "0") return "Beginning";
   return `${pattern.parts.find((p) => p.id === row[1])?.mode === "rows" ? "Row" : "Round"} ${row[2]}`;
 }
 export function rowWord(pattern: Pattern, step: WorkStep): "row" | "round" | "step" {
   if (!step.moves.length) return "step";
-  return stepName(pattern, step).startsWith("Row") ? "row" : "round";
+  const part = step.id.replace(/\.R\d+$/, "");
+  return pattern.parts.find((p) => p.id === part)?.mode === "rows" ? "row" : "round";
 }
 /** How much is done, by stitches. The finishing counts a little too. */
 export function shareOf(steps: WorkStep[], index: number, done: number): number {

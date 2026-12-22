@@ -222,7 +222,7 @@ shape:
 
 ```
 # A flat square, turned after every row.
-pattern "Swatch in sc"
+pattern "Square in short stitches"
 yarn main: worsted #d9c7a3
 hook 4mm
 gauge 20 sc x 22 rows = 10cm
@@ -240,8 +240,8 @@ shape:
 ### swatch-dc
 
 ```
-# The same square in tall stitches, with three chains at the start of each row.
-pattern "Swatch in dc"
+# A flat square that grows quickly, with three chains at the start of each row.
+pattern "Square in tall stitches"
 yarn main: worsted #b48ead
 hook 4mm
 gauge 20 sc x 22 rows = 10cm

@@ -11,6 +11,18 @@ const GUIDES: Record<string, { level: 1 | 2 | 3; en: Text; pt: Text }> = {
   hold: { level: 1,
     en: ["Hold the hook and the yarn", ["Hold the hook like a pencil, or like a knife on bread. Both are fine.", "Let the yarn from the ball run over the first finger of your other hand.", "With the thumb and middle finger of that hand, hold the work right below the hook.", "Lift the first finger a little to keep the yarn tight. Everything else is the hook catching this yarn."], "Loose, even stitches come with practice. The first hour always looks a bit wild."],
     pt: ["Segurar a agulha e o fio", ["Segure a agulha como um lápis, ou como uma faca. As duas formas servem.", "Deixe o fio que vem do novelo passar por cima do indicador da outra mão.", "Com o polegar e o dedo médio dessa mão, segure o trabalho mesmo por baixo da agulha.", "Levante um pouco o indicador para manter o fio esticado. Tudo o resto é a agulha a apanhar este fio."], "Os pontos regulares vêm com a prática. A primeira hora sai sempre um pouco torta."] },
+  yo: { level: 1,
+    en: ["Yarn over", ["Hold the yarn tight behind the hook.", "Move the hook under the yarn, so that the yarn lies over it from back to front.", "Turn the hook a little, so that its head catches the yarn. Now it can be pulled through."], "Patterns also write it as “yo”."],
+    pt: ["Fio por cima da agulha", ["Mantenha o fio esticado por trás da agulha.", "Passe a agulha por baixo do fio, para que ele fique por cima dela, de trás para a frente.", "Rode um pouco a agulha, para que a cabeça apanhe o fio. Agora pode puxá-lo."], "Também se chama laçada."] },
+  top: { level: 1,
+    en: ["Find the next stitch", ["Look at the edge you work into from above. Each stitch has a V on top, like a small plait.", "One V is one stitch. Count them to check your row.", "Put the hook under both strands of the V, unless the pattern says otherwise."]],
+    pt: ["Encontrar o ponto seguinte", ["Veja de cima a borda em que trabalha. Cada ponto tem um V no topo, como uma pequena trança.", "Um V é um ponto. Conte-os para verificar a carreira.", "Meta a agulha por baixo dos dois fios do V, a não ser que o padrão diga outra coisa."]] },
+  numbers: { level: 1,
+    en: ["Numbers in a pattern", ["“6 {sc}” means one in each of the next 6 stitches.", "Square brackets hold what is repeated: “[{sc}, increase], 6 times” means both of them, 6 times over.", "The number in round brackets at the end, such as (12), is how many stitches the row has when it is done. Count them to check.", "Many rows can stand together: “Rounds 6-11” means the same round 6 times."]],
+    pt: ["Os números num padrão", ["“6” antes de um ponto quer dizer um em cada um dos 6 seguintes.", "Os parênteses retos têm o que se repete: “[{sc}, aumento], 6 vezes” são os dois, 6 vezes.", "O número entre parênteses no fim, como (12), é quantos pontos a carreira tem quando está feita. Conte-os para verificar.", "Várias carreiras podem estar juntas: “Voltas 6-11” é a mesma volta 6 vezes."]] },
+  weight: { level: 1,
+    en: ["Yarn thickness", ["The label of a ball has a small picture of yarn with a number from 0, very fine, to 7, very thick.", "Worsted or aran is number 4, and dk or light worsted is number 3. Thicker yarn makes a larger piece.", "The label also shows a hook size that suits the yarn. For toys, take a hook one or two sizes smaller, so that the filling does not show."], "Any yarn works for a toy. It only gets larger or smaller."],
+    pt: ["Espessura do fio", ["O rótulo do novelo tem um pequeno desenho com um número de 0, muito fino, a 7, muito grosso.", "Worsted ou aran é o número 4, e dk é o número 3. Fio mais grosso faz uma peça maior.", "O rótulo indica também uma agulha que serve para o fio. Para bonecos, use uma ou duas medidas abaixo, para que o enchimento não se veja."], "Qualquer fio serve para um boneco. Só fica maior ou mais pequeno."] },
   knot: { level: 1,
     en: ["Slip knot", ["Make a loop with the yarn, with the short end behind it.", "Pull a bit of the yarn from the ball through the loop.", "Put this new loop on the hook and pull it snug. It should still slide."]],
     pt: ["Nó corrediço", ["Faça um anel com o fio, com a ponta curta por trás.", "Puxe um pouco do fio que vem do novelo por dentro do anel.", "Ponha esta laçada na agulha e aperte-a. Deve continuar a deslizar."]] },
@@ -114,7 +126,7 @@ const GUIDES: Record<string, { level: 1 | 2 | 3; en: Text; pt: Text }> = {
     en: ["Fasten off", ["Cut the yarn, and leave a tail as long as your hand.", "Pull the tail all the way through the last loop, and tighten it.", "Weave the tail into the back with a blunt needle, back and forth, so that it holds."]],
     pt: ["Rematar", ["Corte o fio, e deixe uma ponta do comprimento da mão.", "Puxe a ponta toda pela última laçada, e aperte.", "Esconda a ponta no avesso com uma agulha sem bico, para a frente e para trás, para que segure."]] },
   gauge: { level: 1,
-    en: ["Gauge, and why it matters", ["Make a square a bit larger than 10 cm (4 in), with the yarn and hook you want to use.", "Count the stitches and the rows in 10 cm.", "More than the pattern says means that your piece will be smaller: try a larger hook. Fewer means larger: try a smaller hook."], "UK patterns call it tension. For a toy the size hardly matters. For something to wear, it does."],
+    en: ["Gauge (tension), and why it matters", ["Make a square a bit larger than 10 cm (4 in), with the yarn and hook you want to use.", "Count the stitches and the rows in 10 cm.", "More than the pattern says means that your piece will be smaller: try a larger hook. Fewer means larger: try a smaller hook."], "UK patterns call it tension. For a toy the size hardly matters. For something to wear, it does."],
     pt: ["A amostra, e para que serve", ["Faça um quadrado um pouco maior do que 10 cm, com o fio e a agulha que quer usar.", "Conte os pontos e as carreiras em 10 cm.", "Se são mais do que o padrão indica, a peça ficará mais pequena: experimente uma agulha maior. Se são menos, ficará maior: experimente uma mais pequena."], "Num boneco, o tamanho pouco importa. Numa peça de roupa, importa."] },
 };
 
@@ -148,8 +160,9 @@ export function techniques(pattern: Pattern, ids?: readonly number[]): string[] 
     if (s.popcorn) found.add("popcorn"); else if (s.pops !== undefined) found.add(s.kind === "hdc" ? "puff" : "bobble"); else if ((s.legs ?? 1) > 1) found.add("cluster");
     if (s.anchors.length > 1) found.add("dec");
     if (at && s.counted && (shared.get(place(s)) ?? 0) > 1) found.add("inc");
+    if (s.chains !== undefined || s.kind === "ch") found.add("ch");
     if (!s.counted && s.kind === "slst") found.add("join");
-    else found.add(s.kind);
+    else if (s.chains === undefined || !ids) found.add(s.kind);
   }
   if (!ids) {
     if (pattern.parts.some((p) => p.mode === "rows" && p.rows.length > 2)) found.add("turn");

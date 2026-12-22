@@ -79,9 +79,9 @@ Where iteration 1 departs from its spec or had to fill a gap, and why.
 
 ## The app
 
-- **One pattern has four views**: overview, make, read, edit. They are the same on a phone and on a wide screen, and the model stays beside them. Nobody has to see the source to use a pattern.
+- **One pattern has four views**: overview, make, read, code. They are the same on a phone and on a wide screen, and the model stays beside them. Nobody has to see the source to use a pattern.
 - **It opens on a list of patterns**, because people have several projects at once. An example becomes one's own with the first change or stitch, and keeps its changes, progress and notes in the browser.
-- **Six people were played by assistants** who only saw the screen, with little, some and much experience, before the change and after it. Before, all three groups lost their way between `Pattern` (the source) and `Written` (the pattern), and nobody found out how to make a stitch.
+- **Six people were played by assistants** who only saw the screen, with little, some and much experience, before the change and after it. Before, all three groups lost their way between `Pattern` (the source) and `Written` (the pattern), and nobody found out how to make a stitch. The second three finished what they set out to do, except for a beginner who needed pictures and a first lesson, and found a form that broke the file. Both are corrected.
 - **Names are written out** until somebody asks for abbreviations. The terms follow the language of the browser until they are chosen.
 - **Two ways to count**: each stitch, or the whole round. Sixty taps for a round are too many for those who can count.
 - **Every control over the model says what it is for** in the `View` menu, so that the model has three buttons and not nine.

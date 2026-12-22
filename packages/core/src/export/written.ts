@@ -110,7 +110,7 @@ class Writer {
     for (const y of ast.yarns) {
       const n = needs.get(y.id), balls = n?.grams === undefined ? "" : this.say("yarnBalls", { g: n.grams, ball: y.yarn.ball!.g, n: n.balls! });
       const much = n === undefined ? this.pattern.cues.some((c) => c.type === "embroider" && c.yarn === y.id) ? this.say("yarnLittle") : "" : this.say("yarnNeed", { m: n.metres, yd: Math.round(n.metres * 1.0936) }) + balls;
-      out.push({ text: `- ${this.say("yarn", { name: display(y.id), weight: y.yarn.weight, color: `${colorName(y.yarn.color, this.c.id as Terms)} (${y.yarn.color})` })}${much}`, source: y.span.line });
+      out.push({ text: `- ${this.say("yarn", { name: display(y.id), weight: y.yarn.weight, color: this.colorOf(y.yarn.color) })}${much}`, source: y.span.line });
     }
     out.push({ text: `- ${this.say("hook", { mm: ast.hookMm })}` });
     out.push(...this.accessories());
@@ -251,7 +251,7 @@ class Writer {
     for (let n = row.from; n <= row.to; n++)
       counts.push(graph.find((r) => r.number === n)!.stitches.filter((id) => this.pattern.stitches[id].counted).length);
     const same = counts.every((c) => c === counts[0]);
-    const label = row.to > row.from ? this.say(rounds ? "rounds" : "rows", { a: row.from, b: row.to }) : this.say(rounds ? "round" : "row", { n: row.from });
+    const label = row.to > row.from ? this.say(rounds ? "rounds" : "rows", { a: row.from, b: row.to }) : this.full && row.from === 0 ? this.say("start") : this.say(rounds ? "round" : "row", { n: row.from });
     if (row.items.some((i) => i.type === "on")) return this.onto(row, label, graph, rounds);
     const items: string[] = [];
     // The turn at the end of a row is written at the start of the next one, after its chain.
@@ -389,7 +389,7 @@ class Writer {
     const count = (key: PhraseKey, mm: number, color: string | undefined, name = "") => {
       const id = `${key} ${mm} ${color} ${name}`, seen = found.get(id);
       if (seen) seen.n++;
-      else found.set(id, { n: 1, text: (n) => this.say(key, { n, mm, color: color ? `, ${colorName(color, this.c.id as Terms)} (${color})` : "", name: display(name) }) });
+      else found.set(id, { n: 1, text: (n) => this.say(key, { n, mm, color: color ? `, ${this.colorOf(color)}` : "", name: display(name) }) });
     };
     for (const c of this.pattern.cues) {
       if (c.type === "eye") count(c.googly ? "googlyEyes" : "eyes", c.sizeMm, c.color);
@@ -442,6 +442,7 @@ class Writer {
     return this.say(r.first === r.last ? "placeStitch" : "placeRange", { word, n: r.row!, part, i: r.first, j: r.last! });
   }
 
+  private colorOf(hex: string): string { const name = colorName(hex, this.c.id as Terms); return this.full ? name : `${name} (${hex})`; }
   private termOf(kind: string): string {
     if (this.full && this.c.names[kind]) return this.c.names[kind].replace(/ \(.*|,.*/, "");
     return this.pattern.stitchDefs[kind]?.terms[this.c.id] ?? kind;

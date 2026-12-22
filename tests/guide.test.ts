@@ -1,3 +1,4 @@
+import { ballEdit, colorEdit } from "../packages/viewer/src/source.js";
 import { charts, compile, EXAMPLES, exportWritten, guide, GUIDE_IDS, levelOf, salvage, STITCH_DEFS, techniques, workSteps, writtenLines } from "@skein/core";
 import { describe, expect, it } from "vitest";
 import { rows } from "./util.js";
@@ -34,7 +35,7 @@ describe("the guide", () => {
 describe("a pattern written out in full", () => {
   it("has no abbreviations", () => {
     const en = exportWritten(compile(EXAMPLES.granny), { terms: "us", full: true }), pt = exportWritten(compile(EXAMPLES.bear), { terms: "pt", full: true });
-    expect(en).toContain("Round 0: 4 chains, join with a slip stitch in the first stitch (4)");
+    expect(en).toContain("Beginning: 4 chains, join with a slip stitch in the first stitch (4)");
     expect(en).toContain("3 chains (counts as double crochet), 4 double crochets, (2 double crochets, 2 chains, 2 double crochets) in the next chain space");
     expect(en).not.toMatch(/\b(sc|dc|ch|st|sts|Rnd|Abbreviations)\b/);
     expect(pt).toContain("Volta 4: [2 pontos baixos, aumento], 6 vezes (24)");
@@ -69,5 +70,17 @@ describe("mistakes in a file", () => {
     expect(short.fix).toBeUndefined();
     expect(short.hint).toBe("Row 5 works into 24, so (24) is probably right, and this row is 1 stitch short.");
     expect(count.fix?.replacement).toBe("(24)");
+  });
+});
+
+describe("changes made outside of the text", () => {
+  const apply = (s: string, e: { from: number; to: number; insert: string } | undefined) => s.slice(0, e!.from) + e!.insert + s.slice(e!.to);
+  it("leaves the rest of a yarn line alone", () => {
+    for (const color of ["#b03060", "#abc"]) {
+      const source = `pattern "P"\nyarn main: worsted ${color}  # soft\n`, once = apply(source, ballEdit(source, 2, 100, 170));
+      expect(once.split("\n")[1]).toBe(`yarn main: worsted ${color}, 100g = 170m  # soft`);
+      expect(apply(once, ballEdit(once, 2, 50, 60)).split("\n")[1]).toBe(`yarn main: worsted ${color}, 50g = 60m  # soft`);
+      expect(apply(once, colorEdit(once, 2, "#112233")).split("\n")[1]).toBe("yarn main: worsted #112233, 100g = 170m  # soft");
+    }
   });
 });

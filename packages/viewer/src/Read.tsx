@@ -8,12 +8,13 @@ export type Form = "text" | "chart" | "counts";
 interface Props {
   result: CompileResult; form: Form; line: number | undefined; steps: WorkStep[]; notes: Notes;
   onForm(f: Form): void; onLine(line: number): void; onMake(line: number): void; onGuide(id: string): void;
+  sizes: string[] | undefined; size: string | undefined; onSize: ((s: string) => void) | undefined;
   /** Missing while the model is still settling. */
   onPrint: ((charts: boolean) => void) | undefined;
 }
 
 /** The pattern to read: written out, as symbol charts, or as a table of its rows. */
-export function Read({ result, form, line, steps, notes, onForm, onLine, onMake, onGuide, onPrint }: Props) {
+export function Read({ result, form, line, steps, notes, sizes, size, onSize, onForm, onLine, onMake, onGuide, onPrint }: Props) {
   const { terms, full } = useSettings();
   const lines = useMemo(() => writtenLines(result, { terms, full }), [result, terms, full]);
   const drawn = useMemo(() => (form === "chart" ? charts(result, { terms }) : []), [form, result, terms]);
@@ -28,6 +29,7 @@ export function Read({ result, form, line, steps, notes, onForm, onLine, onMake,
         <select aria-label="Terms" value={terms} onChange={(e) => change({ terms: e.target.value as Terms })}>
           {(["us", "uk", "pt"] as Terms[]).map((t) => <option key={t} value={t}>{t === "pt" ? "Português" : `${CONVENTIONS[t].title} terms`}</option>)}
         </select>
+        {sizes && <select aria-label="Size to make" title="Size to make" value={size} disabled={!onSize} onChange={(e) => onSize!(e.target.value)}>{sizes.map((s) => <option key={s} value={s}>Size {s}</option>)}</select>}
         {form === "text" && <label className="check"><input type="checkbox" checked={!full} onChange={(e) => change({ full: !e.target.checked })} />Abbreviate</label>}
         <span className="written-tools">
           {form !== "counts" && <button type="button" disabled={!onPrint} title={onPrint ? undefined : "Available when the model has settled, for a pattern without errors"} onClick={() => onPrint?.(form === "chart")}>Print</button>}
@@ -41,20 +43,21 @@ export function Read({ result, form, line, steps, notes, onForm, onLine, onMake,
           const m = /^(# |## |- )?(.*)$/.exec(l.text)!;
           const Tag = m[1] === "# " ? "h1" : m[1] === "## " ? "h2" : "p";
           const linked = l.source !== undefined && l.source === line;
-          const className = [m[1] === "- " ? "item" : "", linked ? "linked" : ""].join(" ").trim();
+          const className = [m[1] === "- " ? "item" : Tag === "p" && l.source !== undefined ? "item plain" : "", linked ? "linked" : ""].join(" ").trim();
           if (l.source === undefined || Tag !== "p") return <Tag key={i} className={className}>{m[2]}</Tag>;
           const does = makes.has(l.source);
           return (
             <div key={i} className={className}>
               <button type="button" onClick={() => onLine(l.source!)}>{m[2]}</button>
               {does && written.get(l.source)?.map((n, k) => <em key={k} className="read-note" lang="">{n}</em>)}
-              {linked && does && <span className="line-do" lang="en">
-                <button type="button" className="primary" onClick={() => onMake(l.source!)}>Make it from here</button>
-                {helps(result, l.source).map((g) => <button key={g} type="button" onClick={() => onGuide(g)}>How to: {guide(g, terms).title}</button>)}
-              </span>}
             </div>
           );
         })}
+      </div>}
+      {/* Below the text and not in it, so that no line moves under the hand. */}
+      {line !== undefined && makes.has(line) && <div className="line-do">
+        <button type="button" className="primary" onClick={() => onMake(line)}>Make it from here</button>
+        {helps(result, line).map((g) => <button key={g} type="button" onClick={() => onGuide(g)}>How to: {guide(g, terms).title}</button>)}
       </div>}
     </div>
   );
@@ -81,7 +84,7 @@ function Counts({ result, line, onLine, body }: { result: CompileResult; line: n
             <thead><tr><th scope="col">{part.mode === "rows" ? "Row" : "Round"}</th><th scope="col">Stitches</th><th scope="col">Change</th></tr></thead>
             <tbody>{part.rows.map((r, i) => {
               const at = r.stitches.length ? p.stitches[r.stitches[0]].span.line : undefined, by = i ? counts[i] - counts[i - 1] : 0;
-              return <tr key={r.number} className={at !== undefined && at === line ? "linked" : undefined}><td>{at === undefined ? r.number : <button type="button" onClick={() => onLine(at)}>{r.number}</button>}</td><td>{counts[i]}</td><td>{by ? (by > 0 ? `+${by}` : `−${-by}`) : ""}</td></tr>;
+              return <tr key={r.number} className={at !== undefined && at === line ? "linked" : undefined} onClick={at === undefined ? undefined : () => onLine(at)}><td>{at === undefined ? r.number : <button type="button">{r.number}</button>}</td><td>{counts[i]}</td><td>{by ? (by > 0 ? `+${by}` : `−${-by}`) : ""}</td></tr>;
             })}</tbody>
           </table>
         );

@@ -1,4 +1,4 @@
-# Swatch in sc
+# Square in short stitches
 
 ## Materiais
 

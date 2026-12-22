@@ -1,5 +1,5 @@
 # A flat square, turned after every row.
-pattern "Swatch in sc"
+pattern "Square in short stitches"
 yarn main: worsted #d9c7a3
 hook 4mm
 gauge 20 sc x 22 rows = 10cm

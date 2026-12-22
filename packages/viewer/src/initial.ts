@@ -22,7 +22,7 @@ export function openExample(key: string): Opened {
   return saved ? { id: saved.id, source: saved.source, from: key, kept: true, tab: "overview" } : { id: newId(EXAMPLES[key]), source: EXAMPLES[key], from: key, kept: false, tab: "overview" };
 }
 export function openText(source: string, tab: Tab = "overview"): Opened {
-  const same = library().find((s) => s.source === source), id = same?.id ?? newId(source);
+  const same = library().find((s) => s.source.trim() === source.trim()), id = same?.id ?? newId(source);
   keep(id, { source, opened: Date.now() });
   return { id, source, kept: true, tab };
 }

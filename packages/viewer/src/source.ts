@@ -71,5 +71,5 @@ export function gaugeEdit(source: string, stitches: number, rows: number, cm: nu
 export function hookEdit(source: string, mm: number): Edit | undefined { return editLine(source, lineOf(source, "hook"), /hook\b[^#]*?(?=\s*(?:#|$))/, `hook ${mm}mm`); }
 /** What one ball weighs, and how long its yarn is. */
 export function ballEdit(source: string, line: number, g: number, m: number): Edit | undefined {
-  return editLine(source, line, /(?<=#(?:[0-9a-f]{6}|[0-9a-f]{3}))(?:\s*,[^#]*?(?=\s*(?:#|$)))?/i, `, ${g}g = ${m}m`);
+  return editLine(source, line, /(?<=#(?:[0-9a-f]{6}|[0-9a-f]{3})(?![0-9a-f]))(?:\s*,[^#]*?(?=\s*(?:#|$)))?/i, `, ${g}g = ${m}m`);
 }

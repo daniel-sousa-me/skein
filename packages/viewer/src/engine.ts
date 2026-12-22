@@ -12,6 +12,7 @@ export class Engine {
   onResult: ((result: Frame["result"]) => void) | undefined;
   /** Takes a small picture of the model as it stands. */
   capture: (() => string | undefined) | undefined;
+  turnTo: ((stitch: number) => void) | undefined;
   private id = 0;
   private shape: string | undefined;
   private readonly worker = new Worker(new URL("./solver.worker.ts", import.meta.url), { type: "module" });

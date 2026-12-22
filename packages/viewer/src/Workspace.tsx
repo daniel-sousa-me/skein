@@ -1,4 +1,4 @@
-import { compile, CONVENTIONS, excerpt, exportPage, guide, missingText, otherSizes, refOf, salvage, techniques, TITLE, workSteps, writtenLines, type CompileResult } from "@skein/core";
+import { compile, CONVENTIONS, EXAMPLES, excerpt, exportPage, guide, missingText, otherSizes, refOf, salvage, techniques, TITLE, workSteps, writtenLines, type CompileResult, type Pattern, type Terms } from "@skein/core";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Editor, type EditorHandle } from "./Editor.js";
 import { Engine } from "./engine.js";
@@ -14,14 +14,14 @@ import type { Frame } from "./protocol.js";
 import { Read, type Form } from "./Read.js";
 import { Scene, type Paint, type Pull, type Tool } from "./Scene.js";
 import { saveFile, shareUrl } from "./share.js";
-import { cueRef, pinEdit, stitchesOfLine } from "./source.js";
+import { cueRef, pinEdit, sizeEdit, stitchesOfLine } from "./source.js";
 import { change, keep, nameOf, readNotes, useSettings, writeNotes, type Notes } from "./store.js";
 import { Sync, type SyncStatus } from "./sync.js";
 import { Icon, Menu, MenuItem } from "./ui.js";
 import { RowSlider, ViewMenu, type Only } from "./ViewMenu.js";
 
 const NONE: ReadonlySet<number> = new Set();
-const TABS: [Tab, string][] = [["overview", "Overview"], ["make", "Make"], ["read", "Read"], ["edit", "Edit"]];
+const TABS: [Tab, string][] = [["overview", "Overview"], ["make", "Make"], ["read", "Read"], ["edit", "Code"]];
 
 interface Props { opened: Opened | undefined; syncKey: string | undefined; onHome(): void; onGuide(id: string): void }
 
@@ -42,7 +42,7 @@ export function Workspace({ opened, syncKey, onHome, onGuide }: Props) {
   const [finding, setFinding] = useState(false);
   const [finished, setFinished] = useState(false);
   const [result, setResult] = useState<Frame["result"]>();
-  const [notice, setNotice] = useState<string>();
+  const [notice, setNotice] = useState<string>(), [undo, setUndo] = useState<{ run(): void }>();
   const [status, setStatus] = useState<SyncStatus>("connecting");
   const [fileName, setFileName] = useState<string>();
   const { terms, full, soft } = useSettings();
@@ -107,6 +107,8 @@ export function Workspace({ opened, syncKey, onHome, onGuide }: Props) {
     kept.current = true;
     if (!keep(opened.id, text)) setNotice("This browser has no room to keep your changes. Save the pattern as a file.");
   }, [opened, syncKey]);
+  /** An example can go back to what it was. */
+  const original = opened?.from === undefined ? undefined : EXAMPLES[opened.from];
   const changed = useCallback((text: string, byHand: boolean) => {
     setSource(text);
     if (!byHand) return;
@@ -144,10 +146,10 @@ export function Workspace({ opened, syncKey, onHome, onGuide }: Props) {
 
   // The card in the list shows the model as it was last seen.
   useEffect(() => {
-    if (!result || syncKey || of !== undefined || paint !== "yarn" || tab === "edit" || tab === "read") return;
+    if (!result || syncKey || of !== undefined || paint !== "yarn" || tab === "edit" || tab === "read" || (tab === "overview" && share > 0 && share < 1)) return;
     const t = setTimeout(() => { const picture = kept.current ? engine.capture?.() : undefined; if (picture) store({ picture }); }, 900);
     return () => clearTimeout(t);
-  }, [result, engine, tab, place, source, of, paint, soft, syncKey, store]);
+  }, [result, engine, tab, place, share, source, of, paint, soft, syncKey, store]);
 
   /** What is on the hook now, and which finishing touches are already there. */
   const progress = useMemo(() => {
@@ -201,28 +203,32 @@ export function Workspace({ opened, syncKey, onHome, onGuide }: Props) {
     catch { setNotice("This browser did not let the text be copied."); }
   };
 
-  useEffect(() => { if (!notice) return; const t = setTimeout(() => setNotice(undefined), 5000); return () => clearTimeout(t); }, [notice]);
+  useEffect(() => { if (!notice) return; const t = setTimeout(() => { setNotice(undefined); setUndo(undefined); }, undo ? 10_000 : 5000); return () => clearTimeout(t); }, [notice, undo]);
   useEffect(() => { document.title = name ? `${name} - ${TITLE}` : TITLE; }, [name]);
 
   const errors = [...compiled.diagnostics, ...elsewhere].filter((d) => d.severity === "error").length;
   const warnings = diagnostics.length - errors;
   const size = result?.measurements.boundsCm;
   const pickedStitch = picked !== undefined && !pull ? engine.pattern?.stitches[picked] : undefined;
-  const print = compiled.ok && of === undefined && result && engine.frame ? (charts: boolean) => printPage(exportPage(compiled, { ...result, positions: Float64Array.from(engine.frame!.positions), strain: engine.frame!.strain }, { terms, full, charts })) : undefined;
+  const print = compiled.ok && of === undefined && result && engine.frame ? (charts: boolean) => printPage(exportPage(compiled, { ...result, positions: Float64Array.from(engine.frame!.positions), strain: engine.frame!.strain }, { terms, full, charts, notes: { all: notes[""], line: (n) => steps.filter((s) => s.source === n && notes[s.id]).map((s) => notes[s.id]) } })) : undefined;
   const showOnly = (o: Only | undefined) => { if (o?.part !== only?.part) setFit((n) => n + 1); setTool("turn"); setPicked(undefined); setOnly(o); };
   const worst = paint === "strain" && result && engine.frame ? engine.frame.strain.reduce((best, v, i, all) => (v > all[best] ? i : best), 0) : undefined;
   const find = useCallback(() => setFinding(true), []);
   useFindKey(find);
 
+  const jump = (i: number) => { setFinished(false); goTo(i); go("make"); };
   const actions: Action[] = !finding ? [] : [
     { title: share > 0 && share < 1 ? "Continue making" : "Start making", detail: "Go through the pattern stitch by stitch", words: "follow count counter begin row round work step", run: () => go("make") },
     { title: "What you need", detail: "Yarn, hook and everything else to buy", words: "materials shopping list supplies stuffing metres yards grams balls amount how much wool", run: () => go("overview") },
     { title: "Change the colours", detail: "Tap a colour in the overview", words: "color colour yarn palette", run: () => go("overview") },
-    { title: "Finished size, and your own yarn", detail: "How large it gets with your gauge and hook", words: "size gauge tension swatch measure big small dimensions hook", run: () => { go("overview"); requestAnimationFrame(() => { const d = document.querySelector<HTMLDetailsElement>(".own"); if (d) { d.open = true; d.scrollIntoView({ block: "center" }); } }); } },
+    { title: "Finished size, and your own yarn", detail: "How large it gets with your gauge and hook", words: "size gauge tension swatch measure big bigger small smaller larger dimensions hook fit adult child baby wool weight", run: () => { go("overview"); requestAnimationFrame(() => { const d = document.querySelector<HTMLDetailsElement>(".own"); if (d) { d.open = true; d.scrollIntoView({ block: "center" }); } }); } },
     { title: "Read the whole pattern", detail: "All rows, written out", words: "text instructions written", run: () => { setForm("text"); go("read"); } },
     { title: "See the chart", detail: "Every stitch as a symbol", words: "diagram symbols graph", run: () => { setForm("chart"); go("read"); } },
     { title: "Count the stitches", detail: "How many each row has", words: "table counts total number increase", run: () => { setForm("counts"); go("read"); } },
-    { title: "Jump to a row", detail: "Choose it at the top of Make", words: "go round skip find place", run: () => { go("make"); requestAnimationFrame(() => document.querySelector<HTMLElement>(".follow-head select")?.focus()); } },
+    { title: "Jump to a row", detail: "Choose it at the top of Make", words: "go round skip find place frog undo mistake missed back", run: () => { go("make"); requestAnimationFrame(() => document.querySelector<HTMLElement>(".follow-head select")?.focus()); } },
+    ...steps.flatMap((s, i) => (notes[s.id] ? [{ title: `Your note at ${stepName(shown!.pattern!, s)}`, detail: notes[s.id], words: "notes", run: () => jump(i) }] : [])),
+    ...(notes[""] ? [{ title: "Your notes about the pattern", detail: notes[""].slice(0, 120), words: notes[""], run: () => go("overview") }] : []),
+    ...steps.flatMap((s, i) => (/\.R\d+$/.test(s.id) ? [{ title: `Go to ${s.heading}, ${stepName(shown!.pattern!, s).toLowerCase()}`, words: "row round jump", hidden: true, run: () => jump(i) }] : [])),
     { title: "Write a note", detail: "About the pattern, or about one row while you make it", words: "remember comment memo", run: () => { go("overview"); requestAnimationFrame(() => document.querySelector<HTMLElement>(".overview textarea")?.focus()); } },
     { title: "Print", detail: "On paper or as a PDF", words: "pdf paper", run: () => (print ? print(false) : setNotice("Printing is available once the model has settled.")) },
     { title: "Copy the text", detail: "The written pattern, to paste elsewhere", words: "clipboard export", run: () => void copy() },
@@ -233,10 +239,12 @@ export function Workspace({ opened, syncKey, onHome, onGuide }: Props) {
     { title: "Colour each kind of stitch", detail: "With how many there are", words: "legend kinds types view", run: () => { if (making) go("overview"); setPaint("stitch"); } },
     { title: "See where the yarn is stretched", detail: "Tight places are red", words: "strain stress tension tight", run: () => { if (making) go("overview"); setPaint("strain"); } },
     { title: "UK, US or Portuguese terms", detail: `Now: ${CONVENTIONS[terms].title}`, words: "language abbreviations british american english", run: () => go("read") },
+    { title: "First steps", detail: "For those who have never crocheted", words: "beginner start learn new help hold", run: () => onGuide("start") },
     { title: "Stitch guide", detail: "How to make each stitch", words: "learn beginner tutorial help abbreviations glossary", run: () => onGuide("all") },
-    { title: "Edit the pattern", detail: "In the format of this app", words: "code source text change row", run: () => go("edit") },
+    { title: "Change the pattern itself", detail: "Under Code, in the format of this app", words: "edit source text row", run: () => go("edit") },
     { title: "Help with the pattern format", detail: "What can be written, with examples", words: "reference syntax language documentation manual", run: () => { go("edit"); setHelp(true); } },
-    { title: "Find in the pattern", detail: "Search the text under Edit", words: "search replace", run: () => { go("edit"); requestAnimationFrame(() => editor.current?.find()); } },
+    { title: "Keyboard", detail: "Ctrl+K or / finds anything. In Make: space or → is the next stitch, ← goes back, ↓ is the next row. In Code: Ctrl+F finds, Ctrl+Z undoes.", words: "shortcut shortcuts keys hotkeys", hidden: true, run: () => {} },
+    { title: "Find in the pattern", detail: "Search the text under Code", words: "search replace", run: () => { go("edit"); requestAnimationFrame(() => editor.current?.find()); } },
     ...(syncKey ? [] : [{ title: "All patterns", detail: "Yours, and more to make", words: "home library projects examples other", run: onHome }]),
   ];
 
@@ -267,17 +275,17 @@ export function Workspace({ opened, syncKey, onHome, onGuide }: Props) {
 
       <div className="panel">
         <section className="pane" hidden={tab !== "overview"} aria-label="Overview">
-          {tab === "overview" && (panel ? <Overview id={id} source={source} result={panel} size={of === undefined ? result : undefined} sound={compiled.ok} share={share} where={where} notes={notes} onEdit={(e) => e && editor.current!.edit(e)} onMake={() => go("make")} onRestart={() => { clearPlace(id); setPlace(undefined); store({ share: 0 }); }} onGuide={onGuide} onNote={note} /> : empty)}
+          {tab === "overview" && (panel ? <Overview id={id} source={source} result={panel} size={of === undefined ? result : undefined} sound={compiled.ok} share={share} where={where} notes={notes} onEdit={(e) => e && editor.current!.edit(e)} onMake={() => go("make")} onRestart={() => { const back = clearPlace(id), was = place; setPlace(undefined); store({ share: 0 }); setNotice("Back at the beginning."); setUndo({ run() { back(); setPlace(was); } }); }} onGuide={onGuide} onNote={note} /> : empty)}
         </section>
         <section className="pane" hidden={!making} aria-label="Make">
           {making && (finished || (over && !finished) ? (
-            <div className="finished"><h1>{name} is finished!</h1><p>You made {shown?.pattern?.stitches.filter((s) => s.counted).length.toLocaleString("en")} stitches.</p>
+            <div className="finished"><h1>{name} is finished!</h1><p>That was {shown?.pattern?.stitches.filter((s) => s.counted).length.toLocaleString("en")} stitches in all.</p>
               <p><button type="button" className="primary" onClick={syncKey ? () => go("overview") : onHome}>{syncKey ? "Back to the overview" : "Back to your patterns"}</button> <button type="button" onClick={() => photoInput.current?.click()}>Add a photo of it</button></p>
               <p><button type="button" className="link" onClick={() => { setFinished(false); goTo(steps.length - 1); }}>Back to the last step</button></p></div>
           ) : step && shown ? <Make id={id} pattern={shown.pattern!} steps={steps} index={at} done={done} terms={terms} notes={notes} onGo={goTo} onNote={note} onGuide={onGuide} onFinish={() => { put({ step: "finished", done: 0 }); setFinished(true); }} /> : empty)}
         </section>
         <section className="pane" hidden={tab !== "read"} aria-label="Read">
-          {tab === "read" && (panel ? <Read result={panel} form={form} line={line} steps={steps} notes={notes} onForm={setForm} onPrint={print} onGuide={onGuide}
+          {tab === "read" && (panel ? <Read result={panel} form={form} line={line} steps={steps} notes={notes} sizes={shown!.ast?.sizes} size={shown!.ast?.size} onSize={compiled.ok ? (s) => editor.current!.edit(sizeEdit(source, s)) : undefined} onForm={setForm} onPrint={print} onGuide={onGuide}
             onLine={(n) => { fromLine(n); editor.current?.reveal(n); }} onMake={(n) => { const to = steps.findIndex((s) => s.source === n); if (to >= 0) goTo(to); go("make"); }} /> : empty)}
         </section>
         <section className="pane edit" data-off={tab !== "edit" || undefined} aria-label="Edit">
@@ -285,6 +293,7 @@ export function Workspace({ opened, syncKey, onHome, onGuide }: Props) {
             <button type="button" onClick={() => editor.current?.undo()}>Undo</button>
             <button type="button" onClick={() => editor.current?.redo()}>Redo</button>
             <button type="button" title="Find in the text (Ctrl+F)" onClick={() => editor.current?.find()}>Find</button>
+            {original !== undefined && source !== original && <button type="button" title="Undo every change to this pattern" onClick={() => { editor.current?.edit({ from: 0, to: source.length, insert: original }); setNotice("Back to the pattern as it came. Undo brings your changes back."); }}>Original</button>}
             <button type="button" aria-pressed={help} onClick={() => setHelp(!help)}>Help</button>
           </div>
           <Editor ref={editor} initial={source} diagnostics={diagnostics} line={picked === undefined ? undefined : line} onChange={changed} onLine={fromLine} />
@@ -300,7 +309,7 @@ export function Workspace({ opened, syncKey, onHome, onGuide }: Props) {
           <button type="button" className="square narrow-only" aria-label={large ? "Make the model smaller" : "Make the model larger"} onClick={() => { setLarge(!large); setFit(fit + 1); }}><Icon name={large ? "small" : "large"} /></button>
           {of !== undefined && onlyPart && <RowSlider part={onlyPart} only={only!} onChange={showOnly} />}
           {paint === "stitch" && engine.pattern && !step && <Legend pattern={engine.pattern} terms={terms} />}
-          {paint === "strain" && !step && <div className="scale"><span>0%</span><i /><span>15% stretch</span>{worst !== undefined && engine.pattern && <button type="button" onClick={() => pick(worst)}>Most: {Math.round(engine.frame!.strain[worst] * 100)}% at {refOf(engine.pattern, worst)}</button>}</div>}
+          {paint === "strain" && !step && <div className="scale"><span>0%</span><i /><span>15% stretch</span>{worst !== undefined && engine.pattern && <button type="button" onClick={() => { pick(worst); engine.turnTo?.(worst); }}>Most: {Math.round(engine.frame!.strain[worst] * 100)}% at {refOf(engine.pattern, worst)}</button>}</div>}
         </div>
         {photo.url && <Photo url={photo.url} onRemove={photo.remove} />}
         {!step && <div className="foot">
@@ -316,19 +325,19 @@ export function Workspace({ opened, syncKey, onHome, onGuide }: Props) {
               <button type="button" onClick={letGo}>Let go</button>
             </div>
           ) : pickedStitch && engine.pattern ? (
-            <div className="chip"><span><b>{tab === "edit" ? refOf(engine.pattern, picked!) : `${pickedStitch.part.replace(/_/g, " ").replace(/\[(\d+)\]/, " $1")}, row ${pickedStitch.row}`}</b> {CONVENTIONS[terms].names[pickedStitch.kind] ?? pickedStitch.kind}{tab === "edit" && `, line ${pickedStitch.span.line}`}</span>
+            <div className="chip"><span><b>{tab === "edit" ? refOf(engine.pattern, picked!) : `${pickedStitch.part.replace(/_/g, " ").replace(/\[(\d+)\]/, " $1")}, ${engine.pattern.parts.find((p) => p.id === pickedStitch.part)?.mode === "rows" ? "row" : "round"} ${pickedStitch.row}`}</b> {kindOf(engine.pattern, picked!, terms)}{tab === "edit" && `, line ${pickedStitch.span.line}`}</span>
               {techniques(engine.pattern, [picked!]).slice(0, 1).map((g) => <button key={g} type="button" onClick={() => onGuide(g)}>How to: {guide(g, terms).title}</button>)}
               {tab !== "edit" && <button type="button" onClick={() => go("edit")}>Show line</button>}</div>
           ) : tool === "pull" ? <div className="chip quiet">Drag a stitch to pull on it.</div> : null}
           <div className="readout" role="status">
-            {size ? `${size.x.toFixed(1)} × ${size.y.toFixed(1)} × ${size.z.toFixed(1)} cm` : shown ? "Settling…" : syncKey && status === "connecting" ? "Connecting…" : "No pattern to show yet"}
+            {size ? `${sides(size).map((n) => n.toFixed(1)).join(" × ")} cm${partial ? " so far" : ""}` : shown ? "Settling…" : syncKey && status === "connecting" ? "Connecting…" : "No pattern to show yet"}
             {warnings > 0 && <button type="button" className="link" onClick={() => go("edit")}>{warnings === 1 ? "1 warning" : `${warnings} warnings`}</button>}
           </div>
         </div>}
       </section>
       {help && <Help onClose={() => setHelp(false)} />}
       {finding && <Find actions={actions} terms={terms} onGuide={onGuide} onClose={() => setFinding(false)} />}
-      {notice && <div className="toast" role="alert" onClick={() => setNotice(undefined)}>{notice}</div>}
+      {notice && <div className="toast" role="alert" onClick={() => { setNotice(undefined); setUndo(undefined); }}>{notice}{undo && <button type="button" onClick={undo.run}>Undo</button>}</div>}
     </div>
   );
 }
@@ -343,6 +352,10 @@ function printPage(html: string): void {
   document.body.append(frame);
 }
 
+/** A flat piece has two. */
+const sides = (cm: { x: number; y: number; z: number }) => { const all = [cm.x, cm.y, cm.z], thick = all.filter((n) => n >= 0.5); return thick.length === 2 ? thick : all; };
+/** An increase or a decrease by that name, and others by the name of the stitch. */
+const kindOf = (p: Pattern, id: number, terms: Terms) => { const g = techniques(p, [id]).find((t) => t === "inc" || t === "dec"); return g ? guide(g, terms).title.toLowerCase() : CONVENTIONS[terms].names[p.stitches[id].kind] ?? p.stitches[id].kind; };
 const ignore = () => {};
 
 function statusText(s: SyncStatus, name: string | undefined): string {

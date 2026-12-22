@@ -1,4 +1,4 @@
-# Swatch in dc
+# Square in tall stitches
 
 ## Materials
 

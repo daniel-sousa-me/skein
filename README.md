@@ -26,9 +26,9 @@ pnpm skein view examples/bear.skein --host 0.0.0.0   # also from a phone on the 
 The viewer opens on a list of patterns: those you have begun, with how far you are, and examples to make. Each pattern has four views, always beside its model:
 
 - **Overview**: what you need, the finished size, what you will learn, and your notes. Change the colours, the size or the gauge here, without touching the file.
-- **Make**: one stitch at a time while you crochet. It holds the piece as you do, with the current row on top, counts stitches and repeats, explains each stitch, and remembers your place. Space or the right arrow is the next stitch, and the down arrow the next row. A Bluetooth page-turner pedal counts too, and `Read aloud` says each stitch, with voices on your device only.
+- **Make**: one stitch at a time while you crochet. It holds the piece as you do, with the current row on top, counts stitches and repeats, explains each stitch, with first steps for those who never crocheted, and remembers your place. Space or the right arrow is the next stitch, and the down arrow the next row. A Bluetooth page-turner pedal counts too, and `Read aloud` says each stitch, with voices on your device only.
 - **Read**: the written pattern in US, UK or Portuguese terms, with names in full or abbreviated, as symbol charts, or as a table of counts.
-- **Edit**: the file itself, with its problems, completion and help. `Pull into shape` turns a dragged stitch into a `pin`.
+- **Code**: the file itself, with its problems, completion and help. `Pull into shape` turns a dragged stitch into a `pin`.
 
 `Find anything` (Ctrl+K) leads to all of it, by whatever name you know it.
 

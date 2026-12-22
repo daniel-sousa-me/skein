@@ -4,7 +4,7 @@ import { Icon } from "./ui.js";
 
 /** The reference of the pattern format, beside the text that is being edited. */
 export function Help({ onClose }: { onClose(): void }) {
-  const blocks = useMemo(() => read(REFERENCE), []), body = useRef<HTMLDivElement>(null);
+  const blocks = useMemo(() => read(REFERENCE).filter((b) => !b.text.startsWith("**How to work:**")), []), body = useRef<HTMLDivElement>(null);
   const heads = blocks.filter((b) => b.type === "h2");
   return (
     <aside className="help" aria-label="Help with the pattern format">

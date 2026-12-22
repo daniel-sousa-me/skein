@@ -12,7 +12,7 @@ export interface Convention {
 
 export type PhraseKey =
   | "materials" | "abbreviations" | "finishing" | "yarn" | "yarnNeed" | "yarnBalls" | "yarnLittle" | "stuffing" | "needle" | "marker" | "finishedSize" | "finishedFlat" | "hook" | "gauge" | "make" | "copyOf"
-  | "round" | "rounds" | "row" | "rows" | "roundWord" | "rowWord"
+  | "start" | "round" | "rounds" | "row" | "rows" | "roundWord" | "rowWord"
   | "stitch" | "times" | "inc" | "incName" | "dec" | "decName" | "tog" | "togMany" | "togName"
   | "inMagicRing" | "inNext" | "toSpace" | "inSpace" | "inRing" | "inStitch" | "inLabel"
   | "bobble" | "bobbleName" | "popcorn" | "popcornName" | "puff" | "puffName" | "frontPost" | "backPost" | "frontPostName" | "backPostName" | "backLoop" | "frontLoop" | "repeat" | "aroundRound" | "aroundRow"
@@ -27,7 +27,7 @@ export type PhraseKey =
 const english = {
   materials: "Materials", abbreviations: "Abbreviations", finishing: "Finishing",
   yarn: "Yarn: {name}, {weight}, {color}", yarnLittle: ", a little, to embroider with", stuffing: "Stuffing", needle: "Blunt yarn needle, to sew and to hide the ends", marker: "Stitch marker, or a bit of other yarn, for the start of each round", finishedSize: "Finished size: about {cm} cm ({in} in)", finishedFlat: "Finished size: about {cm} cm ({in} in), flat", yarnNeed: ", about {m} m ({yd} yd)", yarnBalls: ", or {g} g (balls of {ball} g: {n})", hook: "Hook: {mm} mm", make: "{part} (make {n})", copyOf: "{part} {i} of {n}",
-  round: "Rnd {n}", rounds: "Rnds {a}-{b}", row: "Row {n}", rows: "Rows {a}-{b}", roundWord: "round", rowWord: "row",
+  start: "Beginning", round: "Rnd {n}", rounds: "Rnds {a}-{b}", row: "Row {n}", rows: "Rows {a}-{b}", roundWord: "round", rowWord: "row",
   stitch: "{st} {n}", times: "{st} {n}", inc: "inc", dec: "dec", tog: "{st}{n}tog", togMany: "{tog} {n}",
   inMagicRing: "{items} in magic ring", inNext: "{items} in next st", toSpace: "{st} to the next ch-sp", inSpace: "{items} in next ch-sp", inRing: "{items} in ring",
   inStitch: "{items} in st {i} of {row}", inLabel: "{items} in marked st \"{label}\"",
@@ -84,7 +84,7 @@ export const CONVENTIONS: Record<string, Convention> = {
     phrases: {
       materials: "Materiais", abbreviations: "Abreviaturas", finishing: "Acabamentos",
       yarn: "Fio: {name}, {weight}, {color}", yarnLittle: ", um pouco, para bordar", stuffing: "Enchimento", needle: "Agulha de lã sem bico, para coser e esconder as pontas", marker: "Marcador de pontos, ou um pedaço de outro fio, para o início de cada volta", finishedSize: "Tamanho final: cerca de {cm} cm", finishedFlat: "Tamanho final: cerca de {cm} cm, em plano", yarnNeed: ", cerca de {m} m", yarnBalls: ", ou {g} g (novelos de {ball} g: {n})", hook: "Agulha: {mm} mm", gauge: "Amostra: {n} {st} x {rows} carreiras = {cm} cm", make: "{part} (fazer {n})", copyOf: "{part} {i} de {n}",
-      round: "Volta {n}", rounds: "Voltas {a}-{b}", row: "Carreira {n}", rows: "Carreiras {a}-{b}", roundWord: "volta", rowWord: "carreira",
+      start: "Início", round: "Volta {n}", rounds: "Voltas {a}-{b}", row: "Carreira {n}", rows: "Carreiras {a}-{b}", roundWord: "volta", rowWord: "carreira",
       stitch: "{n} {st}", times: "{n} {st}", inc: "aum", incName: "aumento (2 {st} no mesmo ponto)", dec: "dim", decName: "diminuição (2 {st} fechados juntos)",
       tog: "{n} {st} juntos", togMany: "{n} vezes {tog}", togName: "{n} {st} fechados juntos",
       inMagicRing: "{items} no anel mágico", inNext: "{items} no próximo pt", toSpace: "{st} até ao próximo esp de corr", inSpace: "{items} no próximo esp de corr", inRing: "{items} no anel",

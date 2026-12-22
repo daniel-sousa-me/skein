@@ -93,7 +93,7 @@ try {
     await phone.getByRole("dialog", { name: "Half double crochet" }).getByText("Yarn over the hook first.").waitFor();
     await phone.keyboard.press("Escape");
     await phone.locator(".card", { hasText: "Bear head" }).click();
-    await phone.getByText("Good first project").waitFor();
+    await phone.getByText("Easy").waitFor();
     await phone.locator(".size b").waitFor();
   });
   // The counted stitch that starts the second ear.
@@ -106,20 +106,20 @@ try {
   });
   await step("phone: editing a row changes the model", async () => {
     const before = await readout(phone);
-    await tab(phone, "Edit");
+    await tab(phone, "Code");
     await snap(phone, "phone-pattern");
     await edit(phone, "R6-R11: sc 30", ["Enter", "R12: sc 30"]);
     await phone.locator(".note").first().waitFor();
     await tab(phone, "Overview");
     await phone.locator(".chip.error").waitFor();
     await snap(phone, "phone-error");
-    await tab(phone, "Edit");
+    await tab(phone, "Code");
     await phone.locator(".cm-content").focus();
     for (let i = 0; i < 5 && (await text(phone)) !== bear; i++) await phone.keyboard.press("ControlOrMeta+z");
     assert.equal(await text(phone), bear);
     await tab(phone, "Overview");
     await phone.waitForFunction((b) => document.querySelector(".readout").textContent === b, before);
-    await tab(phone, "Edit");
+    await tab(phone, "Code");
     // A shorter head: the middle rows and those after them are renumbered.
     await phone.locator(".cm-content").click();
     await phone.keyboard.press("ControlOrMeta+a");
@@ -130,7 +130,7 @@ try {
   });
   await step("phone: the editor offers the names in the file", async () => {
     const page = await open(devices["Pixel 7"], plain, "Bear head"), first = async () => { const l = page.locator(".cm-tooltip-autocomplete li"); await l.first().waitFor(); return l.allInnerTexts(); };
-    await tab(page, "Edit");
+    await tab(page, "Code");
     await edit(page, "stuff head", ["Enter", "sew ea"]);
     assert.match((await first()).join(), /^ear/);
     await page.keyboard.type("r.R2");
@@ -162,7 +162,7 @@ try {
   await step("phone: dragging an ear tip and keeping the pin adds a `pin` line", async () => {
     const before = await readout(phone);
     const id = tip - 90;                   // three rounds of 30 fewer in the head
-    await tab(phone, "Edit");
+    await tab(phone, "Code");
     await phone.getByRole("button", { name: "Make the model larger" }).click();
     await phone.getByRole("button", { name: "Pull into shape" }).click();
     await phone.waitForTimeout(400);
@@ -282,6 +282,25 @@ try {
     await phone.getByRole("button", { name: "Show all" }).click();
     assert.equal(await phone.getByRole("button", { name: "One row less" }).count(), 0);
   });
+  await step("phone: first steps, and what was tapped by mistake can be taken back", async () => {
+    const page = await open({ ...devices["Pixel 7"] }, plain, "Ball"), at = page.locator(".counter-at");
+    await page.getByRole("button", { name: "Never crocheted before?" }).click();
+    await page.getByRole("button", { name: "Hold the hook" }).click();
+    await page.getByRole("button", { name: "Next: Yarn over" }).click();
+    await page.getByRole("button", { name: "Close" }).click();
+    await page.getByRole("button", { name: "Start making" }).click();
+    for (let i = 0; i < 3; i++) await page.getByRole("button", { name: "Next stitch" }).click();
+    assert.match(await at.innerText(), /^4/);
+    await page.getByRole("button", { name: "Round done" }).click();
+    await page.getByRole("button", { name: "Back", exact: true }).click();
+    assert.match(await at.innerText(), /^4/);
+    await tab(page, "Overview");
+    await page.getByRole("button", { name: "Start again" }).click();
+    await page.getByRole("button", { name: "Undo" }).click();
+    await page.getByRole("button", { name: "Continue" }).click();
+    assert.match(await at.innerText(), /^4/);
+    await page.context().close();
+  });
   await step("phone: symbol charts lead back to their lines", async () => {
     await tab(phone, "Read");
     await phone.getByRole("button", { name: "Chart", exact: true }).click();
@@ -315,7 +334,9 @@ try {
     await page.getByLabel("Stitches in 10 cm").press("Enter");
     await page.waitForFunction(() => /gauge 10 sc x 22 rows = 10cm/.test(window.skeinText()));
     await changed(page, before);
-    await tab(page, "Edit");
+    for (const [label, n] of [["One ball", "100"], ["and in m", "170"]]) { const field = page.getByLabel(label).first(); await field.fill(n); await field.press("Enter"); }
+    await page.waitForFunction(() => /yarn brown: worsted #ff88aa, 100g = 170m\n/.test(window.skeinText()));
+    await tab(page, "Code");
     await edit(page, "yarn brown", ["Backspace", "Backspace", "nk"]);
     await page.reload();
     await page.locator(".chip.error").waitFor();
@@ -355,7 +376,7 @@ try {
     assert.equal(await wide.evaluate(() => document.querySelector(".app").scrollLeft + document.scrollingElement.scrollLeft), 0);
     await tab(wide, "Read");
     await wide.locator(".written-body .linked").waitFor();
-    await tab(wide, "Edit");
+    await tab(wide, "Code");
     await wide.getByRole("button", { name: "Help", exact: true }).click();
     await wide.getByLabel("Go to").selectOption({ label: "Grammar" });
     await wide.getByRole("button", { name: "Close help" }).click();
