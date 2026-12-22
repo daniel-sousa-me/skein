@@ -40,6 +40,10 @@ describe("crab stitch", () => {
   it("starts in rows where the row before ended", () => {
     const p = flat("R5: tch 1, rsc 10");
     expect(base(p, 5, 1)[1]).toBe(10);
+    // There is no turn before it.
+    const text = exportWritten(compile(`${HEAD}part p (rows):\nR0: ch 5\nR1: skip 1, sc 4\nR2: tch 1, sc 4\nR3: tch 1, rsc 4\n`), { terms: "us" });
+    expect(text).toContain("Row 2: ch 1, turn, sc 4");
+    expect(text).toContain("Row 3: ch 1, do not turn, rsc 4");
   });
   it("comes last, and alone", () => {
     const wrong = (...l: string[]) => problems("rounds spiral", "R1: mr 6", ...l).map((d) => d.code);

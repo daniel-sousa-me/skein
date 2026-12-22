@@ -355,12 +355,12 @@ function settle(chart: Chart, pattern: Pattern): void {
   const sim = simulate(alone);
   if (!sim.converged) return;
   const mm = pattern.contexts[0].stitchMm, x = sim.positions;
-  let flat = own.map((_, i): Spot => [(AIRY * x[3 * i]) / mm, (AIRY * x[3 * i + 2]) / mm]);
+  let flat = own.map((_, i): Spot => [x[3 * i] / mm, x[3 * i + 2] / mm]);
   // Rounds run counter-clockwise on the right side.
   const last = part.rows[part.rows.length - 1].stitches.filter((id) => pattern.stitches[id].counted).map(at), middle = mean(last.map((i) => flat[i]));
   flat = flat.map(([a, b]) => [a - middle[0], b - middle[1]]);
   const area = last.reduce((t, i, k) => { const p = flat[i], q = flat[last[(k + 1) % last.length]]; return t + p[0] * q[1] - p[1] * q[0]; }, 0);
-  if (area < 0) flat = flat.map(([a, b]) => [a, -b]);
+  if (area * part.rows[part.rows.length - 1].direction < 0) flat = flat.map(([a, b]) => [a, -b]);
   // Sides lie level where there are any.
   let best = Infinity, turn = 0;
   for (let k = 0; k < 90; k++) {
@@ -373,7 +373,20 @@ function settle(chart: Chart, pattern: Pattern): void {
   const start = flat[last[0]], quarter = Math.abs(start[0]) >= Math.abs(start[1]) ? (start[0] > 0 ? 0 : 2) : start[1] > 0 ? 3 : 1;
   flat = flat.map((p) => spin(p, (quarter * PI) / 2));
 
-  const place = (id: number) => flat[at(id)], signs = new Map(chart.signs.map((s) => [s.stitch.id, s])), { stitches } = pattern;
+  // The signs keep their size, so a piece drawn larger has more room between them. It grows until the
+  // chains and numbers where rounds begin stand clear.
+  let scale = AIRY, most = -1;
+  for (let airy = AIRY; airy < 2.3; airy *= 1.12) {
+    const room = drawAt(chart, pattern, (id) => { const p = flat[at(id)]; return [p[0] * airy, p[1] * airy]; });
+    if (room > most + 0.02) { most = room; scale = airy; }
+    if (room > 0.45) break;
+  }
+  drawAt(chart, pattern, (id) => { const p = flat[at(id)]; return [p[0] * scale, p[1] * scale]; });
+}
+
+/** Puts the signs of a motif to their places, and tells how much room there is where rounds begin. */
+function drawAt(chart: Chart, pattern: Pattern, place: (id: number) => Spot): number {
+  const { part } = chart, signs = new Map(chart.signs.map((s) => [s.stitch.id, s])), { stitches } = pattern;
   const core = mean(chart.signs.filter((s) => s.row === part.rows[0].number).map((s) => place(s.stitch.id)));
   const lead = part.rows.flatMap((r) => r.stitches);
   lead.forEach((id, k) => {
@@ -404,12 +417,24 @@ function settle(chart: Chart, pattern: Pattern): void {
         return [m[0] + along[0] * j * step + (0.16 * m[0]) / out, m[1] + along[1] * j * step + (0.16 * m[1]) / out];
       });
     }
+  }
+  const others = chart.signs.filter((q) => q.stitch.counted);
+  const room = (p: Spot) => Math.min(...others.map((q) => { const f = q.feet[0] ?? ([q.top[0] + q.along[0] * 0.3, q.top[1] + q.along[1] * 0.3] as Spot); return Math.min(...[...(q.feet.length ? [] : [-1]), 0, 0.25, 0.5, 0.75, 1].map((t) => length(q.top[0] + (f[0] - q.top[0]) * t - p[0], q.top[1] + (f[1] - q.top[1]) * t - p[1]))); }));
+  for (const row of part.rows.slice(1)) {
+    const mine = row.stitches.map((id) => signs.get(id)!);
     // Turning chains and joins stand beside the first stitch.
     const f = mine.find((q) => q.stitch.counted && q.feet.length);
     if (!f) continue;
-    const foot = f.feet[0], up: Spot = [f.top[0] - foot[0], f.top[1] - foot[1]], tall = length(...up) || 1, back: Spot = [(up[1] / tall) * 0.5, (-up[0] / tall) * 0.5];
+    const foot = f.feet[0], up: Spot = [f.top[0] - foot[0], f.top[1] - foot[1]], tall = length(...up) || 1, side = (0.5 * row.direction) / tall, back: Spot = [up[1] * side, -up[0] * side];
     const turning = mine.filter((q) => !q.stitch.counted && free(q.stitch));
-    turning.forEach((q, j) => { const t = (j + 0.5) / turning.length; q.top = [foot[0] + back[0] + up[0] * t, foot[1] + back[1] + up[1] * t]; q.along = [up[0] / tall, up[1] / tall]; });
+    // They look for the clearest spot beside it, near the usual one.
+    let shift: Spot = [1, 0], clear = -Infinity;
+    const beside = (j: number, [out, rise]: Spot): Spot => { const t = (j + 0.5) / turning.length + rise / tall; return [foot[0] + back[0] * out + up[0] * t, foot[1] + back[1] * out + up[1] * t]; };
+    for (const out of [1, 1.2, 1.4]) for (const rise of [0, 0.15, 0.3, 0.45, 0.6]) {
+      const v = Math.min(0.55, ...turning.map((_, j) => room(beside(j, [out, rise])))) - 0.06 * (out - 1) - 0.06 * rise;
+      if (v > clear) { clear = v; shift = [out, rise]; }
+    }
+    turning.forEach((q, j) => { q.top = beside(j, shift); q.along = [up[0] / tall, up[1] / tall]; });
     const join = mine[mine.length - 1];
     if (!join.stitch.counted && join.stitch.kind === "slst") { join.top = [f.top[0] + (0.06 * up[0]) / tall, f.top[1] + (0.06 * up[1]) / tall]; join.feet = []; }
     const at = chart.starts.find((q) => q.row === row.number);
@@ -417,6 +442,8 @@ function settle(chart: Chart, pattern: Pattern): void {
   }
   const joined = chart.signs.find((q) => q.row === part.rows[0].number && !q.stitch.counted);
   if (joined) { const f = signs.get(part.rows[0].stitches[0])!; joined.top = [f.top[0] - f.along[0] * 0.5, f.top[1] - f.along[1] * 0.5]; joined.feet = []; }
+  const begun = chart.signs.filter((q) => !q.stitch.counted && free(q.stitch));
+  return Math.min(...begun.map((q) => room(q.top)), ...chart.starts.filter((q) => q.row !== part.rows[0].number).map((q) => room(q.at)));
 }
 
 function mean(all: Spot[]): Spot {

@@ -237,7 +237,9 @@ class Writer {
     const items: string[] = [];
     // The turn at the end of a row is written at the start of the next one, after its chain.
     // After a foundation chain it goes without saying.
+    // Crab stitch goes back along the row before, with the same side in front.
     let turn = !rounds && index > 0;
+    const how = graph.some((g) => g.number >= row.from && g.number <= row.to && g.stitches.some((id) => this.pattern.stitches[id].kind === "rsc")) ? "noTurn" : "turn";
     // With several yarns, every part says which one it begins with.
     const [head] = row.items;
     if (index === 0 && this.pattern.contexts.length > 1) {
@@ -246,9 +248,9 @@ class Writer {
     }
     for (const it of this.coloured(row.items)) {
       if (index === 0 && it === head && it.type === "color") continue;
-      if (turn && it.type !== "tch" && it.type !== "color") { if (index > 1) items.push(this.say("turn")); turn = false; }
+      if (turn && it.type !== "tch" && it.type !== "color") { if (index > 1) items.push(this.say(how)); turn = false; }
       items.push(this.item(it, rounds));
-      if (turn && it.type === "tch") { items.push(this.say("turn")); turn = false; }
+      if (turn && it.type === "tch") { items.push(this.say(how)); turn = false; }
     }
     return `${label}: ${items.join(", ")} (${same ? counts[0] : counts.join(", ")})`;
   }

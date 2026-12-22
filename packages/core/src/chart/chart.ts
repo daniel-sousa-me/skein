@@ -43,15 +43,18 @@ function nameOf(pattern: Pattern, t: Traits, terms: Terms): string {
 
 function draw(pattern: Pattern, part: Part, chart: Chart, title: string, opts: { terms: Terms; width?: number }): string {
   const say = speaker(opts.terms), { stitches } = pattern, U = 26, rowIndex = new Map(part.rows.map((r, i) => [r.number, i]));
-  const crowd = new Map<number, number>();
-  for (const s of chart.signs) if (s.stitch.kind === "sc") for (const a of s.stitch.anchors) if (a.site !== "ring" && a.site !== "space") crowd.set(a.stitch, (crowd.get(a.stitch) ?? 0) + 1);
+  const crowd = new Map<string, number>();
+  for (const s of chart.signs) if (s.stitch.kind === "sc") for (const a of s.stitch.anchors) if (a.site !== "ring" && a.site !== "space") { const k = `${s.row} ${a.stitch}`; crowd.set(k, (crowd.get(k) ?? 0) + 1); }
   const signs = chart.signs.map((s) => ({ s: withPost(s, chart, stitches), lines: [] as Stroke[] }));
-  for (const q of signs) q.lines = strokes(q.s, crowd.get(q.s.stitch.anchors[0]?.stitch) ?? 1);
+  for (const q of signs) q.lines = strokes(q.s, crowd.get(`${q.s.row} ${q.s.stitch.anchors[0]?.stitch}`) ?? 1);
   // What crosses in front is drawn last in its row, and cuts what lies behind it.
-  const rank = (s: Stitch) => s.lap ?? 0;
+  const rank = (s: Stitch) => s.lap ?? (s.below ? 1 : 0);
   signs.sort((a, b) => rowIndex.get(a.s.row)! - rowIndex.get(b.s.row)! || rank(a.s.stitch) - rank(b.s.stitch));
 
-  const samples: Spot[] = signs.flatMap((q) => q.lines.flatMap((l) => l.points.flatMap((p, i): Spot[] => (i ? [p, [(p[0] + l.points[i - 1][0]) / 2, (p[1] + l.points[i - 1][1]) / 2]] : [p]))));
+  const samples: Spot[] = signs.flatMap((q) => q.lines.flatMap((l) => l.points.flatMap((p, i): Spot[] => {
+    const o = l.points[i - 1] ?? p, n = Math.floor(10 * Math.sqrt((p[0] - o[0]) * (p[0] - o[0]) + (p[1] - o[1]) * (p[1] - o[1]))) + 1;
+    return Array.from({ length: n }, (_, k): Spot => [p[0] + ((o[0] - p[0]) * k) / n, p[1] + ((o[1] - p[1]) * k) / n]);
+  })));
   samples.push(...chart.borrowed.map((b) => b.at));
   const loop = part.mode !== "rows", numbers = placeNumbers(chart, samples, part.rows[0].number === 0 && part.rows[0].offers === undefined ? 0 : undefined);
   const all = [...samples, ...numbers.flatMap((n): Spot[] => [[n.at[0] - n.wide, n.at[1] - 0.5], [n.at[0] + n.wide, n.at[1] + 0.5]])];
@@ -79,12 +82,12 @@ function draw(pattern: Pattern, part: Part, chart: Chart, title: string, opts: {
   const ink = (s: Sign) => toHex(INKS[rowIndex.get(s.row)! % 2]);
   const pen = (l: Stroke, color: string) => `<path d="${path(l)}"${l.filled ? ` fill="${color}"` : ""} stroke="${color}" stroke-width="${f2(1.7 * (l.bold ?? 1))}"/>`;
   for (const { s, lines } of signs) {
-    if (s.stitch.lap === 1) out.push(...lines.map((l) => `<path d="${path(l)}" stroke="${toHex(PAPER)}" stroke-width="4.5"/>`));
+    if (rank(s.stitch) > 0) out.push(...lines.map((l) => `<path d="${path(l)}" stroke="${toHex(PAPER)}" stroke-width="${s.stitch.below ? 3.6 : 4.5}"/>`));
     out.push(`<g data-stitch="${s.stitch.id}">${lines.map((l) => pen(l, ink(s))).join("")}</g>`);
   }
   for (const n of numbers) {
     const x = ox + (n.at[0] - n.wide) * U, d = lettering(`${n.row}`, x, oy - n.at[1] * U + 5.5, 11);
-    out.push(`<path d="${d}" stroke="${toHex(PAPER)}" stroke-width="6"/>`, `<path d="${d}" stroke="${toHex(INKS[rowIndex.get(n.row)! % 2])}" stroke-width="1.7"/>`);
+    out.push(`<path d="${d}" stroke="${toHex(PAPER)}" stroke-width="6"/>`, `<path data-row="${n.row}" d="${d}" stroke="${toHex(INKS[rowIndex.get(n.row)! % 2])}" stroke-width="1.7"/>`);
   }
   y += (high - low) * U + 34;
 
@@ -92,13 +95,20 @@ function draw(pattern: Pattern, part: Part, chart: Chart, title: string, opts: {
   const odd = part.rows.find((r) => r.number > 0)?.number ?? 1;
   if (loop) paragraph(chart.unrolled === undefined ? say("chartRounds") : chart.unrolled === (part.rows[1] ?? part.rows[0]).number ? say("chartAllUnrolled") : `${say("chartRounds")} ${say("chartUnrolled", { n: chart.unrolled })}`);
   else if (part.rows.length > 1) paragraph(say((chart.leftward ?? true) === (odd % 2 === 1) ? "chartRowsOdd" : "chartRowsEven"));
-  if (!loop && part.rows.length > 2) paragraph(say("chartSide"));
+  if (!loop && part.rows.length > 2) {
+    // Crab stitch keeps the side of the row before, which went the other way.
+    const crab = part.rows[part.rows.length - 1], left = ((chart.leftward ?? true) ? 1 : -1) * (part.rows[1].direction * crab.direction) === 1;
+    paragraph(say(!crab.stitches.some((id) => stitches[id].kind === "rsc") ? "chartSide" : left ? "chartSideCrab" : "chartSideCrabToo"));
+  };
   if (part.mode === "rounds-spiral") paragraph(say("chartSpiral"));
   if (part.rows[0].offers !== undefined) paragraph(say("chartBorrowed"));
   if (chart.signs.some((s) => s.stitch.below)) paragraph(say("chartBelow"));
-  if (loop && chart.signs.some((s) => s.stitch.kind === "rsc")) paragraph(say(chart.unrolled === undefined ? "chartCrab" : "chartCrabFlat"));
+  if (chart.signs.some((s) => s.stitch.kind === "rsc")) paragraph(say(!loop ? "chartCrabRow" : chart.unrolled === undefined ? "chartCrab" : "chartCrabFlat"));
+  if (chart.signs.some((s) => !s.stitch.counted && s.stitch.kind === "ch")) paragraph(say(loop ? "chartLooseRounds" : "chartLoose"));
   const spaces = chart.signs.filter((s) => s.stitch.anchors[0]?.site === "space");
   if (spaces.length) paragraph(say("chartSpace"));
+  else if (chart.signs.some((s) => rowIndex.get(s.row)! > 1 && !s.stitch.below && s.stitch.anchors.some((a) => stitches[a.stitch].part === part.id && stitches[a.stitch].row > 0 && stitches[a.stitch].kind === "ch"))) paragraph(say("chartIntoChain"));
+  if (chart.signs.some((s) => s.stitch.anchors[0]?.site === "ring" && s.stitch.counted && !chart.ring)) paragraph(say("chartIntoRing"));
   if (!loop && chart.signs.some((s) => { const t = traits(s.stitch); return t.post || t.loop || t.form; })) paragraph(say("chartAsMade"));
   paragraph(say(part.ending === "close" ? "close" : "fastenOff"));
   y += 12;
@@ -122,6 +132,9 @@ function draw(pattern: Pattern, part: Part, chart: Chart, title: string, opts: {
     if (t.kind === "ch" || !seen.size) { if ([...rest].filter((q) => q.kind === "ch")[0] !== s) continue; }
     entry(lines, nameOf(pattern, t, opts.terms), tall);
   }
+  // Crosses into one stitch lean together, which looks like another sign.
+  const most = Math.min(3, Math.max(0, ...crowd.values()));
+  if (most > 1) entry(Array.from({ length: most }, (_, i): Stroke[] => strokes({ stitch: { ...chart.signs.find((s) => s.stitch.kind === "sc")!.stitch, anchors: [], below: undefined, legs: undefined }, row: 0, feet: [[0, 0]], top: [(i - (most - 1) / 2) * 0.62, 0.95], along: [1, 0] }, most)).flat(), say("chartInc", { n: most, st: pattern.stitchDefs.sc.terms[opts.terms] }), 1);
   const turning = new Map(chart.signs.filter((q) => q.stitch.chains).map((q) => [`${q.stitch.chains} ${q.stitch.kind}`, q.stitch]));
   for (const s of turning.values()) {
     const tall = 0.62 * s.chains!, st = pattern.stitchDefs;
@@ -164,12 +177,13 @@ function placeNumbers(chart: Chart, samples: Spot[], skip: number | undefined): 
     if (chart.part.mode !== "rows" && !(chart.unrolled !== undefined && row >= chart.unrolled)) {
       const near = samples.filter((p) => (p[0] - at[0]) * (p[0] - at[0]) + (p[1] - at[1]) * (p[1] - at[1]) < 9);
       let most = -Infinity;
-      // Only outwards and inwards, so that the number stays between the last stitch and the first.
-      const l = Math.sqrt(at[0] * at[0] + at[1] * at[1]) || 1;
-      for (let k = 0; k < 13; k++) for (const side of [0, 0.15, -0.15]) {
+      // Mostly outwards and inwards, so that the number stays between the last stitch and the first.
+      const l = Math.sqrt(at[0] * at[0] + at[1] * at[1]) || 1, way = chart.part.rows.find((r) => r.number === row)!.direction;
+      for (let k = 0; k < 13; k++) for (const side of [0, 0.15, -0.15, -0.3 * way, -0.45 * way, -0.6 * way]) {
         const ring = k >> 1, out = 0.2 * (k % 2 ? ring + 1 : -ring), c: Spot = [at[0] + (out * at[0] - side * at[1]) / l, at[1] + (out * at[1] + side * at[0]) / l];
         const room = [...near, ...taken].reduce((m, p) => { const x = Math.max(0, Math.abs(p[0] - c[0]) - wide), v = Math.max(0, Math.abs(p[1] - c[1]) - 0.2); return Math.min(m, Math.sqrt(x * x + v * v)); }, 0.45);
-        if (room - 0.06 * ring > most) { most = room - 0.06 * ring; best = c; }
+        const worth = room - 0.06 * ring - 0.1 * Math.max(0, Math.abs(side) - 0.15);
+        if (worth > most) { most = worth; best = c; }
       }
     }
     taken.push(best);

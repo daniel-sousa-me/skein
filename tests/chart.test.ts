@@ -67,6 +67,7 @@ const ROWS: Record<string, [string, ...string[]]> = {
   "mosaic crochet": ["rows", "R0: ch 10", "R1: skip 1, sc 9", "R2: tch 1, sc 9", "R3: tch 1, sc, [ch 1, skip 1, sc 3] x2", "R4: tch 1, [sc 3, ch 1, skip 1] x2, sc", "R5: tch 1, sc, [flo dc in below 2, sc 3] x2"],
   "extended stitches with a crab edge": ["rows", "R0: ch 10", "R1: skip 1, esc 9", "R2: tch 2, ehdc 9", "R3: tch 3, edc 9", "R4: tch 1, rsc 9"],
   "a round of crab stitch": ["rounds joined", "R0: ch 4, join", "R1: tch 1, (sc 8) in ring, join", "R2: tch 1, inc x8, join", "R3: tch 1, rsc 16, join"],
+  "lace with a crab edge": ["rounds joined", "R0: ch 5, join", "R1: tch 3 as dc, (dc 11) in ring, join", "R2: tch 1, [sc, ch 3, skip 1] x6, join", "R3: tch 1, [skip 1, (sc, hdc, dc, hdc, sc) in sp] x6, join", "R4: tch 1, rsc 30, join"],
   "a cone": ["rounds spiral", "R1: mr 6", "R2: sc 6", "R3: inc x6", "R4-R8: sc 12"],
 };
 
@@ -74,6 +75,21 @@ describe("symbol charts", () => {
   it.each(names("examples"))("read back as the stitches of %s", (name) => { const p = compile(read(`examples/${name}.skein`)).pattern!; for (const c of all(p)) readBack(p, c); });
   it.each(Object.keys(ROWS))("read back as %s", (name) => { const p = rows(...ROWS[name]); for (const c of all(p)) readBack(p, c); });
 
+  it("have room for their numbers", () => {
+    const points = (d: string) => [...d.matchAll(/(-?[\d.]+)[ ,](-?[\d.]+)/g)].map((m): Spot => [Number(m[1]), Number(m[2])]);
+    const crowded: string[] = [];
+    for (const [name, [mode, ...lines]] of [...Object.entries(ROWS), ...names("examples").map((n): [string, [string]] => [n, [""]])]) {
+      const source = mode ? `${HEAD}part p (${mode}):\n${lines.join("\n")}\n` : read(`examples/${name}.skein`);
+      for (const { svg } of chartOp(source).charts) {
+        const signs = [...svg.matchAll(/<g data-stitch="\d+">(.*?)<\/g>/g)].flatMap((g) => [...g[1].matchAll(/ d="([^"]*)"/g)].flatMap((m) => { const p = points(m[1]); return p.flatMap((q, i): Spot[] => (i ? [0, 0.25, 0.5, 0.75].map((t) => [q[0] + (p[i - 1][0] - q[0]) * t, q[1] + (p[i - 1][1] - q[1]) * t]) : [q])); }));
+        for (const m of svg.matchAll(/data-row="(\d+)" d="([^"]*)"/g)) {
+          const near = points(m[2]).reduce((n, q) => signs.reduce((k, s) => Math.min(k, far(q, s)), n), Infinity);
+          if (near < 2.5) crowded.push(`${name} ${m[1]}: ${near.toFixed(1)}`);
+        }
+      }
+    }
+    expect(crowded).toEqual([]);
+  });
   it("begin with a row from right to left, and turn after it", () => {
     const p = rows("rows", "R0: ch 6", "R1: skip 1, sc 5", "R2: tch 1, sc 5"), [c] = all(p), x = (row: number) => c.signs.filter((s) => s.row === row && s.stitch.counted).map((s) => s.top[0]);
     expect(c.leftward).toBe(true);
