@@ -1,5 +1,6 @@
 import { KNOWN_SITES, STITCH_DEFS } from "../data/stitches.js";
 import type { CueAst, OnItem, PatternAst, Ref } from "../parse/ast.js";
+import { chooseSize } from "../parse/sizes.js";
 import { parse } from "../parse/parser.js";
 import type { Cue, Cut, Diagnostic, Part, Pattern, Span, Stitch, Strand, WorkContext } from "../types.js";
 import { closest, diagnostic, DiagnosticError, fail, plural } from "../validate/diagnostics.js";
@@ -21,9 +22,41 @@ export function compile(source: string): CompileResult {
   const ast = parsed.ast;
   if (!ast) return { ok: false, diagnostics };
   const pattern = build(ast, diagnostics);
+  for (const d of diagnostics) if (d.fix) d.fix = sizedFix(source, d.fix, ast);
   diagnostics.sort((a, b) => a.span.line - b.span.line || a.span.col - b.span.col);
   const ok = !diagnostics.some((d) => d.severity === "error");
   return { ok, pattern: ok ? pattern : undefined, diagnostics, ast };
+}
+
+/** A fix changes the number for the size in hand, and leaves those for the other sizes alone. */
+function sizedFix(source: string, fix: NonNullable<Diagnostic["fix"]>, ast: PatternAst): Diagnostic["fix"] {
+  const { span } = fix, n = /\d+/.exec(fix.replacement)?.[0];
+  if (!ast.sizes || n === undefined || !/^(\(\d+\)|x?\d+)$/.test(fix.replacement) || span.line !== span.endLine) return fix;
+  const text = source.split("\n")[span.line - 1].slice(span.col - 1, span.endCol - 1), m = /^(\(?\s*x?\s*)([^()\s]+)(\s*\)?)$/.exec(text);
+  if (!m) return fix;
+  const each = m[2].split(/\s*\/\s*/);
+  // A variable may stand for a number of each size, which one number cannot replace.
+  if (each.some((v) => !/^\d+$/.test(v))) return undefined;
+  if (each.length !== ast.sizes.length) return fix;
+  each[ast.sizes.indexOf(ast.size!)] = n;
+  return { span, replacement: m[1] + each.join("/") + m[3] };
+}
+
+/** Problems that only the other sizes have. */
+export function otherSizes(source: string, result: CompileResult): Diagnostic[] {
+  const { sizes, size } = result.ast ?? {}, seen = new Set(result.diagnostics.map((d) => `${d.code} ${d.span.line}`)), out: Diagnostic[] = [];
+  for (const other of sizes ?? []) {
+    if (other === size) continue;
+    for (const d of compile(chooseSize(source, other)).diagnostics) {
+      const key = `${d.code} ${d.span.line}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const span = { ...d.span };
+      if (span.line === span.endLine) span.endCol = Math.min(span.endCol, source.split("\n")[span.line - 1].length + 1);
+      out.push({ ...d, span, message: `In size ${other}: ${d.message}` });
+    }
+  }
+  return out;
 }
 
 export function build(ast: PatternAst, diagnostics: Diagnostic[]): Pattern {
@@ -173,7 +206,7 @@ export function build(ast: PatternAst, diagnostics: Diagnostic[]): Pattern {
     }
 
   return {
-    format: 1, name: ast.name, meta: ast.meta, yarns: Object.fromEntries(ast.yarns.map((y) => [y.id, y.yarn])),
+    format: 1, name: ast.name, ...(ast.size !== undefined && { size: ast.size }), meta: ast.meta, yarns: Object.fromEntries(ast.yarns.map((y) => [y.id, y.yarn])),
     contexts, stitchDefs: STITCH_DEFS, stitches, strands, parts, cues,
   };
 }

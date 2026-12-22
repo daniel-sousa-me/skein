@@ -3,7 +3,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { basename, extname, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import {
-  chartOp, checkOp, EXAMPLES, exportOp, EXTENSION, inspectOp, NAME, pageOp, REFERENCE, refOf, renderOp, simulateOutcome, solve, VERSION, VIEWS,
+  chartOp, checkOp, chooseSize, EXAMPLES, exportOp, EXTENSION, inspectOp, NAME, pageOp, REFERENCE, refOf, renderOp, simulateOutcome, solve, VERSION, VIEWS,
   type ColorBy, type Diagnostic, type Terms, type View,
 } from "@skein/core";
 import { checkText, diagnosticsText, inspectText, simText } from "./text.js";
@@ -42,24 +42,25 @@ const USAGE = `${NAME} ${VERSION}: compile, simulate and draw crochet patterns
       --host <address>           Default 127.0.0.1. Use 0.0.0.0 to open it from a phone.
   ${NAME} mcp                     Run the MCP server on stdin and stdout.
 
-Use - as the file to read from stdin. Every command takes --json.`;
+Use - as the file to read from stdin. Every command takes --json. For a pattern with several
+sizes, --size <name> chooses one.`;
 
 class UsageError extends Error {}
 
 const OPTIONS = {
   json: { type: "boolean" }, help: { type: "boolean", short: "h" }, version: { type: "boolean", short: "v" },
   out: { type: "string" }, "max-steps": { type: "string" }, view: { type: "string" }, format: { type: "string" }, color: { type: "string" },
-  width: { type: "string" }, terms: { type: "string" }, port: { type: "string" }, host: { type: "string" }, of: { type: "string" }, charts: { type: "boolean" },
+  width: { type: "string" }, terms: { type: "string" }, port: { type: "string" }, host: { type: "string" }, of: { type: "string" }, charts: { type: "boolean" }, size: { type: "string" },
 } as const;
 type Option = keyof typeof OPTIONS;
 
 const ALLOWED: Record<string, { options: Option[]; operands: [number, number]; needs?: string }> = {
-  check: { options: [], operands: [1, 1], needs: "a file" },
-  sim: { options: ["out", "max-steps", "of"], operands: [1, 1], needs: "a file" },
-  render: { options: ["out", "view", "format", "color", "width", "of"], operands: [1, 1], needs: "a file" },
-  export: { options: ["terms", "format", "charts"], operands: [1, 1], needs: "a file" },
-  chart: { options: ["out", "format", "terms", "width", "of"], operands: [1, 1], needs: "a file" },
-  inspect: { options: [], operands: [2, 2], needs: "a file and a reference such as head.R4[2]" },
+  check: { options: ["size"], operands: [1, 1], needs: "a file" },
+  sim: { options: ["size", "out", "max-steps", "of"], operands: [1, 1], needs: "a file" },
+  render: { options: ["size", "out", "view", "format", "color", "width", "of"], operands: [1, 1], needs: "a file" },
+  export: { options: ["size", "terms", "format", "charts"], operands: [1, 1], needs: "a file" },
+  chart: { options: ["size", "out", "format", "terms", "width", "of"], operands: [1, 1], needs: "a file" },
+  inspect: { options: ["size"], operands: [2, 2], needs: "a file and a reference such as head.R4[2]" },
   reference: { options: [], operands: [0, 0] },
   examples: { options: [], operands: [0, 1] },
   view: { options: ["port", "host"], operands: [1, 1], needs: "a file" },
@@ -83,6 +84,11 @@ async function main(argv: string[]): Promise<number> {
   if (operands.length > rule.operands[1]) throw new UsageError(`\`${command}\` does not take "${operands[rule.operands[1]]}".`);
   for (const k of Object.keys(o) as Option[]) if (k !== "json" && !rule.options.includes(k)) throw new UsageError(`\`${command}\` has no option --${k}.`);
   const file = operands[0];
+  const load = async () => {
+    const source = await read(file);
+    if (o.size === undefined) return source;
+    try { return chooseSize(source, o.size); } catch (e) { throw new UsageError((e as Error).message); }
+  };
 
   /** Prints JSON, or text with the diagnostics on stderr. */
   const finish = (data: { ok: boolean; diagnostics: Diagnostic[] }, text: () => string): number => {
@@ -96,13 +102,13 @@ async function main(argv: string[]): Promise<number> {
 
   switch (command) {
     case "check": {
-      const r = checkOp(await read(file));
+      const r = checkOp(await load());
       print(o.json ? r : checkText(r));
       return r.ok ? 0 : 1;
     }
     case "sim": {
       const maxSteps = o["max-steps"] === undefined ? undefined : integer("max-steps", o["max-steps"], 1, 1e6);
-      const solved = solve(await read(file), { maxSteps, of: o.of });
+      const solved = solve(await load(), { maxSteps, of: o.of });
       const { pattern, sim } = solved;
       if (o.out !== undefined && pattern && sim)
         await writeFile(o.out, JSON.stringify({
@@ -118,7 +124,7 @@ async function main(argv: string[]): Promise<number> {
       const format = oneOf("format", o.format ?? "svg", ["svg", "png"]);
       const colorBy = oneOf<ColorBy>("color", o.color ?? "yarn", ["yarn", "stitch", "strain"]);
       const width = o.width === undefined ? undefined : integer("width", o.width, 64, 4096);
-      const { images, ...rest } = renderOp(await read(file), { views: [...new Set<View>(views)], colorBy, width, of: o.of });
+      const { images, ...rest } = renderOp(await load(), { views: [...new Set<View>(views)], colorBy, width, of: o.of });
       const dir = o.out ?? ".";
       const stem = (file === "-" ? "pattern" : basename(file, extname(file))) + (o.of === undefined ? "" : `-${o.of.replace(/[^\w]+/g, "-").replace(/-+$/, "")}`);
       const toPng = format === "png" ? (await import("@skein/mcp")).toPng : undefined;
@@ -136,7 +142,7 @@ async function main(argv: string[]): Promise<number> {
     case "chart": {
       const format = oneOf("format", o.format ?? "svg", ["svg", "png"]), dir = o.out ?? ".";
       const width = o.width === undefined ? undefined : integer("width", o.width, 64, 4096);
-      const { charts, ...rest } = chartOp(await read(file), { terms: oneOf<Terms>("terms", o.terms ?? "us", ["us", "uk", "pt"]), of: o.of, width });
+      const { charts, ...rest } = chartOp(await load(), { terms: oneOf<Terms>("terms", o.terms ?? "us", ["us", "uk", "pt"]), of: o.of, width });
       const toPng = format === "png" ? (await import("@skein/mcp")).toPng : undefined, stem = file === "-" ? "pattern" : basename(file, extname(file));
       const written: { part: string; format: string; path: string }[] = [];
       if (charts.length) await mkdir(dir, { recursive: true });
@@ -150,11 +156,11 @@ async function main(argv: string[]): Promise<number> {
     case "export": {
       const html = oneOf("format", o.format ?? "text", ["text", "html"]) === "html", terms = oneOf<Terms>("terms", o.terms ?? "us", ["us", "uk", "pt"]);
       if (o.charts && !html) throw new UsageError("--charts needs --format html. To draw charts by themselves, use `chart`.");
-      const source = await read(file), r = html ? pageOp(source, terms, o.charts) : exportOp(source, terms);
+      const source = await load(), r = html ? pageOp(source, terms, o.charts) : exportOp(source, terms);
       return finish(r, () => r.text!.trimEnd());
     }
     case "inspect": {
-      const r = inspectOp(await read(file), operands[1]);
+      const r = inspectOp(await load(), operands[1]);
       return finish(r, () => inspectText(r.result!));
     }
     case "reference": print(o.json ? { reference: REFERENCE } : REFERENCE.trimEnd()); return 0;

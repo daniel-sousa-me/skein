@@ -4,6 +4,9 @@ export interface PatternAst {
   name: string;
   meta: Record<string, string>;
   yarns: { id: string; yarn: Yarn; span: Span }[];
+  /** The sizes the file is written for, and the one that the numbers here are for. */
+  sizes?: string[];
+  size?: string;
   hookMm: number;
   gauge: { stitches: number; rows: number; cm: number };
   /** Colour charts. */

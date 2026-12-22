@@ -2,16 +2,17 @@ import { readFile } from "node:fs/promises";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
-import { chartOp, checkOp, exportOp, EXTENSION, inspectOp, NAME, REFERENCE, renderOp, simulateOp, TITLE, VERSION, VIEWS, type Terms, type View } from "@skein/core";
+import { chartOp, checkOp, chooseSize, exportOp, EXTENSION, inspectOp, NAME, REFERENCE, renderOp, simulateOp, TITLE, VERSION, VIEWS, type Terms, type View } from "@skein/core";
 import { z } from "zod";
 import { PngUnavailable, toPng } from "./png.js";
 
 const input = {
   source: z.string().optional().describe("The pattern text. Give either this or `path`."),
   path: z.string().optional().describe(`Path of a ${EXTENSION} file on this computer.`),
+  size: z.string().optional().describe("For a pattern with several sizes: the one to use, such as `M`. Default: the one the file says."),
 };
 const of = z.string().optional().describe("Only one part, such as `head`, or a part as it is after a row, such as `head.R5`. Use it to compare with the photos of a pattern.");
-type Input = { source?: string; path?: string };
+type Input = { source?: string; path?: string; size?: string };
 
 const readOnly = { readOnlyHint: true, openWorldHint: false };
 
@@ -101,11 +102,17 @@ async function answer(a: Input, op: (source: string) => object): Promise<CallToo
 
 async function read(a: Input): Promise<string | CallToolResult> {
   if ((a.source === undefined) === (a.path === undefined)) return failure("Give either `source` or `path`.");
-  if (a.source !== undefined) return a.source;
+  const sized = (source: string) => {
+    if (a.size === undefined) return source;
+    try { return chooseSize(source, a.size); } catch (e) { return failure((e as Error).message); }
+  };
+  if (a.source !== undefined) return sized(a.source);
   // Other files are none of this server's business, whoever asks.
   if (!a.path!.endsWith(EXTENSION)) return failure(`\`path\` must name a ${EXTENSION} file.`);
-  try { return await readFile(a.path!, "utf8"); }
+  let source;
+  try { source = await readFile(a.path!, "utf8"); }
   catch (e) { return failure(`Cannot read ${a.path}: ${(e as NodeJS.ErrnoException).code ?? e}.`); }
+  return sized(source);
 }
 
 function failure(text: string): CallToolResult {

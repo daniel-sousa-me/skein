@@ -34,9 +34,10 @@ shape:
 
 ```
 file    := header part+ shape?
-header  := ('skein' INT)? 'pattern' STRING  yarn+  hook  gauge  grid*     # other `name "text"` lines are kept as notes
+header  := ('skein' INT)? 'pattern' STRING  yarn+  hook  gauge  sizes?  let*  grid*     # other `name "text"` lines are kept as notes
 yarn    := 'yarn' ID ':' WEIGHT COLOR
 grid    := 'grid' ID ':' STRING ID (',' STRING ID)*  STRING+     # each line of the chart on a line of its own
+sizes   := 'sizes' NAME (',' NAME)* ('make' NAME)?      let := 'let' ID '=' sum     # let body = panel x 2 + 4
 hook    := 'hook' NUMBER 'mm'          gauge   := 'gauge' INT 'sc' 'x' INT 'rows' '=' NUMBER 'cm'
 part    := 'part' ID ('x' INT)? '(' mode ')' ':'  (row | note)+  ending?  note*
 mode    := 'rounds' ('spiral' | 'joined') | 'rows'
@@ -47,14 +48,13 @@ stitch  := loop? KIND INT? target? label?  |  loop? KIND 'grid' ID
 group   := '(' seq ')' target
 repeat  := '[' seq ']' ('x' INT | 'around')          # one item needs no brackets: inc x6, inc around
 target  := 'in' ('next' | 'sp' | 'ring' | 'ch' INT | 'skipped' ('front' | 'behind')? | ref)    # in ch 3: the 3rd chain from the hook
-loop    := 'blo' | 'flo'                             # back or front loop only
-label   := '@' ID          count   := '(' INT ')'
+loop    := 'blo' | 'flo'   label   := '@' ID   count   := '(' INT ')'
 ending  := 'close' | 'fasten off'                    # fasten off is the default
 note    := 'note' STRING                             # on its own line: note "Place the eyes now." It is shown at that point of the written pattern
 ref     := ID ('[' INT ']')? '.' ( ID | 'R' INT ('[' INT ('..' INT)? ']')? )
 ```
 
-One statement per line. Indentation does not matter. Terms are always US.
+One statement per line. Indentation does not matter. **Sizes:** after `sizes S, M, L`, any number of a part or cue may be given for each size, in that order: `sc 60/68/76`, `x6/7/8`, `(60/68/76)`, `R5-R20/24/28`, followed by `R21/25/29`. 0 leaves an item out of a size (`dec x0/1/2`), and a range that ends just before it begins leaves out the row (`R5-R4/5/5`). `make M` says which size to work, and `--size M` overrides it; without either it is the first. `check` reads all of them. A name from `let` can stand wherever a number can, except in row numbers. Terms are always US.
 
 ## Stitches
 

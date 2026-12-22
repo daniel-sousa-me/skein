@@ -8,8 +8,8 @@ export const UNSUPPORTED: Record<string, string> = {
   fsc: "foundation stitches", fhdc: "foundation stitches", fdc: "foundation stitches",
   tss: "Tunisian crochet", tks: "Tunisian crochet", tps: "Tunisian crochet", tfs: "Tunisian crochet",
   tdc: "Tunisian crochet", tunisian: "Tunisian crochet",
-  stitch: "custom stitch definitions", def: "custom definitions", use: "reusable sub-patterns", let: "variables",
-  size: "sizes", strand: "extra strands", rejoin: "rejoined yarn", attach: "attached yarn", until: "conditional repeats",
+  stitch: "custom stitch definitions", def: "custom definitions", use: "reusable sub-patterns",
+  strand: "extra strands", rejoin: "rejoined yarn", attach: "attached yarn", until: "conditional repeats",
   below: "working into rows below", tlo: "third loop work",
 };
 
@@ -33,5 +33,6 @@ export const HABITS: Record<string, string> = {
   picot: "A picot is written `ch 3, slst in ch 3`.",
   cable: "A cable is written `skip 2, fpdc 2, fpdc 2 in skipped`.",
   chart: "A colour chart is written `sc grid heart`, with a `grid heart:` block above the parts.",
+  size: "Sizes are named in the header, `sizes S, M, L`, and numbers are given for each: `sc 60/68/76`.",
   sk: "Skipping is written `skip 1`.",
 };

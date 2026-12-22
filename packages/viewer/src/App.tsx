@@ -1,4 +1,4 @@
-import { compile, EXAMPLES, excerpt, exportPage, EXTENSION, missingText, refOf, salvage, TITLE, workSteps, type CompileResult, type Terms } from "@skein/core";
+import { compile, EXAMPLES, excerpt, exportPage, EXTENSION, missingText, otherSizes, refOf, salvage, TITLE, workSteps, type CompileResult, type Terms } from "@skein/core";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Follow, readPlace, writePlace, type Place } from "./Follow.js";
 import { Editor, type EditorHandle } from "./Editor.js";
@@ -10,7 +10,7 @@ import { Photo, usePhoto } from "./Photo.js";
 import type { Frame } from "./protocol.js";
 import { Scene, type Paint, type Pull, type Tool } from "./Scene.js";
 import { shareUrl } from "./share.js";
-import { cueRef, pinEdit, stitchesOfLine } from "./source.js";
+import { cueRef, pinEdit, sizeEdit, stitchesOfLine } from "./source.js";
 import { Sync, type SyncStatus } from "./sync.js";
 import { Segmented } from "./ui.js";
 import { Written } from "./Written.js";
@@ -42,6 +42,7 @@ export function App({ source: initial, syncKey, notice: firstNotice }: Start) {
   const sync = useRef<Sync>(undefined);
 
   const compiled = useMemo(() => compile(source), [source]);
+  const elsewhere = useMemo(() => otherSizes(source, compiled), [source, compiled]);
   // While the source has errors, the last pattern without errors stays on screen. A file that was
   // opened with errors shows what comes before them.
   const lastGood = useRef<CompileResult>(undefined);
@@ -56,7 +57,7 @@ export function App({ source: initial, syncKey, notice: firstNotice }: Start) {
     return part && last !== undefined ? (only.row === undefined || only.row >= last ? part.id : `${part.id}.R${Math.max(part.rows[0].from, only.row)}`) : undefined;
   }, [only, whole]);
   const current = useMemo(() => (of !== undefined && whole ? excerpt(whole, of) : whole), [of, whole]);
-  const diagnostics = useMemo(() => (current && result ? [...compiled.diagnostics, ...result.diagnostics] : compiled.diagnostics), [compiled, current, result]);
+  const diagnostics = useMemo(() => (current && result ? [...compiled.diagnostics, ...elsewhere, ...result.diagnostics] : [...compiled.diagnostics, ...elsewhere]), [compiled, elsewhere, current, result]);
 
   useEffect(() => {
     engine.onResult = setResult;
@@ -156,7 +157,7 @@ export function App({ source: initial, syncKey, notice: firstNotice }: Start) {
   useEffect(() => { if (!notice) return; const t = setTimeout(() => setNotice(undefined), 6000); return () => clearTimeout(t); }, [notice]);
   useEffect(() => { document.title = shown?.pattern ? `${shown.pattern.name} - ${TITLE}` : TITLE; }, [shown]);
 
-  const errors = compiled.diagnostics.filter((d) => d.severity === "error").length;
+  const errors = [...compiled.diagnostics, ...elsewhere].filter((d) => d.severity === "error").length;
   const warnings = diagnostics.length - errors;
   const size = result?.measurements.boundsCm;
   const pickedStitch = picked !== undefined && !pull ? engine.pattern?.stitches[picked] : undefined;
@@ -200,15 +201,20 @@ export function App({ source: initial, syncKey, notice: firstNotice }: Start) {
           <button type="button" onClick={() => setFit(fit + 1)}>Fit</button>
           {!step && shown && <button type="button" title="Go through the pattern row by row" onClick={follow}>Follow</button>}
           {shown && !photo.url && <label className="button" title="Show a photo of the original beside the model. It stays in this browser.">Photo<input type="file" accept="image/*" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void photo.choose(f); }} /></label>}
+          {!step && compiled.ast?.sizes && <select aria-label="Size" value={compiled.ast.size} onChange={(e) => editor.current!.edit(sizeEdit(source, e.target.value))}>
+            {compiled.ast.sizes.map((s) => <option key={s} value={s}>Size {s}</option>)}
+          </select>}
           {!step && whole?.ast && <OnlyPart parts={whole.ast.parts} only={of === undefined ? undefined : only} onChange={(o) => { if (o?.part !== only?.part) setFit(fit + 1); setTool("turn"); setPicked(undefined); setOnly(o); }} />}
         </div>
         {photo.url && <Photo url={photo.url} onRemove={photo.remove} />}
         {paint === "stitch" && engine.pattern && !step && <Legend pattern={engine.pattern} terms={terms} />}
         {strain && <div className="scale"><span>0%</span><i /><span>15% stretch</span></div>}
         {step ? <Follow pattern={shown!.pattern!} steps={steps} index={at} done={done} terms={terms} onGo={go} onStop={() => setFollowing(false)} /> : <div className="foot">
-          {errors > 0 && shown && (
+          {errors > 0 && shown && (compiled.ok ? (
+            <button type="button" className="chip error" onClick={() => setTab("pattern")}>{errors === 1 ? "1 error" : `${errors} errors`} in other sizes.</button>
+          ) : (
             <button type="button" className="chip error" onClick={() => setTab("pattern")}>{errors === 1 ? "1 error" : `${errors} errors`} in the pattern. {partial ? partial.missing.length ? `Not shown: ${missingText(partial.missing)}.` : "" : "This is the last version without errors."}</button>
-          )}
+          ))}
           {pull && engine.pattern ? (
             <div className="chip pulling">
               <span>Pulling <b>{refOf(engine.pattern, pull.stitch)}</b></span>

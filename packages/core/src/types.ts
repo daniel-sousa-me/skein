@@ -18,6 +18,8 @@ export interface Yarn { weight: string; color: string; [property: string]: unkno
 export interface Pattern {
   format: 1;
   name: string;
+  /** Of the sizes the file is written for, the one that this is. */
+  size?: string;
   meta: Record<string, string>;
   yarns: Record<string, Yarn>;
   contexts: WorkContext[];

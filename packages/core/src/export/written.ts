@@ -84,7 +84,7 @@ class Writer {
     const gauge = ast.gauge;
     const sc = this.term("sc");
 
-    const out: WrittenLine[] = [{ text: `# ${ast.name}` }, { text: "" }];
+    const out: WrittenLine[] = [{ text: `# ${ast.name}` }, { text: "" }, ...(ast.size === undefined ? [] : [{ text: this.say("size", { name: ast.size }) }, { text: "" }])];
     const meta = Object.entries(ast.meta);
     if (meta.length) out.push(...meta.map(([k, v]) => ({ text: `- ${capital(k)}: ${v}` })), { text: "" });
     out.push({ text: `## ${this.say("materials")}` }, { text: "" });

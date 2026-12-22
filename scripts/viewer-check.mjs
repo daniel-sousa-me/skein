@@ -233,6 +233,15 @@ try {
   });
 
   await phone.context().close();
+  await step("phone: choosing a size changes the file and the model", async () => {
+    const page = await open({ ...devices["Pixel 7"] }, plain);
+    await page.locator(".files input[type=file]").setInputFiles({ name: "tube.skein", mimeType: "text/plain", buffer: Buffer.from('pattern "Tube"\nyarn main: worsted #c8553d\nhook 3.5mm\ngauge 20 sc x 22 rows = 10cm\nsizes S, L\npart tube (rounds spiral):\nR1: mr 6\nR2-R4/12: sc 6') });
+    await page.getByLabel("Size", { exact: true }).selectOption("L");
+    await page.waitForFunction(() => /sizes S, L make L/.test(window.skeinText()));
+    await page.getByLabel("Parts to show").selectOption("tube");
+    await page.getByText(/^After round 12$/).waitFor();
+    await page.context().close();
+  });
 
   const wide = await open({ viewport: { width: 1360, height: 820 }, deviceScaleFactor: 2, permissions: ["clipboard-read", "clipboard-write"] }, url);
   await step("wide: the file on disk appears, and edits reach it", async () => {
