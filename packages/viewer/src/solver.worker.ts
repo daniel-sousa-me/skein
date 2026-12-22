@@ -1,4 +1,4 @@
-import { compile, salvage, Simulation, TUNING, type Pattern, type SimResult } from "@skein/core";
+import { compile, excerpt, salvage, Simulation, TUNING, type Pattern, type SimResult } from "@skein/core";
 import type { Frame, ToWorker } from "./protocol.js";
 
 let pattern: Pattern | undefined;
@@ -24,8 +24,8 @@ const post = (positions: Float64Array, strain: Float32Array, r?: SimResult) => {
 self.onmessage = (e: MessageEvent<ToWorker>) => {
   const m = e.data;
   if (m.type === "load") {
-    const compiled = compile(m.source);
-    pattern = compiled.pattern ?? salvage(compiled)?.result.pattern;
+    const compiled = compile(m.source), sound = compiled.pattern ? compiled : salvage(compiled)?.result;
+    pattern = m.of !== undefined && sound ? excerpt(sound, m.of).pattern : sound?.pattern;
     id = m.id;
     home = back = undefined; pulled = false;
     sim = pattern && new Simulation(pattern);

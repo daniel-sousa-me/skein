@@ -25,9 +25,9 @@ export class Engine {
     };
   }
 
-  load(source: string, pattern: Pattern): void {
+  load(source: string, pattern: Pattern, of?: string): void {
     this.incoming = pattern;
-    this.send({ type: "load", id: ++this.id, source });
+    this.send({ type: "load", id: ++this.id, source, of });
   }
   pull(stitch: number, at: [number, number, number]): void { this.send({ type: "pull", id: this.id, stitch, at }); }
   release(): void { this.send({ type: "release", id: this.id }); }

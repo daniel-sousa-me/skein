@@ -1,10 +1,11 @@
-import { compile, EXAMPLES, exportPage, EXTENSION, missingText, refOf, salvage, TITLE, workSteps, type CompileResult, type Terms } from "@skein/core";
+import { compile, EXAMPLES, excerpt, exportPage, EXTENSION, missingText, refOf, salvage, TITLE, workSteps, type CompileResult, type Terms } from "@skein/core";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Follow, readPlace, writePlace, type Place } from "./Follow.js";
 import { Editor, type EditorHandle } from "./Editor.js";
 import { Engine } from "./engine.js";
 import { writeDraft, type Start } from "./initial.js";
 import { Legend } from "./Legend.js";
+import { OnlyPart, type Only } from "./OnlyPart.js";
 import { Photo, usePhoto } from "./Photo.js";
 import type { Frame } from "./protocol.js";
 import { Scene, type Paint, type Pull, type Tool } from "./Scene.js";
@@ -24,6 +25,7 @@ export function App({ source: initial, syncKey, notice: firstNotice }: Start) {
   const [tool, setTool] = useState<Tool>("turn");
   const [paint, setPaint] = useState<Paint>("yarn"), strain = paint === "strain";
   const [soft, setSoft] = useState(false);
+  const [only, setOnly] = useState<Only>();
   const [terms, setTerms] = useState<Terms>("us");
   const [place, setPlace] = useState<Place>();
   const [following, setFollowing] = useState(false);
@@ -46,8 +48,14 @@ export function App({ source: initial, syncKey, notice: firstNotice }: Start) {
   if (compiled.ok) lastGood.current = compiled;
   const sound = useMemo(() => salvage(compiled), [compiled]);
   const partial = lastGood.current ? undefined : sound;
-  const current = compiled.ok ? compiled : partial?.result;
   const shown = lastGood.current ?? partial?.result;
+  const whole = compiled.ok ? compiled : partial?.result;
+  /** One part by itself, if it is still in the pattern. */
+  const of = useMemo(() => {
+    const part = only && whole?.ast?.parts.find((p) => p.id === only.part), last = part?.rows[part.rows.length - 1]?.to;
+    return part && last !== undefined ? (only.row === undefined || only.row >= last ? part.id : `${part.id}.R${Math.max(part.rows[0].from, only.row)}`) : undefined;
+  }, [only, whole]);
+  const current = useMemo(() => (of !== undefined && whole ? excerpt(whole, of) : whole), [of, whole]);
   const diagnostics = useMemo(() => (current && result ? [...compiled.diagnostics, ...result.diagnostics] : compiled.diagnostics), [compiled, current, result]);
 
   useEffect(() => {
@@ -59,9 +67,9 @@ export function App({ source: initial, syncKey, notice: firstNotice }: Start) {
   useEffect(() => {
     if (!current?.pattern) return;
     const pattern = current.pattern;
-    const t = setTimeout(() => { setPull(undefined); setPicked(undefined); setResult(undefined); engine.load(source, pattern); }, engine.pattern ? 180 : 0);
+    const t = setTimeout(() => { setPull(undefined); setPicked(undefined); setResult(undefined); engine.load(source, pattern, of); }, engine.pattern ? 180 : 0);
     return () => clearTimeout(t);
-  }, [current, source, engine]);
+  }, [current, source, of, engine]);
 
   useEffect(() => {
     if (!syncKey) return;
@@ -90,7 +98,7 @@ export function App({ source: initial, syncKey, notice: firstNotice }: Start) {
   const done = Math.min(place?.done ?? 0, step?.moves.length ?? 0);
   const go = useCallback((i: number, moves = 0) => { const p = { step: steps[i].id, done: moves }; setPlace(p); if (name !== undefined) writePlace(name, p); }, [steps, name]);
   const follow = () => {
-    setPull(undefined); setPicked(undefined); setLine(undefined); setTool("turn"); setPaint("yarn"); engine.release();
+    setPull(undefined); setPicked(undefined); setLine(undefined); setTool("turn"); setPaint("yarn"); setOnly(undefined); engine.release();
     setPlace(readPlace(name!)); setFollowing(true); setTab("model");
   };
   /** What is on the hook now, and which finishing touches are already there. */
@@ -129,7 +137,7 @@ export function App({ source: initial, syncKey, notice: firstNotice }: Start) {
     lastGood.current = undefined;
     editor.current!.replaceAll(text.replace(/\r\n?/g, "\n"));
     if (sync.current) sync.current.edit(text); else writeDraft(text);
-    setLine(undefined); setPicked(undefined); setFollowing(false); setFit((n) => n + 1);
+    setLine(undefined); setPicked(undefined); setFollowing(false); setOnly(undefined); setFit((n) => n + 1);
   };
   const share = async () => {
     const url = await shareUrl(source);
@@ -152,7 +160,7 @@ export function App({ source: initial, syncKey, notice: firstNotice }: Start) {
   const warnings = diagnostics.length - errors;
   const size = result?.measurements.boundsCm;
   const pickedStitch = picked !== undefined && !pull ? engine.pattern?.stitches[picked] : undefined;
-  const print = compiled.ok && result && engine.frame ? () => printPage(exportPage(compiled, { ...result, positions: Float64Array.from(engine.frame!.positions), strain: engine.frame!.strain }, { terms })) : undefined;
+  const print = compiled.ok && of === undefined && result && engine.frame ? (charts: boolean) => printPage(exportPage(compiled, { ...result, positions: Float64Array.from(engine.frame!.positions), strain: engine.frame!.strain }, { terms, charts })) : undefined;
   const written = shown && <Written onPrint={print} result={shown} terms={terms} line={step ? step.source : line} onTerms={setTerms} onLine={(n) => {
     const to = steps.findIndex((s) => s.source === n);
     if (to >= 0) { go(to); setTab("model"); return; }
@@ -185,13 +193,14 @@ export function App({ source: initial, syncKey, notice: firstNotice }: Start) {
       <section className="pane model" aria-label="Model">
         <Scene engine={engine} tool={tool} paint={paint} soft={soft} lit={progress?.lit ?? lit} progress={progress} picked={picked} pull={pull} fit={fit} onPick={step ? ignore : pick} onPull={drag} />
         <div className="tools">
-          {!step && <Segmented label="Dragging" value={tool} onChange={setTool} options={[{ value: "turn", label: "Turn", title: "Drag to turn the model" }, { value: "pull", label: "Pull", title: "Drag a stitch to pull on the fabric" }]} />}
+          {!step && of === undefined && <Segmented label="Dragging" value={tool} onChange={setTool} options={[{ value: "turn", label: "Turn", title: "Drag to turn the model" }, { value: "pull", label: "Pull", title: "Drag a stitch to pull on the fabric" }]} />}
           <button type="button" aria-pressed={soft} title="Show soft yarn, as in the finished piece" onClick={() => setSoft(!soft)}>Preview</button>
           {!step && <button type="button" aria-pressed={paint === "stitch"} title="A colour for each kind of stitch" onClick={() => setPaint(paint === "stitch" ? "yarn" : "stitch")}>Stitches</button>}
           {!step && <button type="button" aria-pressed={strain} onClick={() => setPaint(strain ? "yarn" : "strain")}>Strain</button>}
           <button type="button" onClick={() => setFit(fit + 1)}>Fit</button>
           {!step && shown && <button type="button" title="Go through the pattern row by row" onClick={follow}>Follow</button>}
           {shown && !photo.url && <label className="button" title="Show a photo of the original beside the model. It stays in this browser.">Photo<input type="file" accept="image/*" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void photo.choose(f); }} /></label>}
+          {!step && whole?.ast && <OnlyPart parts={whole.ast.parts} only={of === undefined ? undefined : only} onChange={(o) => { if (o?.part !== only?.part) setFit(fit + 1); setTool("turn"); setPicked(undefined); setOnly(o); }} />}
         </div>
         {photo.url && <Photo url={photo.url} onRemove={photo.remove} />}
         {paint === "stitch" && engine.pattern && !step && <Legend pattern={engine.pattern} terms={terms} />}

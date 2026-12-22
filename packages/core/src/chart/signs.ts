@@ -80,7 +80,7 @@ export function strokes(sign: Sign, crowd = 1): Stroke[] {
         const way = t.post === "front" ? -1 : 1;
         line(top, at(f, 0, 0.18), at(f, 0.03 * way, 0.02), at(f, 0.12 * way, -0.09), at(f, 0.25 * way, -0.1), at(f, 0.35 * way, 0), at(f, 0.36 * way, 0.14));
       } else line(start, top);
-      for (let b = 0; b < bars; b++) slash(start, top, (sign.stitch.lap ? 0.76 : 0.56) + (b - (bars - 1) / 2) * (0.34 / Math.max(1, l - 0.2)), 0.22, 0.09);
+      for (let b = 0; b < bars; b++) slash(start, top, (sign.crossed ? 0.78 : 0.56) + (b - (bars - 1) / 2) * (0.34 / Math.max(1, l - 0.2)), 0.22, 0.09);
       if (t.kind === "sc") slash(start, top, 0.55, 0.22, 0);
     }
     if (t.loop) {

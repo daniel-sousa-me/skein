@@ -1,7 +1,7 @@
 import type { Diagnostic, Measurements } from "@skein/core";
 
 export type ToWorker =
-  | { type: "load"; id: number; source: string }
+  | { type: "load"; id: number; source: string; /** Only one part, or a part up to a row. */ of: string | undefined }
   | { type: "pull"; id: number; stitch: number; at: [number, number, number] }
   | { type: "release"; id: number };
 

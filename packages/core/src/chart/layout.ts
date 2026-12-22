@@ -16,6 +16,8 @@ export interface Sign {
   top: Spot;
   /** Along the row in the direction of work, for chains and dots. */
   along: Spot;
+  /** It crosses other stitches, or they cross it. */
+  crossed?: boolean;
 }
 
 export interface Chart {
@@ -41,6 +43,8 @@ const TIGHT = 0.5, CHAIN = 0.86;
 const SLOT = 1.3;
 /** Pieces larger than this are not simulated to find their outline. */
 const MOST = 4000;
+/** Flat pieces with corners are drawn this much larger than their signs, which leaves room for turning chains and numbers. */
+const AIRY = 1.25;
 
 /** Along the row, and away from its foundation. Rounds measure along in radians, and away from the centre. */
 type Place = [number, number];
@@ -51,7 +55,7 @@ const free = (s: Stitch) => s.kind === "ch" && !s.anchors.length;
 
 /** Lays out one part as a symbol chart, seen from the right side: rows upwards, and rounds counter-clockwise. */
 export function layChart(pattern: Pattern, part: Part): Chart {
-  const { stitches } = pattern, rounds = part.mode !== "rows", motif = rounds && isMotif(pattern, part), bases = uncross(pattern).pattern.stitches;
+  const { legs } = uncross(pattern), { stitches } = pattern, rounds = part.mode !== "rows", motif = rounds && isMotif(pattern, part), bases = uncross(pattern).pattern.stitches;
   /** Rounds are drawn as circles for now. */
   let loop = rounds;
   // The hook moves from right to left on the side that faces it.
@@ -68,7 +72,7 @@ export function layChart(pattern: Pattern, part: Part): Chart {
   let circle: { signs: number; starts: number } | undefined;
   const add = (s: Stitch, row: number, top: Place, feet: Place[], along: Place) => {
     const a = spot(top), b = spot([top[0] + along[0] * unit(top[1]) * 0.05, top[1] + along[1] * 0.05]), l = length(b[0] - a[0], b[1] - a[1]);
-    const sign: Sign = { stitch: s, row, top: a, feet: feet.map(spot), along: [(b[0] - a[0]) / l, (b[1] - a[1]) / l] };
+    const sign: Sign = { stitch: s, row, top: a, feet: feet.map(spot), along: [(b[0] - a[0]) / l, (b[1] - a[1]) / l], ...(legs.has(s.id) && { crossed: true }) };
     chart.signs.push(sign); place(s.id, top);
   };
 
@@ -169,7 +173,7 @@ export function layChart(pattern: Pattern, part: Part): Chart {
     /** From one stitch to the next, and to the first one from the start of the row. */
     const together = (a: Node, b: Node) => a.s.anchors.length === 1 && b.s.anchors.length === 1 && b.feet.length > 0 && (a.s.anchors[0].stitch === b.s.anchors[0].stitch || (a.s.anchors[0].site === "space" && b.s.anchors[0].site === "space"));
     /** Tall stitches that share a place fan out, and need less room. */
-    const gaps = nodes.map((n, i) => (!i ? 0 : !n.chains.length && together(nodes[i - 1], n) ? ((TALL[n.s.kind] ?? 1) > 1 && (TALL[nodes[i - 1].s.kind] ?? 1) > 1 ? 0.62 : 0.8) : 1) + TIGHT * n.chains.length + (i ? spurRoom(i - 1) : 0));
+    const gaps = nodes.map((n, i) => (!i ? 0 : !n.chains.length && together(nodes[i - 1], n) ? ((TALL[n.s.kind] ?? 1) > 1 && (TALL[nodes[i - 1].s.kind] ?? 1) > 1 ? 0.62 : 0.8) : 0.88) + TIGHT * n.chains.length + (i ? spurRoom(i - 1) : 0));
     const closing = 1 + TIGHT * trailing.length + spurRoom(nodes.length - 1) + (turning.length ? 0.9 : 0) + (loop ? SLOT : 0);
     const need = gaps.reduce((a, b) => a + b, 0) + closing;
     const ringed = nodes.some((n) => !n.feet.length);
@@ -179,7 +183,7 @@ export function layChart(pattern: Pattern, part: Part): Chart {
     const inner = ringed ? ringRadius(chart, need) : 0;
     if (ringed) nodes.forEach((n, i) => {
       // Around a ring, everything is spread evenly.
-      const share = nodes.map((q, k) => (k ? 1 : 0) + CHAIN * q.chains.length), total = share.reduce((a, b) => a + b, 0) + 1 + CHAIN * trailing.length;
+      const share = nodes.map((q, k) => (k ? 1 : 0) + CHAIN * q.chains.length), total = share.reduce((a, b) => a + b, 0) + 1 + CHAIN * trailing.length + (motif ? 0 : 0.9);
       n.want = (share.slice(0, i + 1).reduce((a, b) => a + b, 0) * TAU) / total;
     });
     const base = (n: Node) => (n.feet.length ? n.feet.reduce((t, f) => t + f[1], 0) / n.feet.length : inner);
@@ -194,7 +198,9 @@ export function layChart(pattern: Pattern, part: Part): Chart {
     const wants = nodes.map((n) => forward * n.want!);
     // More stitches than fit over the row before stand closer together, as far as they can be told apart.
     const wide = Math.max(...wants) - Math.min(...wants) + 2, asked = gaps.reduce((a, b) => a + b, 0), squeeze = loop || asked <= wide ? 1 : Math.max(0.62, wide / asked);
-    let at = spread(wants, gaps.map((g) => g * u * squeeze));
+    // One that has its base to itself stays over it, and those that share one make way.
+    const alone = nodes.map((n, i) => (n.feet.length && ![nodes[i - 1], nodes[i + 1]].some((q) => q && together(q, n)) ? 8 : 1));
+    let at = spread(wants, gaps.map((g) => g * u * squeeze), alone);
     // A round must not run into its own beginning.
     const room = TAU - closing * u;
     if (loop && at[at.length - 1] - at[0] > room) {
@@ -228,7 +234,7 @@ export function layChart(pattern: Pattern, part: Part): Chart {
     }
     if (join) {
       const f = nodes[0];
-      add(join, row.number, loop ? [f.at - 0.62 * unit(topOf(f)), topOf(f) + 0.05] : [nodes[nodes.length - 1].at + 0.6 + CHAIN * trailing.length, topOf(nodes[nodes.length - 1])], [], [1, 0]);
+      add(join, row.number, loop ? [f.at, topOf(f) + 0.06] : [nodes[nodes.length - 1].at + 0.6 + CHAIN * trailing.length, topOf(nodes[nodes.length - 1])], [], [1, 0]);
     }
     const f = nodes[0], v = (base(f) + topOf(f)) / 2;
     chart.starts.push({ row: row.number, at: spot([f.at - forward * (1.15 + (!turning.length ? 0 : turning.length * CHAIN > topOf(f) - base(f) + 1 ? 2.2 : 0.8)) * unit(v), v]) });
@@ -301,15 +307,15 @@ function ringRadius(chart: Chart, need: number): number {
 const length = (x: number, y: number) => Math.sqrt(x * x + y * y);
 
 /** Places as near to where they want to be as the gaps between them allow, in the least-squares sense. */
-export function spread(want: number[], gaps: number[]): number[] {
+export function spread(want: number[], gaps: number[], weight?: number[]): number[] {
   const offset: number[] = [];
   gaps.forEach((g, i) => offset.push(i ? offset[i - 1] + g : 0));
-  const pools: { mean: number; n: number }[] = [];
+  const pools: { mean: number; n: number; w: number }[] = [];
   want.forEach((w, i) => {
-    let pool = { mean: w - offset[i], n: 1 };
+    let pool = { mean: w - offset[i], n: 1, w: weight?.[i] ?? 1 };
     while (pools.length && pools[pools.length - 1].mean > pool.mean) {
       const p = pools.pop()!;
-      pool = { mean: (p.mean * p.n + pool.mean * pool.n) / (p.n + pool.n), n: p.n + pool.n };
+      pool = { mean: (p.mean * p.w + pool.mean * pool.w) / (p.w + pool.w), n: p.n + pool.n, w: p.w + pool.w };
     }
     pools.push(pool);
   });
@@ -348,7 +354,7 @@ function settle(chart: Chart, pattern: Pattern): void {
   const sim = simulate(alone);
   if (!sim.converged) return;
   const mm = pattern.contexts[0].stitchMm, x = sim.positions;
-  let flat = own.map((_, i): Spot => [x[3 * i] / mm, x[3 * i + 2] / mm]);
+  let flat = own.map((_, i): Spot => [(AIRY * x[3 * i]) / mm, (AIRY * x[3 * i + 2]) / mm]);
   // Rounds run counter-clockwise on the right side.
   const last = part.rows[part.rows.length - 1].stitches.filter((id) => pattern.stitches[id].counted).map(at), middle = mean(last.map((i) => flat[i]));
   flat = flat.map(([a, b]) => [a - middle[0], b - middle[1]]);
@@ -400,13 +406,13 @@ function settle(chart: Chart, pattern: Pattern): void {
     // Turning chains and joins stand beside the first stitch.
     const f = mine.find((q) => q.stitch.counted && q.feet.length);
     if (!f) continue;
-    const foot = f.feet[0], up: Spot = [f.top[0] - foot[0], f.top[1] - foot[1]], tall = length(...up) || 1, back: Spot = [(up[1] / tall) * 0.95, (-up[0] / tall) * 0.95];
+    const foot = f.feet[0], up: Spot = [f.top[0] - foot[0], f.top[1] - foot[1]], tall = length(...up) || 1, back: Spot = [(up[1] / tall) * 0.5, (-up[0] / tall) * 0.5];
     const turning = mine.filter((q) => !q.stitch.counted && free(q.stitch));
     turning.forEach((q, j) => { const t = (j + 0.5) / turning.length; q.top = [foot[0] + back[0] + up[0] * t, foot[1] + back[1] + up[1] * t]; q.along = [up[0] / tall, up[1] / tall]; });
     const join = mine[mine.length - 1];
-    if (!join.stitch.counted && join.stitch.kind === "slst") { join.top = [f.top[0] + back[0] * 0.65, f.top[1] + back[1] * 0.65]; join.feet = []; }
+    if (!join.stitch.counted && join.stitch.kind === "slst") { join.top = [f.top[0] + (0.06 * up[0]) / tall, f.top[1] + (0.06 * up[1]) / tall]; join.feet = []; }
     const at = chart.starts.find((q) => q.row === row.number);
-    if (at) at.at = [foot[0] + up[0] / 2 + back[0] * (turning.length ? 1.6 : 0.6), foot[1] + up[1] / 2 + back[1] * (turning.length ? 1.6 : 0.6)];
+    if (at) at.at = [foot[0] + up[0] / 2 + back[0] * (turning.length ? 1.75 : 1.3), foot[1] + up[1] / 2 + back[1] * (turning.length ? 1.75 : 1.3)];
   }
   const joined = chart.signs.find((q) => q.row === part.rows[0].number && !q.stitch.counted);
   if (joined) { const f = signs.get(part.rows[0].stitches[0])!; joined.top = [f.top[0] - f.along[0] * 0.5, f.top[1] - f.along[1] * 0.5]; joined.feet = []; }

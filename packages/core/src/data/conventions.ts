@@ -20,7 +20,7 @@ export type PhraseKey =
   | "stuffLight" | "stuffMedium" | "stuffFirm" | "sew" | "sewFlat"
   | "placeRow" | "placeStitch" | "placeRange" | "placeLabel"
   | "placeSide" | "placeOtherSide" | "placeEnds" | "placeUnder" | "onto" | "ontoOne" | "ontoRow" | "ontoStart" | "ontoBack" | "inChain" | "inSkipped" | "inSkippedFront" | "inSkippedBehind" | "inYarn"
-  | "chartRounds" | "chartUnrolled" | "chartAllUnrolled" | "chartRowsOdd" | "chartRowsEven" | "chartBorrowed" | "chartAsMade" | "chartRing"
+  | "chartRounds" | "chartUnrolled" | "chartAllUnrolled" | "chartRowsOdd" | "chartRowsEven" | "chartBorrowed" | "chartAsMade" | "chartSide" | "chartSpiral" | "chartSpace" | "chartRing"
   | "eyes" | "googlyEyes" | "beads" | "cuts" | "fixEye" | "fixBead" | "glue" | "embroider"
   | "stKey" | "stName" | "roundKey" | "roundName" | "spaceKey" | "spaceName" | "loopKeyBack" | "loopNameBack" | "loopKeyFront" | "loopNameFront";
 
@@ -53,6 +53,7 @@ const english = {
   chartRowsOdd: "Start at the bottom. Each row begins at its number: odd rows go from right to left, and even rows from left to right.",
   chartRowsEven: "Start at the bottom. Each row begins at its number: odd rows go from left to right, and even rows from right to left.",
   chartBorrowed: "Grey: stitches of a finished piece to work into.", chartAsMade: "Each sign names the stitch as you make it, on both sides of the work.", chartRing: "magic ring",
+  chartSide: "The right side faces you in the rows that go from right to left.", chartSpiral: "The rounds go on in a spiral, without a join.", chartSpace: "Stitches over a run of chains go into the space under it, around the chains.",
   stKey: "st(s)", stName: "stitch(es)", roundKey: "Rnd", roundName: "round", spaceKey: "ch-sp", spaceName: "chain space",
   loopKeyBack: "blo", loopNameBack: "back loop only", loopKeyFront: "flo", loopNameFront: "front loop only",
 } as const;
@@ -110,6 +111,7 @@ export const CONVENTIONS: Record<string, Convention> = {
       chartRowsOdd: "Começar em baixo. Cada carreira começa no seu número: as ímpares vão da direita para a esquerda e as pares da esquerda para a direita.",
       chartRowsEven: "Começar em baixo. Cada carreira começa no seu número: as ímpares vão da esquerda para a direita e as pares da direita para a esquerda.",
       chartBorrowed: "A cinzento: pontos de uma peça já feita, sobre os quais se trabalha.", chartAsMade: "Cada símbolo indica o ponto tal como é feito, dos dois lados do trabalho.", chartRing: "anel mágico",
+      chartSide: "O lado direito está virado para si nas carreiras que vão da direita para a esquerda.", chartSpiral: "As voltas continuam em espiral, sem unir.", chartSpace: "Os pontos por cima de um grupo de correntes trabalham-se no espaço por baixo, à volta das correntes.",
       stKey: "pt(s)", stName: "ponto(s)", roundKey: "Volta", roundName: "volta", spaceKey: "esp de corr", spaceName: "espaço de correntes",
       loopKeyBack: "alça de trás", loopNameBack: "trabalhar só na alça de trás", loopKeyFront: "alça da frente", loopNameFront: "trabalhar só na alça da frente",
     },

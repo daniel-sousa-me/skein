@@ -74,9 +74,9 @@ export function exportOp(source: string, terms: Terms = "us"): ExportOutcome {
 }
 
 /** The written pattern as a web page to print, with a picture. */
-export function pageOp(source: string, terms: Terms = "us"): ExportOutcome {
+export function pageOp(source: string, terms: Terms = "us", withCharts = false): ExportOutcome {
   const { compiled, sim, diagnostics } = solve(source);
-  return sim ? { ok: true, terms, text: exportPage(compiled, sim, { terms }), diagnostics } : { ok: false, terms, diagnostics };
+  return sim ? { ok: true, terms, text: exportPage(compiled, sim, { terms, charts: withCharts }), diagnostics } : { ok: false, terms, diagnostics };
 }
 
 /** Symbol charts, one for each part. */

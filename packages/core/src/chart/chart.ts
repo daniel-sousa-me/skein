@@ -92,8 +92,13 @@ function draw(pattern: Pattern, part: Part, chart: Chart, title: string, opts: {
   const odd = part.rows.find((r) => r.number > 0)?.number ?? 1;
   if (loop) paragraph(chart.unrolled === undefined ? say("chartRounds") : chart.unrolled === (part.rows[1] ?? part.rows[0]).number ? say("chartAllUnrolled") : `${say("chartRounds")} ${say("chartUnrolled", { n: chart.unrolled })}`);
   else if (part.rows.length > 1) paragraph(say((chart.leftward ?? true) === (odd % 2 === 1) ? "chartRowsOdd" : "chartRowsEven"));
+  if (!loop && part.rows.length > 2) paragraph(say("chartSide"));
+  if (part.mode === "rounds-spiral") paragraph(say("chartSpiral"));
   if (part.rows[0].offers !== undefined) paragraph(say("chartBorrowed"));
+  const spaces = chart.signs.filter((s) => s.stitch.anchors[0]?.site === "space");
+  if (spaces.length) paragraph(say("chartSpace"));
   if (!loop && chart.signs.some((s) => { const t = traits(s.stitch); return t.post || t.loop || t.form; })) paragraph(say("chartAsMade"));
+  paragraph(say(part.ending === "close" ? "close" : "fastenOff"));
   y += 12;
 
   // The key, in the order of the stitch table.
@@ -114,6 +119,11 @@ function draw(pattern: Pattern, part: Part, chart: Chart, title: string, opts: {
     const lines = strokes({ stitch: { ...s, chains: undefined }, row: 0, feet, top: [0, flat ? 0.2 : tall], along: [1, 0] });
     if (t.kind === "ch" || !seen.size) { if ([...rest].filter((q) => q.kind === "ch")[0] !== s) continue; }
     entry(lines, nameOf(pattern, t, opts.terms), tall);
+  }
+  const turning = new Map(chart.signs.filter((q) => q.stitch.chains).map((q) => [`${q.stitch.chains} ${q.stitch.kind}`, q.stitch]));
+  for (const s of turning.values()) {
+    const tall = 0.62 * s.chains!, st = pattern.stitchDefs;
+    entry(strokes({ stitch: s, row: 0, feet: [[0, 0]], top: [0, tall], along: [1, 0] }), say("countsAs", { chains: say("stitch", { st: st.ch.terms[opts.terms], n: s.chains! }), st: st[s.kind].terms[opts.terms] }), tall);
   }
   if (yarns.size > 1) for (const id of yarns) {
     const stitch = chart.signs.find((s) => pattern.contexts[s.stitch.context].yarns[0] === id)!.stitch.id, x = margin + 15;

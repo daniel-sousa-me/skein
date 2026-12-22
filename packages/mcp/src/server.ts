@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
-import { checkOp, exportOp, EXTENSION, inspectOp, NAME, REFERENCE, renderOp, simulateOp, TITLE, VERSION, VIEWS, type Terms, type View } from "@skein/core";
+import { chartOp, checkOp, exportOp, EXTENSION, inspectOp, NAME, REFERENCE, renderOp, simulateOp, TITLE, VERSION, VIEWS, type Terms, type View } from "@skein/core";
 import { z } from "zod";
 import { PngUnavailable, toPng } from "./png.js";
 
@@ -53,6 +53,20 @@ export function createServer(): McpServer {
       if (e instanceof PngUnavailable) return failure(e.message);
       throw e;
     }
+    return { content };
+  });
+
+  server.registerTool("chart", {
+    title: "Draw symbol charts", annotations: readOnly,
+    description: "Returns a symbol chart of each part as PNG, with a key: rows from the bottom up, rounds from the middle outwards, and the sides of balls and tubes unrolled into rows. Compare it with the chart that a pattern comes with.",
+    inputSchema: { ...input, terms: z.enum(["us", "uk", "pt"]).optional().describe("Terms of the key. Default: us."), width: z.number().int().min(64).max(2048).optional().describe("Width in pixels. Default: large enough to read."), of },
+  }, async (a) => {
+    const source = await read(a);
+    if (typeof source !== "string") return source;
+    const { charts, ...rest } = chartOp(source, { terms: a.terms as Terms | undefined, of: a.of, width: a.width });
+    const content: CallToolResult["content"] = [{ type: "text", text: JSON.stringify({ ...rest, charts: charts.map((c) => ({ part: c.part })) }) }];
+    try { for (const c of charts) content.push({ type: "image", mimeType: "image/png", data: Buffer.from(await toPng(c.svg)).toString("base64") }); }
+    catch (e) { if (e instanceof PngUnavailable) return failure(e.message); throw e; }
     return { content };
   });
 

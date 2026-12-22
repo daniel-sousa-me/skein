@@ -207,6 +207,31 @@ try {
     await phone.locator(".written-body button", { hasText: /^(Rnd|Volta) 3:/ }).first().click();
     assert.match(await now.innerText(), /^(Rnd|Volta) 3: /);
   });
+  await step("phone: one part by itself, and as it is after a round", async () => {
+    await phone.getByRole("button", { name: "Stop" }).click();
+    await phone.getByLabel("Parts to show").selectOption("ear");
+    await phone.getByText(/^After round 4$/).waitFor();
+    const size = async () => { await phone.waitForFunction(() => /cm$/.test(document.querySelector(".readout")?.firstChild?.textContent ?? "")); return phone.locator(".readout").innerText(); };
+    const before = await size();
+    await phone.getByRole("button", { name: "One row less" }).click();
+    await phone.getByText(/^After round 3$/).waitFor();
+    await phone.waitForFunction((b) => { const t = document.querySelector(".readout").innerText; return /cm/.test(t) && t !== b; }, before);
+    await snap(phone, "phone-part");
+    await phone.getByLabel("Parts to show").selectOption("");
+    assert.equal(await phone.getByRole("button", { name: "One row less" }).count(), 0);
+  });
+  await step("phone: symbol charts lead back to their lines", async () => {
+    await phone.getByRole("button", { name: "Written" }).click();
+    await phone.getByRole("button", { name: "Chart", exact: true }).click();
+    assert.equal(await phone.locator(".chart svg").count(), 2);
+    await phone.locator(".chart [data-stitch='20']").first().click();
+    assert.ok(await phone.locator(".chart .lit").count() > 5);
+    await snap(phone, "phone-symbols");
+    await phone.getByRole("button", { name: "Text", exact: true }).click();
+    assert.equal(await phone.locator(".written-body .linked").count(), 1);
+    await phone.getByRole("button", { name: "Model" }).click();
+  });
+
   await phone.context().close();
 
   const wide = await open({ viewport: { width: 1360, height: 820 }, deviceScaleFactor: 2, permissions: ["clipboard-read", "clipboard-write"] }, url);

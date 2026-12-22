@@ -28,6 +28,7 @@ const USAGE = `${NAME} ${VERSION}: compile, simulate and draw crochet patterns
   ${NAME} export <file>           Print the written pattern.
       --terms us|uk|pt           Default us.
       --format text|html         html is a page to print, with a picture. Default text.
+      --charts                   With html: add a symbol chart of each part.
   ${NAME} chart <file>            Draw a symbol chart of each part, with a key.
       --format svg|png           Default svg.
       --terms us|uk|pt           For the key. Default us.
@@ -48,7 +49,7 @@ class UsageError extends Error {}
 const OPTIONS = {
   json: { type: "boolean" }, help: { type: "boolean", short: "h" }, version: { type: "boolean", short: "v" },
   out: { type: "string" }, "max-steps": { type: "string" }, view: { type: "string" }, format: { type: "string" }, color: { type: "string" },
-  width: { type: "string" }, terms: { type: "string" }, port: { type: "string" }, host: { type: "string" }, of: { type: "string" },
+  width: { type: "string" }, terms: { type: "string" }, port: { type: "string" }, host: { type: "string" }, of: { type: "string" }, charts: { type: "boolean" },
 } as const;
 type Option = keyof typeof OPTIONS;
 
@@ -56,7 +57,7 @@ const ALLOWED: Record<string, { options: Option[]; operands: [number, number]; n
   check: { options: [], operands: [1, 1], needs: "a file" },
   sim: { options: ["out", "max-steps", "of"], operands: [1, 1], needs: "a file" },
   render: { options: ["out", "view", "format", "color", "width", "of"], operands: [1, 1], needs: "a file" },
-  export: { options: ["terms", "format"], operands: [1, 1], needs: "a file" },
+  export: { options: ["terms", "format", "charts"], operands: [1, 1], needs: "a file" },
   chart: { options: ["out", "format", "terms", "width", "of"], operands: [1, 1], needs: "a file" },
   inspect: { options: [], operands: [2, 2], needs: "a file and a reference such as head.R4[2]" },
   reference: { options: [], operands: [0, 0] },
@@ -147,8 +148,9 @@ async function main(argv: string[]): Promise<number> {
       return finish({ ...rest, charts: written } as { ok: boolean; diagnostics: Diagnostic[] }, () => written.map((w) => `Wrote ${w.path}`).join("\n"));
     }
     case "export": {
-      const op = oneOf("format", o.format ?? "text", ["text", "html"]) === "html" ? pageOp : exportOp;
-      const r = op(await read(file), oneOf<Terms>("terms", o.terms ?? "us", ["us", "uk", "pt"]));
+      const html = oneOf("format", o.format ?? "text", ["text", "html"]) === "html", terms = oneOf<Terms>("terms", o.terms ?? "us", ["us", "uk", "pt"]);
+      if (o.charts && !html) throw new UsageError("--charts needs --format html. To draw charts by themselves, use `chart`.");
+      const source = await read(file), r = html ? pageOp(source, terms, o.charts) : exportOp(source, terms);
       return finish(r, () => r.text!.trimEnd());
     }
     case "inspect": {
