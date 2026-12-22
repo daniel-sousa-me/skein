@@ -55,3 +55,21 @@ export function stitchesOfLine(pattern: Pattern, line: number): number[] {
     }
   });
 }
+
+type Edit = { from: number; to: number; insert: string };
+/** Changes the first place that fits, on one line of the file. */
+function editLine(source: string, line: number, at: RegExp, insert: string): Edit | undefined {
+  const lines = source.split("\n"), text = lines[line - 1], m = text === undefined ? null : at.exec(text);
+  if (!m) return undefined;
+  const from = lines.slice(0, line - 1).reduce((sum, l) => sum + l.length + 1, 0) + m.index;
+  return { from, to: from + m[0].length, insert };
+}
+const lineOf = (source: string, word: string) => source.split("\n").findIndex((l) => new RegExp(`^\\s*${word}\\b`).test(l)) + 1;
+
+export function colorEdit(source: string, line: number, hex: string): Edit | undefined { return editLine(source, line, /#(?:[0-9a-f]{6}|[0-9a-f]{3})\b/i, hex); }
+export function gaugeEdit(source: string, stitches: number, rows: number, cm: number): Edit | undefined { return editLine(source, lineOf(source, "gauge"), /gauge\b[^#]*?(?=\s*(?:#|$))/, `gauge ${stitches} sc x ${rows} rows = ${cm}cm`); }
+export function hookEdit(source: string, mm: number): Edit | undefined { return editLine(source, lineOf(source, "hook"), /hook\b[^#]*?(?=\s*(?:#|$))/, `hook ${mm}mm`); }
+/** What one ball weighs, and how long its yarn is. */
+export function ballEdit(source: string, line: number, g: number, m: number): Edit | undefined {
+  return editLine(source, line, /(?<=#(?:[0-9a-f]{6}|[0-9a-f]{3}))(?:\s*,[^#]*?(?=\s*(?:#|$)))?/i, `, ${g}g = ${m}m`);
+}

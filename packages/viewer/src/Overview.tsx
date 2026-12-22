@@ -1,0 +1,113 @@
+import { colorName, extras, guide, levelOf, techniques, yarnNeeds, type CompileResult } from "@skein/core";
+import { useEffect, useRef, useState } from "react";
+import type { Frame } from "./protocol.js";
+import { duration, readTime } from "./progress.js";
+import { ballEdit, colorEdit, gaugeEdit, hookEdit, sizeEdit } from "./source.js";
+import { about, change, useSettings, type Notes } from "./store.js";
+
+export const LEVELS = { 1: "Good first project", 2: "Some practice helps", 3: "For experienced hands" } as const;
+/** The number and name that yarn labels have for a thickness. */
+const WEIGHTS: Record<string, string> = { lace: "very fine, 0 on the label", fingering: "fine, 1 on the label", sock: "fine, 1 on the label", sport: "fine, 2 on the label", dk: "light, 3 on the label", "light worsted": "light, 3 on the label", worsted: "medium, 4 on the label", aran: "medium, 4 on the label", bulky: "thick, 5 on the label", chunky: "thick, 5 on the label", "super bulky": "very thick, 6 on the label", jumbo: "extra thick, 7 on the label" };
+const HOOKS: Record<number, string> = { 2.25: "B", 2.75: "C", 3.25: "D", 3.5: "E", 3.75: "F", 4: "G", 4.5: "7", 5: "H", 5.5: "I", 6: "J", 6.5: "K", 8: "L", 9: "M", 10: "N" };
+
+type Edit = { from: number; to: number; insert: string } | undefined;
+interface Props {
+  id: string; source: string; result: CompileResult; size: Frame["result"] | undefined;
+  /** The file has no errors, so that it can be changed from here. */
+  sound: boolean; share: number; where: string | undefined; notes: Notes;
+  onEdit(edit: Edit): void; onMake(): void; onRestart(): void; onGuide(id: string): void; onNote(step: string, text: string): void;
+}
+
+/** What it is, what it takes, and where the work stands. */
+export function Overview({ id, source, result, size, sound, share, where, notes, onEdit, onMake, onRestart, onGuide, onNote }: Props) {
+  const { terms, full } = useSettings(), pattern = result.pattern!, ast = result.ast!, lang = terms === "pt" ? "pt" : "en";
+  const needs = new Map(yarnNeeds(pattern).map((n) => [n.yarn, n])), stitches = pattern.stitches.filter((s) => s.counted).length;
+  const level = levelOf(pattern), text = about(source), cm = size?.measurements.boundsCm, spent = readTime(id), finished = share >= 1;
+  const sides = cm && [cm.x, cm.y, cm.z], thick = sides?.filter((n) => n >= 0.5), flat = thick?.length === 2, shown = flat ? thick : sides;
+  const per = (by: number) => shown!.map((n) => (n / by).toFixed(1)).join(" × ");
+  const embroidered = new Set(pattern.cues.flatMap((c) => (c.type === "embroider" ? [c.yarn] : [])));
+  const named = (yarn: string, color: string) => { const n = colorName(color, terms === "pt" ? "uk" : terms); return n.replace("gray", "grey") === yarn.replace(/_/g, " ").replace("gray", "grey") ? "" : `, ${n}`; };
+  return (
+    <div className="overview">
+      <h1>{pattern.name}</h1>
+      {text && <p className="about">{text}</p>}
+      <p className="facts"><span>{LEVELS[level]}</span><span>{stitches.toLocaleString("en")} stitches</span><span title="At 10 stitches a minute. Everybody has their own pace.">about {duration(Math.ceil(stitches / 100) * 10 * 60e3)}</span></p>
+      <div className="start">
+        <button type="button" className="primary" onClick={onMake}>{finished ? "Look at the steps" : share > 0 ? "Continue" : "Start making"}</button>
+        {share > 0 && <div><progress value={share} aria-label="Progress" /><small>{finished ? "Finished" : `${where}, ${Math.floor(share * 100)}% done`}{spent >= 60e3 && `, ${duration(spent)} so far`}</small></div>}
+        {share > 0 && <button type="button" className="link" onClick={onRestart}>Start again</button>}
+      </div>
+
+      <h2>What you need</h2>
+      <ul className="needs">
+        {ast.yarns.map((y) => {
+          const n = needs.get(y.id), { weight, color, ball } = y.yarn;
+          return (
+            <li key={y.id}>
+              <ColorPicker color={color} label={`Colour of ${y.id === "main" ? "the yarn" : y.id.replace(/_/g, " ")}`} disabled={!sound} onPick={(hex) => onEdit(colorEdit(source, y.span.line, hex))} />
+              <span><b>{y.id === "main" ? "Yarn" : `Yarn: ${y.id.replace(/_/g, " ")}`}</b>{named(y.id, color)}
+                <small>{weight}{WEIGHTS[weight.toLowerCase()] && ` (${WEIGHTS[weight.toLowerCase()]})`}{n ? `, about ${n.metres} m or ${Math.round(n.metres * 1.0936)} yards` : embroidered.has(y.id) ? ", a little to embroider with" : ""}{n?.grams !== undefined && `: ${n.grams} g, or ${n.balls} ${n.balls === 1 ? "ball" : "balls"} of ${ball!.g} g`}</small></span>
+            </li>
+          );
+        })}
+        <li><span><b>Crochet hook, {ast.hookMm} mm</b>{HOOKS[ast.hookMm] && <small>US size {HOOKS[ast.hookMm]}</small>}</span></li>
+        <li><span lang={lang}>{extras(result, { terms, full }).map((e) => <span key={e} className="extra">{e}</span>)}</span></li>
+      </ul>
+      <p className="soft-text">Tap a colour to change it.</p>
+
+      <h2>Finished size</h2>
+      {ast.sizes && <label className="field">Size to make<select value={ast.size} disabled={!sound} onChange={(e) => onEdit(sizeEdit(source, e.target.value))}>{ast.sizes.map((s) => <option key={s} value={s}>{s}</option>)}</select></label>}
+      <p className="size" role="status">{shown ? <><b>{per(1)} cm</b> <span>({per(2.54)} in){flat && ", flat"}</span></> : "Working it out…"}</p>
+      <details className="own">
+        <summary>I use other yarn, or another hook</summary>
+        <p className="soft-text">Make a small square in {guide("sc", terms).title.toLowerCase()} and count. The size and the amount of yarn follow. <button type="button" className="link" onClick={() => onGuide("gauge")}>How to measure</button></p>
+        <Gauge key={`${ast.gauge.stitches} ${ast.gauge.rows} ${ast.gauge.cm} ${ast.hookMm}`} gauge={ast.gauge} hook={ast.hookMm} disabled={!sound} onGauge={(s, r) => onEdit(gaugeEdit(source, s, r, ast.gauge.cm))} onHook={(mm) => onEdit(hookEdit(source, mm))} />
+        {ast.yarns.filter((y) => needs.has(y.id)).map((y) => <Ball key={`${y.id} ${y.yarn.ball?.g} ${y.yarn.ball?.m}`} name={ast.yarns.length > 1 ? y.id.replace(/_/g, " ") : undefined} ball={y.yarn.ball} disabled={!sound} onBall={(g, m) => onEdit(ballEdit(source, y.span.line, g, m))} />)}
+      </details>
+      {!sound && <p className="soft-text">The pattern has an error, so it can only be changed under Edit.</p>}
+
+      <h2>What you will do</h2>
+      <p className="soft-text">Tap one to see how it goes.</p>
+      <div className="chips" lang={lang}>{techniques(pattern).map((t) => <button key={t} type="button" onClick={() => onGuide(t)}>{guide(t, terms).title}</button>)}</div>
+      <label className="field">Names of stitches<select value={terms} onChange={(e) => change({ terms: e.target.value as typeof terms })}><option value="us">as in the US</option><option value="uk">as in the UK</option><option value="pt">em português</option></select></label>
+
+      <h2>Your notes</h2>
+      <textarea aria-label="Notes about this pattern" rows={3} value={notes[""] ?? ""} placeholder="Yarn you chose, changes you made, who it is for" onChange={(e) => onNote("", e.target.value)} />
+      {Object.keys(ast.meta).length > 0 && <><h2>About the pattern</h2><dl>{Object.entries(ast.meta).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{/^https:\/\/\S+$/.test(v) ? <a href={v} target="_blank" rel="noreferrer">{v.replace(/^https:\/\/(www\.)?/, "")}</a> : v}</dd></div>)}</dl></>}
+    </div>
+  );
+}
+
+/** Follows the hand at once, and changes the pattern when it rests. */
+function ColorPicker({ color, label, disabled, onPick }: { color: string; label: string; disabled: boolean; onPick(hex: string): void }) {
+  const long = color.length === 4 ? color.replace(/[^#]/g, "$&$&") : color, [now, setNow] = useState(long), pick = useRef(onPick);
+  pick.current = onPick;
+  useEffect(() => setNow(long), [long]);
+  useEffect(() => { if (now === long) return; const t = setTimeout(() => pick.current(now), 250); return () => clearTimeout(t); }, [now, long]);
+  return <input type="color" aria-label={label} title={label} value={now} disabled={disabled} onChange={(e) => setNow(e.target.value)} />;
+}
+
+function Gauge({ gauge, hook, disabled, onGauge, onHook }: { gauge: { stitches: number; rows: number; cm: number }; hook: number; disabled: boolean; onGauge(stitches: number, rows: number): void; onHook(mm: number): void }) {
+  const whole = (v: number) => Number.isInteger(v) && v > 0 && v <= 200;
+  return (
+    <div className="fields">
+      <Num label={`Stitches in ${gauge.cm} cm`} value={gauge.stitches} step={1} ok={whole} disabled={disabled} onSet={(v) => onGauge(v, gauge.rows)} />
+      <Num label={`Rows in ${gauge.cm} cm`} value={gauge.rows} step={1} ok={whole} disabled={disabled} onSet={(v) => onGauge(gauge.stitches, v)} />
+      <Num label="Hook in mm" value={hook} step={0.25} ok={(v) => v >= 0.5 && v <= 30} disabled={disabled} onSet={onHook} />
+    </div>
+  );
+}
+function Ball({ name, ball, disabled, onBall }: { name: string | undefined; ball: { g: number; m: number } | undefined; disabled: boolean; onBall(g: number, m: number): void }) {
+  const [g, setG] = useState(ball?.g), [m, setM] = useState(ball?.m), ok = (v: number) => v > 0 && v <= 5000;
+  const set = (a: number | undefined, b: number | undefined) => { setG(a); setM(b); if (a && b) onBall(a, b); };
+  return (
+    <div className="fields">
+      <Num label={`One ball${name ? ` of ${name}` : ""} in g`} value={g} step={1} ok={ok} disabled={disabled} onSet={(v) => set(v, m)} />
+      <Num label="and in m" value={m} step={1} ok={ok} disabled={disabled} onSet={(v) => set(g, v)} />
+    </div>
+  );
+}
+function Num({ label, value, step, ok, disabled, onSet }: { label: string; value: number | undefined; step: number; ok(v: number): boolean; disabled: boolean; onSet(v: number): void }) {
+  const [text, setText] = useState(value === undefined ? "" : String(value)), set = () => { const v = Number(text.replace(",", ".")); if (text && ok(v)) { if (v !== value) onSet(v); } else setText(value === undefined ? "" : String(value)); };
+  return <label>{label}<input type="number" inputMode="decimal" min="0" step={step} value={text} disabled={disabled} onChange={(e) => setText(e.target.value)} onBlur={set} onKeyDown={(e) => { if (e.key === "Enter") set(); }} /></label>;
+}

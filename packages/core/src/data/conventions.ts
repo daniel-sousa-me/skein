@@ -128,8 +128,8 @@ const fullEnglish: Partial<Record<PhraseKey, string>> = {
 };
 /** Phrases for writing everything out, for those who do not know the abbreviations yet. */
 export const FULL: Record<string, Partial<Record<PhraseKey, string>>> = {
-  us: { ...fullEnglish, skip: "skip {n}", join: "join with a {st} in the first stitch" },
-  uk: { ...fullEnglish, skip: "miss {n}", join: "join with a {st} in the first stitch" },
+  us: { ...fullEnglish, gauge: "Gauge: {n} {st} x {rows} rows = {cm} cm", skip: "skip {n}", join: "join with a {st} in the first stitch" },
+  uk: { ...fullEnglish, gauge: "Tension: {n} {st} x {rows} rows = {cm} cm", skip: "miss {n}", join: "join with a {st} in the first stitch" },
   pt: {
     stitch: "{n} {st}", times: "{st} {n} vezes", inc: "aumento", dec: "diminuição", tog: "{n} {st} fechados juntos", togMany: "{tog}, {n} vezes",
     inNext: "{items} no próximo ponto", toSpace: "{st} até ao próximo espaço de correntes", inSpace: "{items} no próximo espaço de correntes", inStitch: "{items} no ponto {i} da {row}", inLabel: "{items} no ponto marcado \"{label}\"",

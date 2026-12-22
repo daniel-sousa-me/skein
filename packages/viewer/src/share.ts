@@ -1,3 +1,6 @@
+import { EXTENSION } from "@skein/core";
+import { nameOf } from "./store.js";
+
 /** The source travels in the fragment, which browsers never send to the server. */
 export async function shareUrl(source: string): Promise<string> {
   const url = new URL(location.href);
@@ -35,4 +38,13 @@ function toBase64(bytes: Uint8Array): string {
   let s = "";
   for (const b of bytes) s += String.fromCharCode(b);
   return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+/** Hands the pattern over as a file. */
+export function saveFile(source: string): void {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([source], { type: "text/plain" }));
+  a.download = `${nameOf(source).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "") || "pattern"}${EXTENSION}`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
 }

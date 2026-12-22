@@ -20,6 +20,8 @@ export interface Progress {
 
 interface Props {
   engine: Engine;
+  /** What the model is, for those who cannot see it. */
+  label: string;
   tool: Tool;
   paint: Paint;
   /** The path of the yarn as in the finished piece, instead of a symbol for each stitch. */
@@ -39,7 +41,7 @@ interface Props {
 export function Scene(props: Props) {
   return (
     <Canvas shadows={{ type: THREE.PCFShadowMap }} frameloop="demand" dpr={[1, 2]} camera={{ fov: 32, near: 1, far: 20000, position: [160, 130, 260] }} gl={{ antialias: true, powerPreference: "high-performance" }}
-      onCreated={({ gl }) => { gl.toneMapping = THREE.NeutralToneMapping; }} role="img" aria-label="3D model of the pattern">
+      onCreated={({ gl }) => { gl.toneMapping = THREE.NeutralToneMapping; }} role="img" aria-label={props.label}>
       <Model {...props} />
     </Canvas>
   );
@@ -166,10 +168,20 @@ function Model({ engine, tool, paint, soft, lit, progress, picked, pull, fit, on
       const p = new THREE.Vector3().fromArray(engine.frame!.positions, 3 * id).project(camera), r = gl.domElement.getBoundingClientRect();
       return { x: r.left + ((p.x + 1) / 2) * r.width, y: r.top + ((1 - p.y) / 2) * r.height };
     };
+    engine.capture = () => {
+      const from = gl.domElement, side = Math.min(from.width, from.height), to = document.createElement("canvas");
+      if (side < 40) return undefined;
+      to.width = to.height = 320;
+      // The picture is gone from the canvas once the browser has shown it.
+      gl.render(scene, camera);
+      to.getContext("2d")!.drawImage(from, (from.width - side) / 2, (from.height - side) / 2, side, side, 0, 0, 320, 320);
+      return to.toDataURL("image/webp", 0.8);
+    };
+    (window as unknown as { skeinPicture?: unknown }).skeinPicture = engine.capture;
     const seen = new ResizeObserver(() => { if (follow.current) requestAnimationFrame(() => { look(); invalidate(); }); });
     seen.observe(gl.domElement);
-    return () => { engine.onFrame = undefined; seen.disconnect(); };
-  }, [engine, yarn, handle, stage, extras, camera, gl, invalidate]);
+    return () => { engine.onFrame = engine.capture = undefined; seen.disconnect(); };
+  }, [engine, yarn, handle, stage, extras, camera, gl, scene, invalidate]);
 
   useEffect(() => { engine.onFrame?.(); }, [engine, paint, soft, lit, progress, picked, pull]);
   useEffect(() => { follow.current = true; engine.onFrame?.(); }, [engine, fit]);

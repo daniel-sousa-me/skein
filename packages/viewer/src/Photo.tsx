@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 
-/** A photo of the original, kept in this browser under the pattern's name. It is never sent anywhere. */
+/** A photo of the original, kept in this browser under the key of the pattern. It is never sent anywhere. */
 export function usePhoto(name: string | undefined, onError: (text: string) => void): { url?: string; choose(file: File): Promise<void>; remove(): void } {
   const [photo, setPhoto] = useState<{ name: string; url: string }>();
   const show = useCallback((of: string, blob: Blob | undefined) => setPhoto(blob && { name: of, url: URL.createObjectURL(blob) }), []);

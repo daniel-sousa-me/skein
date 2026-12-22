@@ -703,7 +703,7 @@ describe("accessories", () => {
   });
   it("lists them in the written pattern", () => {
     const text = exportWritten(dressed("eye 9mm on p.R4[1]", ...all), { terms: "us" });
-    for (const line of ["- Safety eyes: 2 x 9 mm\n", "- Googly eyes: 1 x 9 mm\n", "- Beads or buttons: 1 x 6 mm, red (#ff0000)\n", "- Felt or foam for the ear: 1 x, 2 mm thick, #ffcc00\n", "- Glue the ear to round 2 of the p at stitch 3.\n"]) expect(text).toContain(line);
+    for (const line of ["- Safety eyes: 2 x 9 mm\n", "- Googly eyes: 1 x 9 mm\n", "- Beads or buttons: 1 x 6 mm, red (#ff0000)\n", "- Felt or foam for the ear: 1 x, 2 mm thick, yellow (#ffcc00)\n", "- Glue the ear to round 2 of the p at stitch 3.\n"]) expect(text).toContain(line);
   });
   it.each([["E_UNKNOWN_REF", "glue horn to p.R1[1]"], ["E_UNKNOWN_REF", "embroider blue p.R1[1] to p.R1[2]"], ["E_UNKNOWN_REF", "eye 9mm on p.R4"], ["E_SYNTAX", "cut ear #ffcc00: 0 0, 1 1"], ["E_SYNTAX", "eye 0mm on p.R4[1]"], ["E_SYNTAX", "bead 5mm on p.R4[1]"]])(
     "reports %s for `%s`", (code, cue) => expect(dressed(cue).diagnostics.map((d) => d.code)).toEqual([code]));

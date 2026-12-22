@@ -1,6 +1,7 @@
 import { autocompletion, type CompletionContext, type CompletionResult } from "@codemirror/autocomplete";
-import { defaultKeymap, history, historyKeymap, indentWithTab } from "@codemirror/commands";
+import { defaultKeymap, history, historyKeymap, indentWithTab, redo, undo } from "@codemirror/commands";
 import { HighlightStyle, StreamLanguage, syntaxHighlighting } from "@codemirror/language";
+import { openSearchPanel, search, searchKeymap } from "@codemirror/search";
 import { EditorState, StateEffect, StateField, type Range } from "@codemirror/state";
 import { Decoration, EditorView, highlightActiveLine, highlightActiveLineGutter, keymap, lineNumbers, WidgetType, type DecorationSet } from "@codemirror/view";
 import { tags } from "@lezer/highlight";
@@ -15,7 +16,7 @@ const language = StreamLanguage.define({
   name: "skein",
   startState: () => ({ yarn: false }),
   token(stream, state) {
-    if (stream.sol()) state.yarn = /^\s*yarn\b/.test(stream.string);
+    if (stream.sol()) state.yarn = /^\s*(?:yarn|bead|cut|eye)\b/.test(stream.string);
     if (stream.eatSpace()) return null;
     if (state.yarn && stream.match(/^#(?:[0-9a-f]{6}|[0-9a-f]{3})\b/i)) { state.yarn = false; return "atom"; }
     if (stream.eat("#")) { stream.skipToEnd(); return "comment"; }
@@ -44,7 +45,9 @@ class Note extends WidgetType {
   override eq(other: Note): boolean { return JSON.stringify(other.d) === JSON.stringify(this.d); }
   override toDOM(view: EditorView): HTMLElement {
     const { d } = this;
-    const box = document.createElement("div");
+    const outer = document.createElement("div"), box = document.createElement("div");
+    // The space around it is part of the outer box, or line numbers would be off below it.
+    outer.className = "note-space"; outer.append(box);
     box.className = `note ${d.severity}`;
     box.setAttribute("role", "note");
     const add = (tag: string, className: string, text: string) => { const e = document.createElement(tag); e.className = className; e.textContent = text; box.append(e); return e; };
@@ -56,7 +59,7 @@ class Note extends WidgetType {
       button.type = "button";
       button.onclick = () => view.dispatch({ changes: { ...range(view.state, span), insert: replacement }, userEvent: "input.fix" });
     }
-    return box;
+    return outer;
   }
   override ignoreEvent(): boolean { return true; }
 }
@@ -89,6 +92,8 @@ const marks = StateField.define<DecorationSet>({
   provide: (f) => EditorView.decorations.from(f),
 });
 
+const CUES = ([["stuff", "fill a part"], ["sew", "sew a part to another"], ["tie", "hold two stitches a distance apart"], ["pin", "pull a stitch to a place"], ["stiff", "bend less or more"], ["lay", "keep a part flat"], ["up", "which way is up"], ["view", "the angle of pictures"], ["eye", "a safety eye"], ["bead", "a nose or button"], ["cut", "a shape of felt"], ["glue", "put a cut shape on"], ["embroider", "a line of yarn"]] as const).map(([label, detail]) => ({ label, detail, type: "keyword" }));
+
 /** Offers the names that fit: yarns, parts, their rows and labels, named groups and stitches. */
 export function complete(c: CompletionContext): CompletionResult | null {
   const word = c.matchBefore(/[\w.@]+/), line = c.state.doc.lineAt(c.pos), before = line.text.slice(0, c.pos - line.from), doc = c.state.doc.toString();
@@ -109,13 +114,18 @@ export function complete(c: CompletionContext): CompletionResult | null {
   if (typed.includes(".") || typed.includes("@")) return null;
   const inRow = /^\s*R\d[^:]*:/.test(before) || /^\s*def\b/.test(before), after = doc.slice(0, line.from).search(/^\s*shape:/m) >= 0;
   if (inRow) return { from, options: [...names(/^\s*def\s+(\w+)/gm, "function", "group"), ...Object.keys(STITCH_DEFS).filter((k) => k !== "ring" && k !== "cinch").map((k) => ({ label: k, type: "keyword", detail: CONVENTIONS.us.names[k] ?? "" })), ...(/\b(?:on|in)\s+$/.test(lead) ? parts : [])] };
-  return after ? { from, options: [...parts, ...yarns] } : null;
+  if (!after) return null;
+  // A line of the shape begins with what to do.
+  return { from, options: lead.trim() ? [...parts, ...yarns] : CUES };
 }
 
 export interface EditorHandle {
   replaceAll(source: string): void;
   edit(change: { from: number; to: number; insert: string }): void;
   reveal(line: number): void;
+  undo(): void;
+  redo(): void;
+  find(): void;
 }
 
 interface Props {
@@ -139,7 +149,7 @@ export function Editor({ ref, initial, diagnostics, line, onChange, onLine }: Pr
       state: EditorState.create({
         doc: initial,
         extensions: [
-          lineNumbers(), highlightActiveLineGutter(), highlightActiveLine(), history(), keymap.of([...defaultKeymap, ...historyKeymap, indentWithTab]),
+          lineNumbers(), highlightActiveLineGutter(), highlightActiveLine(), history(), search({ top: true }), keymap.of([...searchKeymap, ...defaultKeymap, ...historyKeymap, indentWithTab]),
           autocompletion({ override: [complete], icons: false, selectOnOpen: false }), language, syntaxHighlighting(colors), marks, EditorView.lineWrapping,
           EditorView.contentAttributes.of({ "aria-label": "Pattern source", autocapitalize: "off", autocorrect: "off", spellcheck: "false" }),
           EditorView.updateListener.of((u) => {
@@ -181,6 +191,9 @@ export function Editor({ ref, initial, diagnostics, line, onChange, onLine }: Pr
       const at = v.state.doc.line(n);
       v.dispatch({ selection: { anchor: at.from + /^\s*/.exec(at.text)![0].length }, effects: EditorView.scrollIntoView(at.from, { y: "center" }), userEvent: "select.link" });
     },
+    undo() { undo(view.current!); view.current!.focus(); },
+    redo() { redo(view.current!); view.current!.focus(); },
+    find() { openSearchPanel(view.current!); },
   }), []);
 
   return <div className="editor" ref={host} />;
