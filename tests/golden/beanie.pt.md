@@ -2,8 +2,9 @@
 
 ## Materiais
 
-- Fio: main, worsted, cor #40798c, cerca de 55 m
+- Fio: main, worsted, azul-petróleo (#40798c), cerca de 55 m
 - Agulha: 4 mm
+- Agulha de lã sem bico, para coser e esconder as pontas
 - Amostra: 20 pb x 22 carreiras = 10 cm
 
 ## Abreviaturas

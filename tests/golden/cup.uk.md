@@ -2,8 +2,10 @@
 
 ## Materials
 
-- Yarn: main, worsted, colour #5b8c5a, about 11 m (12 yd)
+- Yarn: main, worsted, green (#5b8c5a), about 11 m (12 yd)
 - Hook: 3.5 mm
+- Blunt yarn needle, to sew and to hide the ends
+- Stitch marker, or a bit of other yarn, for the start of each round
 - Tension: dc 20 x 22 rows = 10 cm
 
 ## Abbreviations

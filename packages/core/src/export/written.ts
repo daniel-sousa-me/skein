@@ -1,6 +1,7 @@
 import type { CompileResult } from "../compile/compile.js";
 import { gridLines, gridsIn, gridYarns } from "../compile/grids.js";
 import { CONVENTIONS, FULL, type Convention, type PhraseKey } from "../data/conventions.js";
+import { colorName } from "../data/colors.js";
 import { STITCH_DEFS, SUGAR, VIRTUAL_KINDS } from "../data/stitches.js";
 import type { Item, OnItem, PartAst, PartRef, Ref, RowAst, StitchItem, Target } from "../parse/ast.js";
 import { resolveStitch } from "../parse/parser.js";
@@ -54,6 +55,18 @@ export interface Move {
   repeat?: { at: number; of: number };
 }
 
+/** What to have ready besides yarn and hook. */
+export function extras(result: CompileResult, opts: WriteOptions): string[] {
+  return new Writer(styled(CONVENTIONS[opts.terms], opts), result.pattern!, opts.full).accessories().map((l) => l.text.slice(2));
+}
+
+/** `Finished size: about 9.7 x 9.2 x 9.6 cm (3.8 x 3.6 x 3.8 in)`. A flat piece has two sides. */
+export function sizeText(cm: { x: number; y: number; z: number }, terms: Terms): string {
+  const all = [cm.x, cm.y, cm.z], thick = all.filter((n) => n >= 0.5), flat = thick.length === 2, sides = flat ? thick : all;
+  const say = (by: number) => sides.map((n) => (n / by).toFixed(1)).join(" × ");
+  return CONVENTIONS[terms].phrases[flat ? "finishedFlat" : "finishedSize"].replace("{cm}", say(1)).replace("{in}", say(2.54));
+}
+
 /** Every row of every copy, in the order of work. */
 export function workSteps(result: CompileResult, opts: WriteOptions): WorkStep[] {
   if (!result.pattern || !result.ast) throw new Error("Only a compiled pattern can be followed.");
@@ -96,8 +109,8 @@ class Writer {
     const needs = new Map(yarnNeeds(this.pattern).map((n) => [n.yarn, n]));
     for (const y of ast.yarns) {
       const n = needs.get(y.id), balls = n?.grams === undefined ? "" : this.say("yarnBalls", { g: n.grams, ball: y.yarn.ball!.g, n: n.balls! });
-      const much = n === undefined ? "" : this.say("yarnNeed", { m: n.metres, yd: Math.round(n.metres * 1.0936) }) + balls;
-      out.push({ text: `- ${this.say("yarn", { name: display(y.id), weight: y.yarn.weight, color: y.yarn.color })}${much}`, source: y.span.line });
+      const much = n === undefined ? this.pattern.cues.some((c) => c.type === "embroider" && c.yarn === y.id) ? this.say("yarnLittle") : "" : this.say("yarnNeed", { m: n.metres, yd: Math.round(n.metres * 1.0936) }) + balls;
+      out.push({ text: `- ${this.say("yarn", { name: display(y.id), weight: y.yarn.weight, color: `${colorName(y.yarn.color, this.c.id as Terms)} (${y.yarn.color})` })}${much}`, source: y.span.line });
     }
     out.push({ text: `- ${this.say("hook", { mm: ast.hookMm })}` });
     out.push(...this.accessories());
@@ -371,19 +384,20 @@ class Writer {
   }
 
   /** What to have ready besides yarn, with equal things counted together. */
-  private accessories(): WrittenLine[] {
+  accessories(): WrittenLine[] {
     const found = new Map<string, { n: number; text: (n: number) => string }>();
     const count = (key: PhraseKey, mm: number, color: string | undefined, name = "") => {
       const id = `${key} ${mm} ${color} ${name}`, seen = found.get(id);
       if (seen) seen.n++;
-      else found.set(id, { n: 1, text: (n) => this.say(key, { n, mm, color: color ? `, ${color}` : "", name: display(name) }) });
+      else found.set(id, { n: 1, text: (n) => this.say(key, { n, mm, color: color ? `, ${colorName(color, this.c.id as Terms)} (${color})` : "", name: display(name) }) });
     };
     for (const c of this.pattern.cues) {
       if (c.type === "eye") count(c.googly ? "googlyEyes" : "eyes", c.sizeMm, c.color);
       if (c.type === "bead") count("beads", c.sizeMm, c.color);
       if (c.type === "glue") count("cuts", c.cut.thickMm, c.cut.color, c.cut.name);
     }
-    return [...found.values()].map((f) => ({ text: `- ${f.text(f.n)}` }));
+    const more: PhraseKey[] = [...(this.pattern.cues.some((c) => c.type === "stuff") ? ["stuffing" as const] : []), "needle", ...(this.pattern.parts.some((p) => p.mode === "rounds-spiral") ? ["marker" as const] : [])];
+    return [...[...found.values()].map((f) => f.text(f.n)), ...more.map((m) => this.say(m))].map((text) => ({ text: `- ${text}` }));
   }
 
   private finishing(ast: Ast): WrittenLine[] {

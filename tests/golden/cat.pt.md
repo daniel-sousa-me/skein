@@ -2,12 +2,15 @@
 
 ## Materiais
 
-- Fio: grey, worsted, cor #8f98a3, cerca de 35 m
-- Fio: pink, worsted, cor #d9607a
+- Fio: grey, worsted, cinzento (#8f98a3), cerca de 35 m
+- Fio: pink, worsted, rosa (#d9607a), um pouco, para bordar
 - Agulha: 3.5 mm
 - Olhos de segurança: 2 x 8 mm
-- Contas ou botões: 1 x 6 mm, #d9607a
-- Feltro ou espuma para ear: 2 x, 2 mm de espessura, #8f98a3
+- Contas ou botões: 1 x 6 mm, rosa (#d9607a)
+- Feltro ou espuma para ear: 2 x, 2 mm de espessura, cinzento (#8f98a3)
+- Enchimento
+- Agulha de lã sem bico, para coser e esconder as pontas
+- Marcador de pontos, ou um pedaço de outro fio, para o início de cada volta
 - Amostra: 20 pb x 22 carreiras = 10 cm
 
 ## Abreviaturas

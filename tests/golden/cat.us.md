@@ -2,12 +2,15 @@
 
 ## Materials
 
-- Yarn: grey, worsted, color #8f98a3, about 35 m (38 yd)
-- Yarn: pink, worsted, color #d9607a
+- Yarn: grey, worsted, gray (#8f98a3), about 35 m (38 yd)
+- Yarn: pink, worsted, pink (#d9607a), a little, to embroider with
 - Hook: 3.5 mm
 - Safety eyes: 2 x 8 mm
-- Beads or buttons: 1 x 6 mm, #d9607a
-- Felt or foam for the ear: 2 x, 2 mm thick, #8f98a3
+- Beads or buttons: 1 x 6 mm, pink (#d9607a)
+- Felt or foam for the ear: 2 x, 2 mm thick, gray (#8f98a3)
+- Stuffing
+- Blunt yarn needle, to sew and to hide the ends
+- Stitch marker, or a bit of other yarn, for the start of each round
 - Gauge: sc 20 x 22 rows = 10 cm
 
 ## Abbreviations

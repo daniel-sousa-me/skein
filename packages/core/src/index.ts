@@ -10,7 +10,8 @@ export { guide, GUIDE_IDS, levelOf, techniques, type Guide } from "./data/guide.
 export { STITCH_DEFS } from "./data/stitches.js";
 export { EXAMPLES, REFERENCE } from "./embedded.js";
 export { spoken } from "./export/spoken.js";
-export { exportWritten, workSteps, writtenLines, type Move, type Terms, type WorkStep, type WrittenLine } from "./export/written.js";
+export { colorName } from "./data/colors.js";
+export { exportWritten, extras, sizeText, workSteps, writtenLines, type Move, type Terms, type WorkStep, type WrittenLine } from "./export/written.js";
 export { charts, type PartChart } from "./chart/chart.js";
 export { layChart, type Chart, type Sign } from "./chart/layout.js";
 export { exportPage } from "./export/page.js";

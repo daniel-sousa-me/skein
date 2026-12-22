@@ -2,8 +2,10 @@
 
 ## Materiais
 
-- Fio: main, worsted, cor #3d7ea6, cerca de 6 m
+- Fio: main, worsted, azul (#3d7ea6), cerca de 6 m
 - Agulha: 3.5 mm
+- Agulha de lã sem bico, para coser e esconder as pontas
+- Marcador de pontos, ou um pedaço de outro fio, para o início de cada volta
 - Amostra: 20 pb x 22 carreiras = 10 cm
 
 ## Abreviaturas

@@ -2,7 +2,7 @@ import { charts } from "../chart/chart.js";
 import type { CompileResult } from "../compile/compile.js";
 import { renderSvg } from "../render/svg.js";
 import type { SimResult } from "../sim/simulate.js";
-import { writtenLines, type WriteOptions } from "./written.js";
+import { sizeText, writtenLines, type WriteOptions } from "./written.js";
 
 const STYLE = `
 :root { color-scheme: light; font: 11.5pt/1.5 system-ui, sans-serif; color: #1d2527; background: #fff; }
@@ -38,7 +38,7 @@ export function exportPage(result: CompileResult, sim: SimResult, opts: WriteOpt
     }
     close();
     if (text.startsWith("## ")) out.push(`<h2>${escape(text.slice(3))}</h2>`);
-    else if (text.startsWith("# ")) out.push(`<h1>${escape(text.slice(2))}</h1>`, `<figure>${renderSvg(pattern, sim, { view: "preview" })}</figure>`);
+    else if (text.startsWith("# ")) out.push(`<h1>${escape(text.slice(2))}</h1>`, `<figure>${renderSvg(pattern, sim, { view: "preview" })}</figure>`, `<p>${escape(sizeText(sim.measurements.boundsCm, opts.terms))}</p>`);
     else out.push(`<p>${escape(text)}</p>`);
   }
   close();
