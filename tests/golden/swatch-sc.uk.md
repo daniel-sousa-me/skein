@@ -1,9 +1,10 @@
-# Swatch in sc
+# Square in short stitches
 
 ## Materials
 
-- Yarn: main, worsted, colour #d9c7a3, about 18 m (20 yd)
+- Yarn: main, worsted, beige (#d9c7a3), about 18 m (20 yd)
 - Hook: 4 mm
+- Blunt yarn needle, to sew and to hide the ends
 - Tension: dc 20 x 22 rows = 10 cm
 
 ## Abbreviations

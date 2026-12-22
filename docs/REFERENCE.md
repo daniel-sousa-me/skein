@@ -153,7 +153,7 @@ One mistake gives one diagnostic: after an error, the next row is checked as if 
 ### ball
 
 ```
-# A small stuffed ball: magic ring, increases, decreases and a closed end.
+# A small stuffed ball: rounds that grow, and then shrink until they close.
 pattern "Ball"
 yarn main: worsted #c8553d
 hook 3.5mm
@@ -177,7 +177,7 @@ shape:
 ### disc
 
 ```
-# A flat circle: 6 more stitches in every round.
+# A flat circle, with 6 more stitches in every round.
 pattern "Flat disc"
 yarn main: worsted #3d7ea6
 hook 3.5mm
@@ -221,8 +221,8 @@ shape:
 ### swatch-sc
 
 ```
-# A flat square in single crochet, turned after every row.
-pattern "Swatch in sc"
+# A flat square, turned after every row.
+pattern "Square in short stitches"
 yarn main: worsted #d9c7a3
 hook 4mm
 gauge 20 sc x 22 rows = 10cm
@@ -240,8 +240,8 @@ shape:
 ### swatch-dc
 
 ```
-# Tall stitches: each turning chain of 3 stands in for the first dc of its row.
-pattern "Swatch in dc"
+# A flat square that grows quickly, with three chains at the start of each row.
+pattern "Square in tall stitches"
 yarn main: worsted #b48ead
 hook 4mm
 gauge 20 sc x 22 rows = 10cm
@@ -258,7 +258,7 @@ shape:
 ### ruffle
 
 ```
-# Doubling every round makes far more fabric than a flat circle can hold, so it ruffles.
+# Twice as many stitches in every round, so it cannot lie flat and ruffles.
 pattern "Ruffle"
 yarn main: worsted #d1495b
 hook 3.5mm
@@ -276,7 +276,7 @@ shape:
 ### granny
 
 ```
-# A solid granny square: corners are worked into chain spaces.
+# A solid granny square, with its corners worked into chain spaces.
 pattern "Granny square"
 yarn main: worsted #e0a030
 hook 4mm
@@ -297,7 +297,7 @@ shape:
 ### beanie
 
 ```
-# A small hat in half double crochet, worked from the crown down to an open brim.
+# A small hat, from the crown down to an open brim.
 pattern "Beanie"
 yarn main: worsted #40798c
 hook 4mm
@@ -321,7 +321,7 @@ shape:
 ### bear
 
 ```
-# A stuffed head with two ears, sewn on flat and tied 6 cm apart at the tips.
+# A stuffed head with two round ears.
 pattern "Bear head"
 yarn brown: worsted #8a5a3c
 hook 3.5mm
@@ -356,7 +356,7 @@ shape:
 ### cat
 
 ```
-# A little cat worked in one piece from the feet up, with felt ears and a stitched face.
+# A little cat, made in one piece from the feet up, with felt ears and a stitched face.
 pattern "Little cat"
 yarn grey: worsted #8f98a3
 yarn pink: worsted #d9607a

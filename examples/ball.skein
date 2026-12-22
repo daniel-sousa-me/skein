@@ -1,4 +1,4 @@
-# A small stuffed ball: magic ring, increases, decreases and a closed end.
+# A small stuffed ball: rounds that grow, and then shrink until they close.
 pattern "Ball"
 yarn main: worsted #c8553d
 hook 3.5mm

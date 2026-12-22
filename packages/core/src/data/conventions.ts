@@ -11,9 +11,9 @@ export interface Convention {
 }
 
 export type PhraseKey =
-  | "materials" | "abbreviations" | "finishing" | "yarn" | "yarnNeed" | "yarnBalls" | "hook" | "gauge" | "make" | "copyOf"
-  | "round" | "rounds" | "row" | "rows" | "roundWord" | "rowWord"
-  | "stitch" | "inc" | "incName" | "dec" | "decName" | "tog" | "togMany" | "togName"
+  | "materials" | "abbreviations" | "finishing" | "yarn" | "yarnNeed" | "yarnBalls" | "yarnLittle" | "stuffing" | "needle" | "marker" | "finishedSize" | "finishedFlat" | "hook" | "gauge" | "make" | "copyOf"
+  | "start" | "round" | "rounds" | "row" | "rows" | "roundWord" | "rowWord"
+  | "stitch" | "times" | "inc" | "incName" | "dec" | "decName" | "tog" | "togMany" | "togName"
   | "inMagicRing" | "inNext" | "toSpace" | "inSpace" | "inRing" | "inStitch" | "inLabel"
   | "bobble" | "bobbleName" | "popcorn" | "popcornName" | "puff" | "puffName" | "frontPost" | "backPost" | "frontPostName" | "backPostName" | "backLoop" | "frontLoop" | "repeat" | "aroundRound" | "aroundRow"
   | "skip" | "leave" | "join" | "color" | "startColor" | "turn" | "noTurn" | "countsAs" | "close" | "fastenOff"
@@ -26,9 +26,9 @@ export type PhraseKey =
 
 const english = {
   materials: "Materials", abbreviations: "Abbreviations", finishing: "Finishing",
-  yarn: "Yarn: {name}, {weight}, colour {color}", yarnNeed: ", about {m} m ({yd} yd)", yarnBalls: ", or {g} g (balls of {ball} g: {n})", hook: "Hook: {mm} mm", make: "{part} (make {n})", copyOf: "{part} {i} of {n}",
-  round: "Rnd {n}", rounds: "Rnds {a}-{b}", row: "Row {n}", rows: "Rows {a}-{b}", roundWord: "round", rowWord: "row",
-  stitch: "{st} {n}", inc: "inc", dec: "dec", tog: "{st}{n}tog", togMany: "{tog} {n}",
+  yarn: "Yarn: {name}, {weight}, {color}", yarnLittle: ", a little, to embroider with", stuffing: "Stuffing", needle: "Blunt yarn needle, to sew and to hide the ends", marker: "Stitch marker, or a bit of other yarn, for the start of each round", finishedSize: "Finished size: about {cm} cm ({in} in)", finishedFlat: "Finished size: about {cm} cm ({in} in), flat", yarnNeed: ", about {m} m ({yd} yd)", yarnBalls: ", or {g} g (balls of {ball} g: {n})", hook: "Hook: {mm} mm", make: "{part} (make {n})", copyOf: "{part} {i} of {n}",
+  start: "Beginning", round: "Rnd {n}", rounds: "Rnds {a}-{b}", row: "Row {n}", rows: "Rows {a}-{b}", roundWord: "round", rowWord: "row",
+  stitch: "{st} {n}", times: "{st} {n}", inc: "inc", dec: "dec", tog: "{st}{n}tog", togMany: "{tog} {n}",
   inMagicRing: "{items} in magic ring", inNext: "{items} in next st", toSpace: "{st} to the next ch-sp", inSpace: "{items} in next ch-sp", inRing: "{items} in ring",
   inStitch: "{items} in st {i} of {row}", inLabel: "{items} in marked st \"{label}\"",
   bobble: "{n}-{st} bobble", bobbleName: "{n} {st} into one stitch, closed together as one", popcorn: "{n}-{st} popcorn", popcornName: "{n} {st} into one stitch, then take out the hook and pull the last loop through the first of them",
@@ -63,7 +63,7 @@ export const CONVENTIONS: Record<string, Convention> = {
     id: "us", title: "US",
     names: { ch: "chain", slst: "slip stitch", sc: "single crochet", hdc: "half double crochet", dc: "double crochet", tr: "treble crochet", dtr: "double treble crochet", esc: "extended single crochet", ehdc: "extended half double crochet", edc: "extended double crochet", rsc: "reverse single crochet (crab stitch), worked backwards" },
     phrases: {
-      ...english, yarn: "Yarn: {name}, {weight}, color {color}", gauge: "Gauge: {st} {n} x {rows} rows = {cm} cm",
+      ...english, gauge: "Gauge: {st} {n} x {rows} rows = {cm} cm",
       incName: "increase ({st} 2 in same st)", decName: "decrease ({st}2tog)", togName: "{st} {n} together",
       skip: "skip {n}", join: "join with {st} in first st",
     },
@@ -83,9 +83,9 @@ export const CONVENTIONS: Record<string, Convention> = {
     names: { ch: "corrente", slst: "ponto baixíssimo", sc: "ponto baixo", hdc: "meio ponto alto", dc: "ponto alto", tr: "ponto alto duplo", dtr: "ponto alto triplo", esc: "ponto baixo estendido", ehdc: "meio ponto alto estendido", edc: "ponto alto estendido", rsc: "ponto caranguejo, trabalhado para trás" },
     phrases: {
       materials: "Materiais", abbreviations: "Abreviaturas", finishing: "Acabamentos",
-      yarn: "Fio: {name}, {weight}, cor {color}", yarnNeed: ", cerca de {m} m", yarnBalls: ", ou {g} g (novelos de {ball} g: {n})", hook: "Agulha: {mm} mm", gauge: "Amostra: {n} {st} x {rows} carreiras = {cm} cm", make: "{part} (fazer {n})", copyOf: "{part} {i} de {n}",
-      round: "Volta {n}", rounds: "Voltas {a}-{b}", row: "Carreira {n}", rows: "Carreiras {a}-{b}", roundWord: "volta", rowWord: "carreira",
-      stitch: "{n} {st}", inc: "aum", incName: "aumento (2 {st} no mesmo ponto)", dec: "dim", decName: "diminuição (2 {st} fechados juntos)",
+      yarn: "Fio: {name}, {weight}, {color}", yarnLittle: ", um pouco, para bordar", stuffing: "Enchimento", needle: "Agulha de lã sem bico, para coser e esconder as pontas", marker: "Marcador de pontos, ou um pedaço de outro fio, para o início de cada volta", finishedSize: "Tamanho final: cerca de {cm} cm", finishedFlat: "Tamanho final: cerca de {cm} cm, em plano", yarnNeed: ", cerca de {m} m", yarnBalls: ", ou {g} g (novelos de {ball} g: {n})", hook: "Agulha: {mm} mm", gauge: "Amostra: {n} {st} x {rows} carreiras = {cm} cm", make: "{part} (fazer {n})", copyOf: "{part} {i} de {n}",
+      start: "Início", round: "Volta {n}", rounds: "Voltas {a}-{b}", row: "Carreira {n}", rows: "Carreiras {a}-{b}", roundWord: "volta", rowWord: "carreira",
+      stitch: "{n} {st}", times: "{n} {st}", inc: "aum", incName: "aumento (2 {st} no mesmo ponto)", dec: "dim", decName: "diminuição (2 {st} fechados juntos)",
       tog: "{n} {st} juntos", togMany: "{n} vezes {tog}", togName: "{n} {st} fechados juntos",
       inMagicRing: "{items} no anel mágico", inNext: "{items} no próximo pt", toSpace: "{st} até ao próximo esp de corr", inSpace: "{items} no próximo esp de corr", inRing: "{items} no anel",
       inStitch: "{items} no pt {i} da {row}", inLabel: "{items} no pt marcado \"{label}\"",
@@ -115,5 +115,26 @@ export const CONVENTIONS: Record<string, Convention> = {
       stKey: "pt(s)", stName: "ponto(s)", roundKey: "Volta", roundName: "volta", spaceKey: "esp de corr", spaceName: "espaço de correntes",
       loopKeyBack: "alça de trás", loopNameBack: "trabalhar só na alça de trás", loopKeyFront: "alça da frente", loopNameFront: "trabalhar só na alça da frente",
     },
+  },
+};
+
+const fullEnglish: Partial<Record<PhraseKey, string>> = {
+  round: "Round {n}", rounds: "Rounds {a}-{b}", stitch: "{n} {st}", times: "{st} {n} times", inc: "increase", dec: "decrease", tog: "{n} {st} closed together", togMany: "{tog}, {n} times",
+  inMagicRing: "{items} into a magic ring", inNext: "{items} in the next stitch", toSpace: "{st} to the next chain space", inSpace: "{items} in the next chain space", inRing: "{items} in the ring",
+  inStitch: "{items} in stitch {i} of {row}", inLabel: "{items} in the marked stitch \"{label}\"", frontPost: "front post {st}", backPost: "back post {st}",
+  backLoop: "{item} in the back loop only", frontLoop: "{item} in the front loop only", repeat: "{items}, {n} times", aroundRound: "{items}, and repeat to the end of the round", aroundRow: "{items}, and repeat to the end of the row",
+  leave: "leave the rest of the stitches unworked", inChain: "{items} in chain {n} from the hook", inSkipped: "{items} in the skipped stitches", inSkippedFront: "{items} in the skipped stitches, in front of those just made", inSkippedBehind: "{items} in the skipped stitches, behind those just made",
+  inBelow: "{items}, {n} rows below the next stitch", inBelowOne: "{items}, 1 row below the next stitch", stKey: "stitch(es)", roundKey: "Round", spaceKey: "chain space", loopKeyBack: "back loop only", loopKeyFront: "front loop only",
+};
+/** Phrases for writing everything out, for those who do not know the abbreviations yet. */
+export const FULL: Record<string, Partial<Record<PhraseKey, string>>> = {
+  us: { ...fullEnglish, gauge: "Gauge: {n} {st} x {rows} rows = {cm} cm", skip: "skip {n}", join: "join with a {st} in the first stitch" },
+  uk: { ...fullEnglish, gauge: "Tension: {n} {st} x {rows} rows = {cm} cm", skip: "miss {n}", join: "join with a {st} in the first stitch" },
+  pt: {
+    stitch: "{n} {st}", times: "{st} {n} vezes", inc: "aumento", dec: "diminuição", tog: "{n} {st} fechados juntos", togMany: "{tog}, {n} vezes",
+    inNext: "{items} no próximo ponto", toSpace: "{st} até ao próximo espaço de correntes", inSpace: "{items} no próximo espaço de correntes", inStitch: "{items} no ponto {i} da {row}", inLabel: "{items} no ponto marcado \"{label}\"",
+    repeat: "{items}, {n} vezes", leave: "deixar os restantes pontos por trabalhar", join: "unir com {st} no primeiro ponto", inChain: "{items} na {n}.ª corrente a contar da agulha",
+    inSkipped: "{items} nos pontos saltados", inSkippedFront: "{items} nos pontos saltados, pela frente dos que acabou de fazer", inSkippedBehind: "{items} nos pontos saltados, por trás dos que acabou de fazer",
+    inBelow: "{items} no ponto {n} carreiras abaixo do seguinte", inBelowOne: "{items} no ponto 1 carreira abaixo do seguinte", stKey: "ponto(s)", spaceKey: "espaço de correntes",
   },
 };

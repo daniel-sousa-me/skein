@@ -1,6 +1,7 @@
 import type { CompileResult } from "../compile/compile.js";
 import { gridLines, gridsIn, gridYarns } from "../compile/grids.js";
-import { CONVENTIONS, type Convention, type PhraseKey } from "../data/conventions.js";
+import { CONVENTIONS, FULL, type Convention, type PhraseKey } from "../data/conventions.js";
+import { colorName } from "../data/colors.js";
 import { STITCH_DEFS, SUGAR, VIRTUAL_KINDS } from "../data/stitches.js";
 import type { Item, OnItem, PartAst, PartRef, Ref, RowAst, StitchItem, Target } from "../parse/ast.js";
 import { resolveStitch } from "../parse/parser.js";
@@ -9,18 +10,21 @@ import { yarnNeeds } from "./yarn.js";
 
 export type Terms = "us" | "uk" | "pt";
 
+/** `full` writes the names of the stitches out, in place of abbreviations. */
+export interface WriteOptions { terms: Terms; full?: boolean }
+
 /** One line of the written pattern. `source` is the line of the pattern file it comes from. */
 export interface WrittenLine { text: string; source?: number }
 
-export function exportWritten(result: CompileResult, opts: { terms: Terms }): string {
+export function exportWritten(result: CompileResult, opts: WriteOptions): string {
   return writtenLines(result, opts).map((l) => l.text).join("\n") + "\n";
 }
 
-export function writtenLines(result: CompileResult, opts: { terms: Terms }): WrittenLine[] {
+export function writtenLines(result: CompileResult, opts: WriteOptions): WrittenLine[] {
   if (!result.pattern || !result.ast) throw new Error("Only a compiled pattern can be exported.");
   const convention = CONVENTIONS[opts.terms];
   if (!convention) throw new Error(`Unknown terms "${opts.terms}". Use one of ${Object.keys(CONVENTIONS).join(", ")}.`);
-  return new Writer(convention, result.pattern).write(result.ast);
+  return new Writer(styled(convention, opts), result.pattern, opts.full).write(result.ast);
 }
 
 /** One thing to do at a time, for following the pattern with the hook in hand. */
@@ -51,11 +55,25 @@ export interface Move {
   repeat?: { at: number; of: number };
 }
 
-/** Every row of every copy, in the order of work. */
-export function workSteps(result: CompileResult, opts: { terms: Terms }): WorkStep[] {
-  if (!result.pattern || !result.ast) throw new Error("Only a compiled pattern can be followed.");
-  return new Writer(CONVENTIONS[opts.terms], result.pattern).steps(result.ast);
+/** What to have ready besides yarn and hook. */
+export function extras(result: CompileResult, opts: WriteOptions): string[] {
+  return new Writer(styled(CONVENTIONS[opts.terms], opts), result.pattern!, opts.full).accessories().map((l) => l.text.slice(2));
 }
+
+/** `Finished size: about 9.7 x 9.2 x 9.6 cm (3.8 x 3.6 x 3.8 in)`. A flat piece has two sides. */
+export function sizeText(cm: { x: number; y: number; z: number }, terms: Terms): string {
+  const all = [cm.x, cm.y, cm.z], thick = all.filter((n) => n >= 0.5), flat = thick.length === 2, sides = flat ? thick : all;
+  const say = (by: number) => sides.map((n) => (n / by).toFixed(1)).join(" × ");
+  return CONVENTIONS[terms].phrases[flat ? "finishedFlat" : "finishedSize"].replace("{cm}", say(1)).replace("{in}", say(2.54));
+}
+
+/** Every row of every copy, in the order of work. */
+export function workSteps(result: CompileResult, opts: WriteOptions): WorkStep[] {
+  if (!result.pattern || !result.ast) throw new Error("Only a compiled pattern can be followed.");
+  return new Writer(styled(CONVENTIONS[opts.terms], opts), result.pattern, opts.full).steps(result.ast);
+}
+
+function styled(c: Convention, opts: WriteOptions): Convention { return opts.full ? { ...c, phrases: { ...c.phrases, ...FULL[c.id] } } : c; }
 
 type Ast = NonNullable<CompileResult["ast"]>;
 
@@ -68,7 +86,7 @@ class Writer {
   private colours = new Map<string, string[]>();
   /** The yarn in hand, which rows with a chart name for every stitch. */
   private inHand = "";
-  constructor(private readonly c: Convention, private readonly pattern: Pattern) {}
+  constructor(private readonly c: Convention, private readonly pattern: Pattern, private readonly full = false) {}
 
   /** Looks up what the charts say for one row, before it is written. */
   private lookUp(p: PartAst, row: number, ast: Ast): void {
@@ -91,17 +109,17 @@ class Writer {
     const needs = new Map(yarnNeeds(this.pattern).map((n) => [n.yarn, n]));
     for (const y of ast.yarns) {
       const n = needs.get(y.id), balls = n?.grams === undefined ? "" : this.say("yarnBalls", { g: n.grams, ball: y.yarn.ball!.g, n: n.balls! });
-      const much = n === undefined ? "" : this.say("yarnNeed", { m: n.metres, yd: Math.round(n.metres * 1.0936) }) + balls;
-      out.push({ text: `- ${this.say("yarn", { name: display(y.id), weight: y.yarn.weight, color: y.yarn.color })}${much}`, source: y.span.line });
+      const much = n === undefined ? this.pattern.cues.some((c) => c.type === "embroider" && c.yarn === y.id) ? this.say("yarnLittle") : "" : this.say("yarnNeed", { m: n.metres, yd: Math.round(n.metres * 1.0936) }) + balls;
+      out.push({ text: `- ${this.say("yarn", { name: display(y.id), weight: y.yarn.weight, color: this.colorOf(y.yarn.color) })}${much}`, source: y.span.line });
     }
     out.push({ text: `- ${this.say("hook", { mm: ast.hookMm })}` });
     out.push(...this.accessories());
-    out.push({ text: `- ${this.say("gauge", { n: gauge.stitches, st: sc, rows: gauge.rows, cm: gauge.cm })}` }, { text: "" });
-    out.push({ text: `## ${this.say("abbreviations")}` }, { text: "" });
+    out.push({ text: `- ${this.say("gauge", { n: gauge.stitches, st: this.full ? plural(sc, this.c.id) : sc, rows: gauge.rows, cm: gauge.cm })}` }, { text: "" });
     const order = Object.keys(STITCH_DEFS).map((k) => this.termOf(k));
     const rank = (t: string) => (order.includes(t) ? order.indexOf(t) : order.length);
-    const entries = [...this.key].map((e, i) => ({ e, i })).sort((a, b) => rank(a.e[0]) - rank(b.e[0]) || a.i - b.i);
-    out.push(...entries.map(({ e }) => ({ text: `- ${e[0]}: ${e[1]}` })), { text: "" });
+    const entries = [...this.key].filter(([k, name]) => !this.full || k.toLowerCase() !== name.replace(/ \(.*|,.*/, "")).map((e, i) => ({ e, i })).sort((a, b) => rank(a.e[0]) - rank(b.e[0]) || a.i - b.i);
+    if (entries.length) out.push({ text: `## ${this.say("abbreviations")}` }, { text: "" });
+    out.push(...entries.map(({ e }) => ({ text: `- ${e[0]}: ${e[1]}` })), ...(entries.length ? [{ text: "" }] : []));
     out.push(...parts);
     if (finishing.length) out.push({ text: `## ${this.say("finishing")}` }, { text: "" }, ...finishing, { text: "" });
     out.pop();
@@ -233,7 +251,7 @@ class Writer {
     for (let n = row.from; n <= row.to; n++)
       counts.push(graph.find((r) => r.number === n)!.stitches.filter((id) => this.pattern.stitches[id].counted).length);
     const same = counts.every((c) => c === counts[0]);
-    const label = row.to > row.from ? this.say(rounds ? "rounds" : "rows", { a: row.from, b: row.to }) : this.say(rounds ? "round" : "row", { n: row.from });
+    const label = row.to > row.from ? this.say(rounds ? "rounds" : "rows", { a: row.from, b: row.to }) : this.full && row.from === 0 ? this.say("start") : this.say(rounds ? "round" : "row", { n: row.from });
     if (row.items.some((i) => i.type === "on")) return this.onto(row, label, graph, rounds);
     const items: string[] = [];
     // The turn at the end of a row is written at the start of the next one, after its chain.
@@ -245,7 +263,7 @@ class Writer {
     const [head] = row.items;
     if (index === 0 && this.pattern.contexts.length > 1) {
       const yarn = head?.type === "color" ? head.yarn : Object.keys(this.pattern.yarns)[0];
-      items.push(this.say("startColor", { yarn: display(yarn) }));
+      items.push(this.say("startColor", { yarn: this.yarnName(yarn) }));
     }
     for (const it of this.coloured(row.items)) {
       if (index === 0 && it === head && it.type === "color") continue;
@@ -274,7 +292,7 @@ class Writer {
       case "skip": return this.say("skip", { n: it.n });
       case "leave": this.note("stKey", "stName"); return this.say("leave");
       case "join": this.note("stKey", "stName"); return this.say("join", { st: this.term("slst") });
-      case "color": return this.say("color", { yarn: display(it.yarn) });
+      case "color": return this.say("color", { yarn: this.yarnName(it.yarn) });
       case "tch": {
         const chains = this.many(this.term("ch"), it.n);
         return it.as ? this.say("countsAs", { chains, st: this.term(it.as) }) : chains;
@@ -328,7 +346,7 @@ class Writer {
       const short = this.say(it.name as PhraseKey);
       this.term(sugar.kind);
       this.note(short, this.say(`${it.name}Name` as PhraseKey, { st }), true);
-      text = it.n === undefined ? short : this.many(short, it.n);
+      text = it.n === undefined ? short : this.say("times", { st: short, n: it.n });
     } else {
       const s = resolveStitch(it.name)!;
       if (s.pop) {
@@ -337,7 +355,7 @@ class Writer {
         text = it.n === undefined ? short : this.say("togMany", { tog: short, n: it.n });
       } else if (s.over > 1) {
         const st = this.termAt(s.kind, s.site);
-        const tog = this.say("tog", { st, n: s.over });
+        const tog = this.say("tog", { st: this.full ? plural(st, this.c.id) : st, n: s.over });
         this.note(tog, this.say("togName", { st, n: s.over }), true);
         text = it.n === undefined ? tog : this.say("togMany", { tog, n: it.n });
       } else text = it.n === undefined ? this.termAt(s.kind, s.site) : this.many(this.termAt(s.kind, s.site), it.n);
@@ -366,19 +384,20 @@ class Writer {
   }
 
   /** What to have ready besides yarn, with equal things counted together. */
-  private accessories(): WrittenLine[] {
+  accessories(): WrittenLine[] {
     const found = new Map<string, { n: number; text: (n: number) => string }>();
     const count = (key: PhraseKey, mm: number, color: string | undefined, name = "") => {
       const id = `${key} ${mm} ${color} ${name}`, seen = found.get(id);
       if (seen) seen.n++;
-      else found.set(id, { n: 1, text: (n) => this.say(key, { n, mm, color: color ? `, ${color}` : "", name: display(name) }) });
+      else found.set(id, { n: 1, text: (n) => this.say(key, { n, mm, color: color ? `, ${this.colorOf(color)}` : "", name: display(name) }) });
     };
     for (const c of this.pattern.cues) {
       if (c.type === "eye") count(c.googly ? "googlyEyes" : "eyes", c.sizeMm, c.color);
       if (c.type === "bead") count("beads", c.sizeMm, c.color);
       if (c.type === "glue") count("cuts", c.cut.thickMm, c.cut.color, c.cut.name);
     }
-    return [...found.values()].map((f) => ({ text: `- ${f.text(f.n)}` }));
+    const more: PhraseKey[] = [...(this.pattern.cues.some((c) => c.type === "stuff") ? ["stuffing" as const] : []), "needle", ...(this.pattern.parts.some((p) => p.mode === "rounds-spiral") ? ["marker" as const] : [])];
+    return [...[...found.values()].map((f) => f.text(f.n)), ...more.map((m) => this.say(m))].map((text) => ({ text: `- ${text}` }));
   }
 
   private finishing(ast: Ast): WrittenLine[] {
@@ -423,7 +442,13 @@ class Writer {
     return this.say(r.first === r.last ? "placeStitch" : "placeRange", { word, n: r.row!, part, i: r.first, j: r.last! });
   }
 
-  private termOf(kind: string): string { return this.pattern.stitchDefs[kind]?.terms[this.c.id] ?? kind; }
+  /** In words, a yarn without a name of its own goes by its colour. */
+  private yarnName(id: string): string { const y = this.pattern.yarns[id]; return this.full && id === "main" && y ? colorName(y.color, this.c.id as Terms) : display(id); }
+  private colorOf(hex: string): string { const name = colorName(hex, this.c.id as Terms); return this.full ? name : `${name} (${hex})`; }
+  private termOf(kind: string): string {
+    if (this.full && this.c.names[kind]) return this.c.names[kind].replace(/ \(.*|,.*/, "");
+    return this.pattern.stitchDefs[kind]?.terms[this.c.id] ?? kind;
+  }
   /** The abbreviation of a kind, which also enters it in the key. */
   private term(kind: string): string {
     const t = this.termOf(kind);
@@ -441,7 +466,7 @@ class Writer {
     const k = literal ? key : this.say(key as PhraseKey);
     if (!this.key.has(k)) this.key.set(k, literal ? name : this.say(name as PhraseKey));
   }
-  private many(st: string, n: number): string { return this.say("stitch", { st, n }); }
+  private many(st: string, n: number): string { return this.say("stitch", { st: this.full && n !== 1 ? plural(st, this.c.id) : st, n }); }
   private say(key: PhraseKey, values: Record<string, string | number> = {}): string {
     return this.c.phrases[key].replace(/\{(\w+)\}/g, (_, name: string) => String(values[name] ?? ""));
   }
@@ -450,6 +475,10 @@ class Writer {
 /** A safety eye has a washer on the inside. Googly eyes are glued on. */
 function inside<C extends { type: string }>(c: C): c is Extract<C, { type: "eye" }> { return c.type === "eye" && !("googly" in c && c.googly); }
 
+/** `single crochets`, and `pontos baixos`. */
+function plural(st: string, terms: string): string {
+  return terms === "pt" ? st.replace(/\b(ponto|meio|corrente|alto|baixo|duplo|triplo|estendido|baixíssimo)(?![\p{L}])/gu, "$1s") : st.endsWith("stitch") ? `${st}es` : `${st}s`;
+}
 function display(id: string): string { return id.replace(/_/g, " "); }
 function capital(s: string): string { return s.charAt(0).toUpperCase() + s.slice(1); }
 function refName(r: PartRef): string { return display(r.part) + (r.copy === undefined ? "" : ` ${r.copy}`); }

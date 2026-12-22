@@ -38,23 +38,34 @@ const pages = createServer((q, r) => {
 await new Promise((done) => pages.listen(0, "127.0.0.1", done));
 
 const problems = [];
-async function open(options, address) {
+async function open(options, address, example) {
   const context = await browser.newContext(options);
+  // The yarn look is slow without a graphics card, so most steps use the symbols.
+  if (!shots) await context.addInitScript(() => { if (!localStorage.getItem("skein.settings")) localStorage.setItem("skein.settings", '{"soft":false}'); });
   const page = await context.newPage();
   // Machines without a graphics card draw slowly.
   page.setDefaultTimeout(20_000);
   page.on("pageerror", (e) => problems.push(String(e)));
   page.on("console", (m) => { if (m.type() === "error") problems.push(m.text()); });
   await page.goto(address);
-  await settled(page);
+  // The list of patterns comes first, unless the address is of one of them.
+  if (example) { await page.locator(".card", { hasText: example }).first().click(); await page.locator(".size b").waitFor(); }
+  if (example !== null) await settled(page);
   return page;
 }
+const bring = (page, name, source) => page.locator("#open-file").setInputFiles({ name, mimeType: "text/plain", buffer: Buffer.from(source) });
+const view = async (page, run) => { await page.getByRole("button", { name: "View", exact: true }).click(); await run(page.getByRole("group", { name: "View options" })); await page.keyboard.press("Escape"); };
 const readout = (page) => page.locator(".readout").innerText();
 const settled = (page) => page.waitForFunction(() => /\d cm/.test(document.querySelector(".readout")?.textContent ?? ""));
 // The editor only draws the lines in sight, so the page is no measure of its text.
 const text = (page) => page.evaluate(() => window.skeinText());
 const snap = (page, name) => (shots ? page.screenshot({ path: join(shots, `${name}.png`) }) : undefined);
-const tab = (page, name) => page.getByRole("navigation").getByRole("button", { name }).click();
+/** The three views of a pattern. Its file is behind the menu. */
+const tab = async (page, name) => {
+  if (name !== "Code") return page.getByRole("navigation").getByRole("button", { name: new RegExp(`^${name}`) }).click();
+  await page.getByRole("button", { name: "More", exact: true }).click();
+  await page.getByRole("button", { name: "Pattern file" }).click();
+};
 async function changed(page, before) {
   await page.waitForFunction((b) => { const t = document.querySelector(".readout")?.textContent ?? ""; return /\d cm/.test(t) && t !== b; }, before);
 }
@@ -62,8 +73,9 @@ async function changed(page, before) {
 async function edit(page, find, keys) {
   await page.locator(".cm-line", { hasText: find }).first().click();
   await page.keyboard.press("End");
-  // On Android, the editor takes a moment to act on Enter.
-  for (const k of keys) { if (/^(Enter|Backspace)$/.test(k)) { await page.keyboard.press(k); await page.waitForTimeout(100); } else await page.keyboard.type(k); }
+  // On Android, the editor acts on Enter in the next frame, and forgets it if more text comes before. A frame can take long without a graphics card.
+  const frames = () => page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
+  for (const k of keys) { if (/^(Enter|Backspace)$/.test(k)) { await page.keyboard.press(k); await frames(); } else await page.keyboard.type(k); }
 }
 /** Drags with one finger, through the browser's own touch input. */
 async function swipe(page, from, to) {
@@ -76,40 +88,55 @@ async function swipe(page, from, to) {
 async function step(name, run) { await run(); console.log(`ok  ${name}`); }
 
 try {
-  const phone = await open(devices["Pixel 7"], plain);
+  const phone = await open(devices["Pixel 7"], plain, null);
+  await step("phone: the list of patterns comes first, and search finds things by other names", async () => {
+    await phone.getByText("Patterns you add or begin are kept here").waitFor();
+    await phone.waitForFunction(() => [...document.images].slice(0, 4).every((i) => i.complete && i.naturalWidth > 100));
+    await snap(phone, "phone-home");
+    await phone.getByRole("button", { name: "Find anything" }).click();
+    await phone.keyboard.type("half treble");
+    await phone.locator(".find-list button", { hasText: "How to: Half double crochet" }).click();
+    await phone.getByRole("dialog", { name: "Half double crochet" }).getByText("Yarn over the hook first.").waitFor();
+    await phone.keyboard.press("Escape");
+    await phone.locator(".card", { hasText: "Bear head" }).click();
+    await phone.getByText("414 stitches").waitFor();
+    await phone.locator(".size b").waitFor();
+  });
   // The counted stitch that starts the second ear.
   const tip = 330 + 1 + 1 + 42 + 1 + 1;
-  await step("phone: opens on the model", async () => {
+  await step("phone: the overview says how large it gets and what it takes", async () => {
     assert.match(await readout(phone), /5\.\d × 4\.\d × 4\.\d cm/);
-    await snap(phone, "phone-model");
+    await phone.getByText("about 19 m or 21 yards").waitFor();
+    await phone.getByText("Stuffing", { exact: true }).waitFor();
+    await snap(phone, "phone-overview");
   });
   await step("phone: editing a row changes the model", async () => {
     const before = await readout(phone);
-    await tab(phone, "Pattern");
+    await tab(phone, "Code");
     await snap(phone, "phone-pattern");
     await edit(phone, "R6-R11: sc 30", ["Enter", "R12: sc 30"]);
     await phone.locator(".note").first().waitFor();
-    await tab(phone, "Model");
+    await tab(phone, "Overview");
     await phone.locator(".chip.error").waitFor();
     await snap(phone, "phone-error");
-    await tab(phone, "Pattern");
+    await tab(phone, "Code");
     await phone.locator(".cm-content").focus();
     for (let i = 0; i < 5 && (await text(phone)) !== bear; i++) await phone.keyboard.press("ControlOrMeta+z");
     assert.equal(await text(phone), bear);
-    await tab(phone, "Model");
+    await tab(phone, "Overview");
     await phone.waitForFunction((b) => document.querySelector(".readout").textContent === b, before);
-    await tab(phone, "Pattern");
+    await tab(phone, "Code");
     // A shorter head: the middle rows and those after them are renumbered.
     await phone.locator(".cm-content").click();
     await phone.keyboard.press("ControlOrMeta+a");
     const shorter = bear.replace("R6-R11", "R6-R8").replace("R12:", "R9:").replace("R13:", "R10:").replace("R14:", "R11:").replace("R15:", "R12:");
     await phone.evaluate((t) => { const d = new DataTransfer(); d.setData("text/plain", t); document.querySelector(".cm-content").dispatchEvent(new ClipboardEvent("paste", { clipboardData: d, bubbles: true, cancelable: true })); }, shorter);
-    await tab(phone, "Model");
+    await tab(phone, "Overview");
     await changed(phone, before);
   });
   await step("phone: the editor offers the names in the file", async () => {
-    const page = await open(devices["Pixel 7"], plain), first = async () => { const l = page.locator(".cm-tooltip-autocomplete li"); await l.first().waitFor(); return l.allInnerTexts(); };
-    await tab(page, "Pattern");
+    const page = await open(devices["Pixel 7"], plain, "Bear head"), first = async () => { const l = page.locator(".cm-tooltip-autocomplete li"); await l.first().waitFor(); return l.allInnerTexts(); };
+    await tab(page, "Code");
     await edit(page, "stuff head", ["Enter", "sew ea"]);
     assert.match((await first()).join(), /^ear/);
     await page.keyboard.type("r.R2");
@@ -126,22 +153,25 @@ try {
     await phone.touchscreen.tap(p.x, p.y);
     await phone.locator(".chip b").waitFor();
     await snap(phone, "phone-tap");
-    await phone.getByRole("button", { name: "Show line" }).click();
+    await phone.getByRole("button", { name: "Show in the file" }).click();
     await phone.locator(".cm-line.linked").waitFor();
-    await tab(phone, "Written");
+    await tab(phone, "Read");
     await phone.locator(".written-body .linked").waitFor();
-    await phone.getByRole("button", { name: "PT" }).click();
+    await phone.getByLabel("Terms").selectOption("pt");
     await phone.getByText("Volta 3:").waitFor();
     await snap(phone, "phone-written");
     await phone.getByRole("button", { name: "Print" }).click();
     await phone.frameLocator("iframe.print").locator("li.do").first().waitFor({ state: "attached" });
     assert.equal(await phone.frameLocator("iframe.print").locator("svg").count(), 1);
-    await tab(phone, "Model");
+    await tab(phone, "Overview");
   });
   await step("phone: dragging an ear tip and keeping the pin adds a `pin` line", async () => {
     const before = await readout(phone);
     const id = tip - 90;                   // three rounds of 30 fewer in the head
-    await phone.getByRole("button", { name: "Pull" }).click();
+    await tab(phone, "Code");
+    await phone.getByRole("button", { name: "Make the model larger" }).click();
+    await phone.getByRole("button", { name: "Pull into shape" }).click();
+    await phone.waitForTimeout(400);
     const p = await phone.evaluate((i) => window.skeinScreen(i), id);
     await swipe(phone, p, { x: p.x + 40, y: p.y - 70 });
     await phone.locator(".chip.pulling").waitFor();
@@ -150,11 +180,9 @@ try {
     const name = await phone.locator(".chip.pulling b").innerText();
     assert.match(name, /^ear\[\d\]\.R\d\[\d+\]$/);
     await phone.getByRole("button", { name: "Keep" }).click();
-    await tab(phone, "Pattern");
     await phone.waitForFunction((n) => [...document.querySelectorAll(".cm-line")].some((l) => l.textContent.includes(`pin ${n} at `)), name);
     await phone.waitForTimeout(400);
     await snap(phone, "phone-pin");
-    await tab(phone, "Model");
     await changed(phone, before);
     assert.equal(await phone.locator(".chip.pulling").count(), 0);
   });
@@ -168,7 +196,7 @@ try {
     await phone.waitForFunction((b) => document.querySelector(".readout").textContent === b, before);
   });
   await step("phone: turning does not pull", async () => {
-    await phone.getByRole("button", { name: "Turn" }).click();
+    await phone.getByRole("button", { name: "Pull into shape" }).click();
     const box = await phone.locator("canvas").boundingBox();
     const before = await phone.evaluate(() => window.skeinScreen(50));
     await swipe(phone, { x: box.x + 150, y: box.y + 300 }, { x: box.x + 280, y: box.y + 320 });
@@ -177,37 +205,41 @@ try {
     assert.equal(await phone.locator(".chip.pulling").count(), 0);
   });
   await step("phone: following the pattern row by row keeps the place", async () => {
-    await phone.getByRole("button", { name: "Follow" }).click();
-    const now = phone.locator(".follow-row"), next = phone.getByRole("button", { name: "Next stitch" }), at = phone.locator(".counter-at");
-    await phone.getByText(/^Step 1 of \d+$/).waitFor();
+    await tab(phone, "Overview");
+    await phone.getByLabel("Names of stitches").selectOption("us");
+    await phone.getByRole("button", { name: "Start making" }).click();
+    const now = phone.locator(".follow-row"), next = phone.getByRole("button", { name: "Next stitch" }), at = phone.locator(".counter-at"), done = phone.getByRole("button", { name: "Round done" });
+    await phone.getByText("Make the stitch above").waitFor();
+    await phone.getByRole("button", { name: "How to: Magic ring" }).click();
+    await snap(phone, "phone-guide");
+    await phone.keyboard.press("Escape");
     for (let i = 0; i < 6; i++) await next.click();
-    await phone.getByText("Row done").waitFor();
-    await phone.getByRole("button", { name: "Next row", exact: true }).click();
-    assert.match(await now.innerText(), /^(Rnd|Volta) 2: /);
-    for (let i = 0; i < 4; i++) await phone.getByRole("button", { name: "Skip to next row" }).click();
-    for (let i = 0; i < 1; i++) await phone.getByRole("button", { name: "Skip to next row" }).click();
-    await phone.getByRole("button", { name: "Skip to next row" }).click();
+    await phone.getByText("This round is done").waitFor();
+    assert.equal(await phone.getByText("Make the stitch above").count(), 0);
+    await phone.getByRole("button", { name: "Next round", exact: true }).click();
+    assert.match(await now.innerText(), /^Round 2: increase, 6 times/);
+    for (let i = 0; i < 6; i++) await done.click();
     for (let i = 0; i < 9; i++) await next.click();
-    assert.match(await now.innerText(), /^(Rnd|Volta) 8: /);
-    assert.equal(await at.innerText(), "10 / 30");
+    assert.match(await now.innerText(), /^Round 8: /);
+    assert.equal(await at.innerText(), "10 of 30");
     // The stitch in hand is in front, and the round is seen from above, so its far side shows higher up.
     await phone.waitForTimeout(700);
     const [near, far] = await phone.evaluate(() => [160, 175].map((i) => window.skeinScreen(i)));
     assert.ok(far.y < near.y - 20, `${far.y} ${near.y}`);
     assert.ok(Math.abs(near.x - far.x) < 60, `${near.x} ${far.x}`);
     await snap(phone, "phone-follow");
-    await phone.getByRole("button", { name: "Stop" }).click();
+    await tab(phone, "Overview");
     assert.equal(await phone.locator(".follow").count(), 0);
     // The time spent is kept with the pattern.
     const key = await phone.evaluate(() => { const k = Object.keys(localStorage).find((n) => n.startsWith("skein.time.")); const kept = Number(localStorage.getItem(k)); localStorage.setItem(k, String(kept + 65 * 60e3)); return kept; });
     assert.ok(key > 500 && key < 60e3, `${key} ms`);
-    await phone.getByRole("button", { name: "Follow" }).click();
+    await phone.getByRole("button", { name: "Continue" }).click();
     await phone.getByText("1 h 5 min").waitFor();
-    assert.equal(await at.innerText(), "10 / 30");
-    await phone.getByRole("button", { name: "One back" }).click();
-    assert.equal(await at.innerText(), "9 / 30");
+    assert.equal(await at.innerText(), "10 of 30");
+    await phone.getByRole("button", { name: "Back", exact: true }).click();
+    assert.equal(await at.innerText(), "9 of 30");
     await phone.keyboard.press("PageDown");
-    assert.equal(await at.innerText(), "10 / 30");
+    assert.equal(await at.innerText(), "10 of 30");
     // This browser has no voices, so one is put in its place.
     assert.equal(await phone.getByRole("button", { name: "Read aloud" }).count(), 0);
     await phone.evaluate(() => {
@@ -222,14 +254,30 @@ try {
     await phone.waitForFunction(() => window.said.length === 2);
     assert.deepEqual(await phone.evaluate(() => window.said), ["10", "11"]);
     await phone.keyboard.press("PageUp");
-    // The written pattern jumps to a row.
-    await tab(phone, "Written");
-    await phone.locator(".written-body button", { hasText: /^(Rnd|Volta) 3:/ }).first().click();
-    assert.match(await now.innerText(), /^(Rnd|Volta) 3: /);
+    await phone.getByRole("button", { name: "Add a note" }).click();
+    await phone.getByRole("textbox", { name: "Your note" }).fill("with the small hook");
+    // Any row can be the next one, from the list or from the written pattern, which shows the note.
+    await phone.getByLabel("Go to a step").selectOption({ label: "Head: Round 5" });
+    assert.match(await now.innerText(), /^Round 5: /);
+    await tab(phone, "Read");
+    await phone.getByText("with the small hook").waitFor();
+    await phone.getByLabel("Terms").selectOption("us short");
+    await phone.locator(".written-body button", { hasText: /^Rnd 3:/ }).first().click();
+    await phone.getByRole("button", { name: "Make it from here" }).click();
+    assert.match(await now.innerText(), /^Rnd 3: /);
+    // The list shows the work as it stands, and leads back to it.
+    await phone.waitForTimeout(1200);
+    await phone.locator(".home-button").click();
+    const card = phone.locator(".mine .card", { hasText: "Bear head" });
+    await card.getByText("Head, round 3").waitFor();
+    assert.match(await card.locator("img").getAttribute("src"), /^data:image/);
+    await snap(phone, "phone-mine");
+    await card.click();
+    await phone.getByRole("button", { name: "Continue" }).waitFor();
+    await settled(phone);
   });
   await step("phone: one part by itself, and as it is after a round", async () => {
-    await phone.getByRole("button", { name: "Stop" }).click();
-    await phone.getByLabel("Parts to show").selectOption("ear");
+    await view(phone, (v) => v.getByLabel("Parts to show").selectOption("ear"));
     await phone.getByText(/^After round 4$/).waitFor();
     const size = async () => { await phone.waitForFunction(() => /cm$/.test(document.querySelector(".readout")?.firstChild?.textContent ?? "")); return phone.locator(".readout").innerText(); };
     const before = await size();
@@ -237,11 +285,30 @@ try {
     await phone.getByText(/^After round 3$/).waitFor();
     await phone.waitForFunction((b) => { const t = document.querySelector(".readout").innerText; return /cm/.test(t) && t !== b; }, before);
     await snap(phone, "phone-part");
-    await phone.getByLabel("Parts to show").selectOption("");
+    await phone.getByRole("button", { name: "Show all" }).click();
     assert.equal(await phone.getByRole("button", { name: "One row less" }).count(), 0);
   });
+  await step("phone: how to crochet from the start, and what was tapped by mistake can be taken back", async () => {
+    const page = await open({ ...devices["Pixel 7"] }, plain, "Ball"), at = page.locator(".counter-at");
+    await page.getByRole("button", { name: "how to crochet" }).click();
+    await page.getByRole("button", { name: "1. Hold the hook" }).click();
+    await page.getByRole("button", { name: "Next: Yarn over" }).click();
+    await page.getByRole("button", { name: "Close" }).click();
+    await page.getByRole("button", { name: "Start making" }).click();
+    for (let i = 0; i < 3; i++) await page.getByRole("button", { name: "Next stitch" }).click();
+    assert.match(await at.innerText(), /^4/);
+    await page.getByRole("button", { name: "Round done" }).click();
+    await page.getByRole("button", { name: "Back", exact: true }).click();
+    assert.match(await at.innerText(), /^4/);
+    await tab(page, "Overview");
+    await page.getByRole("button", { name: "Start again" }).click();
+    await page.getByRole("button", { name: "Undo" }).click();
+    await page.getByRole("button", { name: "Continue" }).click();
+    assert.match(await at.innerText(), /^4/);
+    await page.context().close();
+  });
   await step("phone: symbol charts lead back to their lines", async () => {
-    await phone.getByRole("button", { name: "Written" }).click();
+    await tab(phone, "Read");
     await phone.getByRole("button", { name: "Chart", exact: true }).click();
     assert.equal(await phone.locator(".chart svg").count(), 2);
     await phone.locator(".chart [data-stitch='20']").first().click();
@@ -249,17 +316,47 @@ try {
     await snap(phone, "phone-symbols");
     await phone.getByRole("button", { name: "Text", exact: true }).click();
     assert.equal(await phone.locator(".written-body .linked").count(), 1);
-    await phone.getByRole("button", { name: "Model" }).click();
+    await phone.getByRole("button", { name: "Counts", exact: true }).click();
+    await phone.locator(".counts tr", { hasText: /^2\s*12\s*\+6$/ }).first().waitFor();
   });
 
   await phone.context().close();
   await step("phone: choosing a size changes the file and the model", async () => {
-    const page = await open({ ...devices["Pixel 7"] }, plain);
-    await page.locator(".files input[type=file]").setInputFiles({ name: "tube.skein", mimeType: "text/plain", buffer: Buffer.from('pattern "Tube"\nyarn main: worsted #c8553d\nhook 3.5mm\ngauge 20 sc x 22 rows = 10cm\nsizes S, L\npart tube (rounds spiral):\nR1: mr 6\nR2-R4/12: sc 6') });
-    await page.getByLabel("Size", { exact: true }).selectOption("L");
+    const page = await open({ ...devices["Pixel 7"] }, plain, null);
+    await bring(page, "tube.skein", 'pattern "Tube"\nyarn main: worsted #c8553d\nhook 3.5mm\ngauge 20 sc x 22 rows = 10cm\nsizes S, L\npart tube (rounds spiral):\nR1: mr 6\nR2-R4/12: sc 6');
+    await page.getByLabel("Size to make").selectOption("L");
     await page.waitForFunction(() => /sizes S, L make L/.test(window.skeinText()));
-    await page.getByLabel("Parts to show").selectOption("tube");
+    await view(page, (v) => v.getByLabel("Parts to show").selectOption("tube"));
     await page.getByText(/^After round 12$/).waitFor();
+    await page.context().close();
+  });
+
+  await step("phone: a colour and a gauge from the overview, and a broken colour is no trap", async () => {
+    const page = await open({ ...devices["Pixel 7"] }, plain, "Bear head"), before = await readout(page);
+    await page.getByLabel("Colour of brown").fill("#ff88aa");
+    await page.waitForFunction(() => /yarn brown: worsted #ff88aa/.test(window.skeinText()));
+    await page.getByText("Use your own yarn").click();
+    await page.getByLabel("Stitches in 10 cm").fill("10");
+    await page.getByLabel("Stitches in 10 cm").press("Enter");
+    await page.waitForFunction(() => /gauge 10 sc x 22 rows = 10cm/.test(window.skeinText()));
+    await changed(page, before);
+    for (const [label, n] of [["One ball", "100"], ["and in m", "170"]]) { const field = page.getByLabel(label).first(); await field.fill(n); await field.press("Enter"); }
+    await page.waitForFunction(() => /yarn brown: worsted #ff88aa, 100g = 170m\n/.test(window.skeinText()));
+    await tab(page, "Code");
+    await edit(page, "yarn brown", ["Backspace", "Backspace", "nk"]);
+    await page.reload();
+    await page.locator(".chip.error").waitFor();
+    await tab(page, "Overview");
+    await page.getByText("The pattern file has an error").waitFor();
+    await tab(page, "Make");
+    await page.getByRole("button", { name: "Next stitch" }).waitFor();
+    await page.goBack();
+    await page.locator(".mine .card").waitFor();
+    await page.getByRole("button", { name: "More for Bear head" }).click();
+    await page.getByRole("button", { name: "Remove", exact: true }).click();
+    assert.equal(await page.locator(".mine .card").count(), 0);
+    await page.getByRole("button", { name: "Undo" }).click();
+    assert.equal(await page.locator(".mine .card").count(), 1);
     await page.context().close();
   });
 
@@ -278,31 +375,37 @@ try {
     await changed(wide, before);
   });
   await step("wide: a cursor on a row lights up its stitches, with strain and the written pattern", async () => {
-    await wide.getByRole("button", { name: "Written pattern" }).click();
     await wide.locator(".cm-line", { hasText: "R6-R11" }).click();
-    await wide.locator(".written-body .linked").waitFor();
     await wide.waitForTimeout(400);
     await snap(wide, "wide-row");
-    await wide.getByRole("button", { name: "Written pattern" }).click();
-    await wide.getByRole("button", { name: "Preview" }).click();
-    await snap(wide, "wide-preview");
-    await wide.getByRole("button", { name: "Preview" }).click();
-    await wide.getByRole("button", { name: "Strain" }).click();
+    // Nothing slides the page away under a cursor.
+    assert.equal(await wide.evaluate(() => document.querySelector(".app").scrollLeft + document.scrollingElement.scrollLeft), 0);
+    await tab(wide, "Read");
+    await wide.locator(".written-body .linked").waitFor();
+    await tab(wide, "Code");
+    await wide.getByRole("button", { name: "Help", exact: true }).click();
+    await wide.getByLabel("Go to").selectOption({ label: "Grammar" });
+    await wide.getByRole("button", { name: "Close help" }).click();
+    await view(wide, (v) => v.getByRole("button", { name: "Real yarn" }).click());
+    await wide.waitForTimeout(300);
+    await snap(wide, "wide-yarn");
+    await view(wide, (v) => v.getByRole("button", { name: "Symbols" }).click());
+    await snap(wide, "wide-symbols");
+    await view(wide, (v) => v.getByRole("button", { name: "Stretch" }).click());
     await wide.locator(".cm-line", { hasText: "# A stuffed head" }).click();
-    await wide.waitForTimeout(400);
+    await wide.getByRole("button", { name: /^Show the tightest stitch, \d+%/ }).waitFor();
     await snap(wide, "wide-strain");
-    await wide.getByRole("button", { name: "Stitches" }).click();
+    await view(wide, (v) => v.getByRole("button", { name: "Kinds of stitch" }).click());
     assert.match(await wide.getByRole("list", { name: "Kinds of stitch" }).innerText(), /single crochet\s*\d+/);
     await snap(wide, "wide-stitches");
-    await wide.getByRole("button", { name: "Stitches" }).click();
   });
   await wide.context().close();
 
-  const sharing = await open({ viewport: { width: 1360, height: 820 }, permissions: ["clipboard-read", "clipboard-write"] }, plain);
+  const sharing = await open({ viewport: { width: 1360, height: 820 }, permissions: ["clipboard-read", "clipboard-write"] }, plain, "Granny square");
   await step("wide: a shared link opens the same pattern", async () => {
-    await sharing.getByLabel("Open an example").selectOption("granny");
     await sharing.locator(".title", { hasText: "Granny square" }).waitFor();
-    await sharing.getByRole("button", { name: "Share" }).click();
+    await sharing.getByRole("button", { name: "More", exact: true }).click();
+    await sharing.getByRole("button", { name: "Share a link" }).click();
     await sharing.getByText("Link copied").waitFor();
     const link = await sharing.evaluate(() => navigator.clipboard.readText());
     assert.match(link, /#p=[\w-]+$/);
@@ -314,20 +417,21 @@ try {
   });
   await step("wide: a file with errors shows what comes before them", async () => {
     const before = await readout(sharing);
-    await sharing.locator(".files input[type=file]").setInputFiles({ name: "broken.skein", mimeType: "text/plain", buffer: Buffer.from(bear.replace("R12: [sc 3, dec]", "R12: [sc 4, dec]")) });
+    await sharing.locator(".home-button").click();
+    await bring(sharing, "broken.skein", bear.replace("R12: [sc 3, dec]", "R12: [sc 4, dec]"));
     await sharing.locator(".chip.error", { hasText: "Not shown: head from R12." }).waitFor();
     await changed(sharing, before);
     await snap(sharing, "wide-partial");
   });
-  const chart = await open({ ...devices["Pixel 7"] }, plain);
+  const chart = await open({ ...devices["Pixel 7"] }, plain, null);
   await step("phone: a colour chart shows which stitch is next", async () => {
     const source = `pattern "Letter"\nyarn white: worsted #efe9dc\nyarn red: worsted #c8373d\nhook 4mm\ngauge 16 sc x 18 rows = 10cm\ngrid f: "." white, "x" red\n"xxx"\n"x.."\n"xx."\n"x.."\npart p (rows):\nR0: ch 8\nR1: skip 1, sc 7\nR2-R5: tch 1, sc 2, sc grid f, sc 2\n`;
-    await chart.locator("input[type=file]").first().setInputFiles({ name: "letter.skein", mimeType: "text/plain", buffer: Buffer.from(source) });
+    await bring(chart, "letter.skein", source);
     await chart.locator(".title", { hasText: "Letter" }).waitFor();
-    await chart.getByRole("button", { name: "Follow" }).click();
-    for (let i = 0; i < 3; i++) await chart.getByRole("button", { name: "Skip to next row" }).click();
+    await chart.getByRole("button", { name: "Start making" }).click();
+    for (let i = 0; i < 3; i++) await chart.getByRole("button", { name: "Row done" }).click();
     for (let i = 0; i < 3; i++) await chart.getByRole("button", { name: "Next stitch" }).click();
-    assert.match(await chart.locator(".counter-now").innerText(), /^(sc in|pb em) red$/);
+    assert.match(await chart.locator(".counter-now").innerText(), /^single crochet in red$/);
     // Row 3 is worked from the left of the picture, and the map shows it from the back: red on the right.
     const fills = await chart.locator(".colors rect").evaluateAll((all) => all.slice(0, 7).sort((a, b) => a.x.baseVal.value - b.x.baseVal.value).map((r) => (r.getAttribute("fill") === "rgb(200,55,61)" ? "x" : ".")).join(""));
     assert.equal(fills, "...xx..");
@@ -342,7 +446,7 @@ try {
   });
   await step("wide: a photo of the original stays with its pattern", async () => {
     const picture = await sharing.locator(".model canvas").screenshot();
-    await sharing.locator(".tools input[type=file]").setInputFiles({ name: "original.png", mimeType: "image/png", buffer: picture });
+    await sharing.getByLabel("Photo of the original").setInputFiles({ name: "original.png", mimeType: "image/png", buffer: picture });
     await sharing.getByAltText("The original").waitFor();
     // The whole model moves over, so that nothing of it is behind the photo.
     await sharing.waitForFunction(() => {
@@ -352,19 +456,22 @@ try {
     }, undefined, { timeout: 5000 });
     await sharing.waitForTimeout(200);
     await snap(sharing, "wide-photo");
-    await sharing.getByLabel("Open an example").selectOption("cup");
-    await sharing.getByAltText("The original").waitFor({ state: "detached" });
-    await sharing.getByLabel("Open an example").selectOption("bear");
+    await sharing.locator(".home-button").click();
+    await sharing.locator(".card", { hasText: "Cup" }).click();
+    await settled(sharing);
+    assert.equal(await sharing.getByAltText("The original").count(), 0);
+    await sharing.goBack();
+    await sharing.locator(".mine .card", { hasText: "Bear head" }).click();
     await sharing.reload();
     await sharing.getByRole("button", { name: "Make the photo larger" }).click();
     await sharing.getByRole("button", { name: "Remove photo" }).click();
     await sharing.getByAltText("The original").waitFor({ state: "detached" });
-    await sharing.locator(".tools input[type=file]").setInputFiles({ name: "x.png", mimeType: "image/png", buffer: Buffer.from("not a picture") });
+    await sharing.getByLabel("Photo of the original").setInputFiles({ name: "x.png", mimeType: "image/png", buffer: Buffer.from("not a picture") });
     await sharing.getByText("not a picture this browser can show").waitFor();
   });
   await sharing.context().close();
   await step("a plain web server can host it in a subfolder, as GitHub Pages does", async () => {
-    const page = await open({ viewport: { width: 1360, height: 820 } }, `http://127.0.0.1:${pages.address().port}/skein/`);
+    const page = await open({ viewport: { width: 1360, height: 820 } }, `http://127.0.0.1:${pages.address().port}/skein/`, "Bear head");
     assert.match(await text(page), /Bear head/);
     await page.context().close();
   });

@@ -2,8 +2,11 @@
 
 ## Materials
 
-- Yarn: brown, worsted, colour #8a5a3c, about 19 m (21 yd)
+- Yarn: brown, worsted, brown (#8a5a3c), about 19 m (21 yd)
 - Hook: 3.5 mm
+- Stuffing
+- Blunt yarn needle, to sew and to hide the ends
+- Stitch marker, or a bit of other yarn, for the start of each round
 - Tension: dc 20 x 22 rows = 10 cm
 
 ## Abbreviations

@@ -1,9 +1,10 @@
-# Swatch in sc
+# Square in short stitches
 
 ## Materiais
 
-- Fio: main, worsted, cor #d9c7a3, cerca de 18 m
+- Fio: main, worsted, bege (#d9c7a3), cerca de 18 m
 - Agulha: 4 mm
+- Agulha de lã sem bico, para coser e esconder as pontas
 - Amostra: 20 pb x 22 carreiras = 10 cm
 
 ## Abreviaturas

@@ -6,8 +6,8 @@ Skein is an interface for patterns that exist. People and assistants write the p
 
 ## Next
 
-1. **Sharing large patterns**: the owner chooses between the options in `DECISIONS.md`.
-2. **The work view**: counting by voice waits for speech recognition that runs on the device; browsers do not pass on the volume keys.
+1. **Pictures in the stitch guide**: basic stitches show the loops on the hook after each step. Hands, the magic ring, increases and decreases are only in words, with a search for videos. The drawings need somebody who crochets to check them.
+2. **Counting by voice** waits for speech recognition that runs on the device; browsers do not pass on the volume keys.
 
 ## Language
 
@@ -19,16 +19,19 @@ Skein is an interface for patterns that exist. People and assistants write the p
 ## Written pattern and tools
 
 - The signs of symbol charts follow published descriptions. They have not been compared with the drawings of the Craft Yarn Council.
-- Yarn in grams or balls, from the length on the label.
-- A spelled-out style for beginners.
+- Text and symbol chart together on a wide screen.
+- Stitch counts of all sizes side by side.
+- Stitch counts beside the lines of the file.
+- Who a hat or garment fits, which a pattern cannot say yet.
 - Portuguese terms reviewed by a native speaker, and Brazilian terms.
 - glTF export of the model.
 
 ## Viewer
 
-- Sharing keeps the whole pattern in the address, which grows too long for large ones.
-- Completion for references in cues.
-- An accessible description of the model.
+- The app without a connection, as an installed web app.
+- All patterns, notes and progress in one file, to move to another device.
+- Panels that can be made wider.
+- The app itself in Portuguese. Only patterns and the stitch guide are translated.
 
 ## Simulator and pictures
 

@@ -2,8 +2,9 @@
 
 ## Materials
 
-- Yarn: main, worsted, colour #e0a030, about 7 m (8 yd)
+- Yarn: main, worsted, mustard (#e0a030), about 7 m (8 yd)
 - Hook: 4 mm
+- Blunt yarn needle, to sew and to hide the ends
 - Tension: dc 20 x 22 rows = 10 cm
 
 ## Abbreviations

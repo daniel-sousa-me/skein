@@ -2,7 +2,7 @@ import { charts } from "../chart/chart.js";
 import type { CompileResult } from "../compile/compile.js";
 import { renderSvg } from "../render/svg.js";
 import type { SimResult } from "../sim/simulate.js";
-import { writtenLines, type Terms } from "./written.js";
+import { sizeText, writtenLines, type WriteOptions } from "./written.js";
 
 const STYLE = `
 :root { color-scheme: light; font: 11.5pt/1.5 system-ui, sans-serif; color: #1d2527; background: #fff; }
@@ -16,12 +16,17 @@ ul { margin: 0; padding: 0; list-style: none; }
 li { padding: 1.5pt 0 1.5pt 18pt; position: relative; break-inside: avoid; }
 li::before { content: "\\2022"; position: absolute; left: 5pt; }
 li.do::before { content: ""; left: 0; top: 5pt; width: 8pt; height: 8pt; border: 1pt solid #4c585b; border-radius: 2pt; }
+li em, p em { display: block; color: #1f5f5b; }
+.boxes { display: block; line-height: 0; padding: 2pt 0; } .boxes i { display: inline-block; width: 8pt; height: 8pt; margin: 0 4pt 4pt 0; border: 1pt solid #4c585b; border-radius: 2pt; } .boxes i:nth-child(5n) { margin-right: 10pt; }
 @page { margin: 16mm; }
 @media print { body { max-width: none; padding: 0; } }
 `;
 
+/** `notes` are the reader's own: about everything, and about the steps on one line of the file. */
+export interface PageOptions extends WriteOptions { charts?: boolean; notes?: { all?: string | undefined; line(n: number): string[] } }
+
 /** The written pattern as one web page to print, with a picture, a box to tick for each step, and symbol charts if asked for. */
-export function exportPage(result: CompileResult, sim: SimResult, opts: { terms: Terms; charts?: boolean }): string {
+export function exportPage(result: CompileResult, sim: SimResult, opts: PageOptions): string {
   const pattern = result.pattern!;
   const out: string[] = [];
   let list = false;
@@ -33,12 +38,16 @@ export function exportPage(result: CompileResult, sim: SimResult, opts: { terms:
       list = true;
       // Yarns come from a line of the file too, but are not steps.
       const step = source !== undefined && !(result.ast!.yarns.some((y) => y.span.line === source));
-      out.push(`<li${step ? ' class="do"' : ""}>${escape(text.slice(2))}</li>`);
+      // A line for many rows has a box for each of them.
+      const rows = step ? Math.max(0, ...pattern.parts.map((p) => p.rows.filter((r) => r.stitches.length > 0 && pattern.stitches[r.stitches[0]].span.line === source).length)) : 0;
+      const boxes = rows > 1 && rows <= 200 ? `<span class="boxes">${"<i></i>".repeat(rows)}</span>` : "";
+      const notes = step ? opts.notes?.line(source!) ?? [] : [];
+      out.push(`<li${step && !boxes ? ' class="do"' : ""}>${escape(text.slice(2))}${boxes}${notes.map((n) => `<em>${escape(n)}</em>`).join("")}</li>`);
       continue;
     }
     close();
     if (text.startsWith("## ")) out.push(`<h2>${escape(text.slice(3))}</h2>`);
-    else if (text.startsWith("# ")) out.push(`<h1>${escape(text.slice(2))}</h1>`, `<figure>${renderSvg(pattern, sim, { view: "preview" })}</figure>`);
+    else if (text.startsWith("# ")) out.push(`<h1>${escape(text.slice(2))}</h1>`, `<figure>${renderSvg(pattern, sim, { view: "preview" })}</figure>`, `<p>${escape(sizeText(sim.measurements.boundsCm, opts.terms))}</p>`, ...(opts.notes?.all ? [`<p><em>${escape(opts.notes.all)}</em></p>`] : []));
     else out.push(`<p>${escape(text)}</p>`);
   }
   close();

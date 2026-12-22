@@ -2,8 +2,9 @@
 
 ## Materiais
 
-- Fio: main, worsted, cor #e0a030, cerca de 7 m
+- Fio: main, worsted, mostarda (#e0a030), cerca de 7 m
 - Agulha: 4 mm
+- Agulha de lã sem bico, para coser e esconder as pontas
 - Amostra: 20 pb x 22 carreiras = 10 cm
 
 ## Abreviaturas

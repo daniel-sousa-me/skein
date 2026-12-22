@@ -1,29 +1,46 @@
 import { EXAMPLES } from "@skein/core";
 import { readShared } from "./share.js";
+import { adoptDraft, keep, library, newId, type Saved } from "./store.js";
 
-const DRAFT = "skein.draft";
-export interface Start { source: string; syncKey?: string; notice?: string }
+/** A pattern to open. `id` is where the browser keeps it, if it does. */
+export interface Opened { id: string; source: string; from?: string; /** The pattern before any change. */ original?: string | undefined; kept: boolean; tab: Tab }
+export function openSaved(s: Saved, tab: Tab = "overview"): Opened { return { id: s.id, source: s.source, from: s.from, original: s.original ?? (s.from === undefined ? undefined : EXAMPLES[s.from]), kept: true, tab }; }
+export type Tab = "overview" | "make" | "read" | "edit";
+export interface Start { opened?: Opened; syncKey?: string; notice?: string }
 
-/** A shared link comes first, then the draft from last time, then an example. */
+/** What the browser's history keeps for each page, to come back to it. */
+export interface Page { id: string; from?: string; tab: Tab }
+
+export function openPage(page: Page | null | undefined): Opened | undefined {
+  if (!page?.id) return undefined;
+  const saved = library().find((s) => s.id === page.id);
+  if (saved) return openSaved(saved, page.tab);
+  return page.from !== undefined && EXAMPLES[page.from] ? { id: page.id, source: EXAMPLES[page.from], from: page.from, original: EXAMPLES[page.from], kept: false, tab: page.tab } : undefined;
+}
+/** An example, or what somebody has made of it. */
+export function openExample(key: string): Opened {
+  const saved = library().find((s) => s.from === key);
+  return saved ? openSaved(saved) : { id: newId(EXAMPLES[key]), source: EXAMPLES[key], from: key, original: EXAMPLES[key], kept: false, tab: "overview" };
+}
+export function openText(source: string, tab: Tab = "overview"): Opened {
+  const same = library().find((s) => s.source.trim() === source.trim()), id = same?.id ?? newId(source);
+  keep(id, { source, opened: Date.now(), ...(same ? {} : { original: source }) });
+  return { id, source, original: same?.original ?? source, kept: true, tab };
+}
+
+/** A shared link comes first, then the page that was open, and then the list of patterns. */
 export async function openInitial(): Promise<Start> {
   const syncKey = new URLSearchParams(location.search).get("key") ?? undefined;
-  if (syncKey) return { source: "", syncKey };
-  let notice: string | undefined;
+  if (syncKey) return { syncKey };
+  adoptDraft(EXAMPLES);
   if (location.hash.startsWith("#p=")) {
     try {
       const source = await readShared(location.hash);
       // Afterwards the address would no longer match what is on screen.
       history.replaceState(null, "", location.pathname + location.search);
-      if (source !== undefined) return { source };
+      if (source !== undefined) return { opened: openText(source) };
     } catch { /* told below */ }
-    notice = "The shared link is damaged, so the pattern in it could not be opened.";
+    return { notice: "The shared link is damaged, so the pattern in it could not be opened." };
   }
-  return { source: readDraft() ?? EXAMPLES.bear, notice };
-}
-
-export function readDraft(): string | undefined {
-  try { return localStorage.getItem(DRAFT) || undefined; } catch { return undefined; }
-}
-export function writeDraft(source: string): void {
-  try { localStorage.setItem(DRAFT, source); } catch { /* private browsing, or full */ }
+  return { opened: openPage(history.state as Page | null) };
 }

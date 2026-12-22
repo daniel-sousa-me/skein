@@ -20,6 +20,8 @@ export interface Progress {
 
 interface Props {
   engine: Engine;
+  /** What the model is, for those who cannot see it. */
+  label: string;
   tool: Tool;
   paint: Paint;
   /** The path of the yarn as in the finished piece, instead of a symbol for each stitch. */
@@ -39,7 +41,7 @@ interface Props {
 export function Scene(props: Props) {
   return (
     <Canvas shadows={{ type: THREE.PCFShadowMap }} frameloop="demand" dpr={[1, 2]} camera={{ fov: 32, near: 1, far: 20000, position: [160, 130, 260] }} gl={{ antialias: true, powerPreference: "high-performance" }}
-      onCreated={({ gl }) => { gl.toneMapping = THREE.NeutralToneMapping; }} role="img" aria-label="3D model of the pattern">
+      onCreated={({ gl }) => { gl.toneMapping = THREE.NeutralToneMapping; }} role="img" aria-label={props.label}>
       <Model {...props} />
     </Canvas>
   );
@@ -52,6 +54,12 @@ const MARK = [new THREE.Color("#ffb300"), new THREE.Color("#2f8fff")], PICKED = 
 function against(yarn: THREE.Color, [first, second]: THREE.Color[]): THREE.Color {
   const off = (c: THREE.Color) => Math.hypot(c.r - yarn.r, c.g - yarn.g, c.b - yarn.b);
   return off(first) > 0.45 || off(first) > off(second) ? first : second;
+}
+
+/** The colours of the stitch to make now and of the others in its row, on some yarn. */
+export function markColors(yarn: readonly number[]): { now: string; row: string } {
+  const c = new THREE.Color().setRGB(yarn[0] / 255, yarn[1] / 255, yarn[2] / 255, THREE.SRGBColorSpace);
+  return { now: `#${against(c, PICKED).getHexString()}`, row: `#${against(c, MARK).getHexString()}` };
 }
 
 function Model({ engine, tool, paint, soft, lit, progress, picked, pull, fit, onPick, onPull }: Props) {
@@ -166,10 +174,42 @@ function Model({ engine, tool, paint, soft, lit, progress, picked, pull, fit, on
       const p = new THREE.Vector3().fromArray(engine.frame!.positions, 3 * id).project(camera), r = gl.domElement.getBoundingClientRect();
       return { x: r.left + ((p.x + 1) / 2) * r.width, y: r.top + ((1 - p.y) / 2) * r.height };
     };
+    /** Turns the model until a stitch is in front. */
+    engine.turnTo = (stitch) => {
+      const box = yarn.bounds(), x = engine.frame?.positions, c = controls.current;
+      if (!box || !x || !c || 3 * stitch >= x.length) return;
+      const middle = box.getBoundingSphere(new THREE.Sphere()).center, out = new THREE.Vector3().fromArray(x, 3 * stitch).sub(middle);
+      if (out.length() < 1e-3) return;
+      follow.current = false;
+      const away = camera.position.distanceTo(c.target);
+      // From a little to the side, as the controls cannot look straight down.
+      out.normalize().addScaledVector(camera.position.clone().sub(c.target).normalize(), 0.15).normalize();
+      c.target.copy(middle); camera.position.copy(middle).addScaledVector(out, away); c.update(); invalidate();
+    };
+    engine.capture = () => {
+      const from = gl.domElement, side = Math.min(from.width, from.height), to = document.createElement("canvas");
+      if (side < 40) return undefined;
+      to.width = to.height = 320;
+      // The picture is gone from the canvas once the browser has shown it.
+      // It shows the yarn as it is, without the marks for the next stitches, and a little smaller so that nothing is cut off.
+      const s = now.current, cam = camera as THREE.PerspectiveCamera, zoom = cam.zoom;
+      const look = (soft: boolean) => { if (s.soft || !engine.pattern || !engine.frame) return; yarn.setPattern(engine.pattern, soft); yarn.setShape(engine.frame.positions); };
+      look(true);
+      if (engine.pattern && engine.frame) yarn.setColors("yarn", engine.frame.strain, new Set(), undefined, s.progress && { ...s.progress, now: new Set() });
+      cam.zoom = zoom * 0.86; cam.updateProjectionMatrix();
+      gl.render(scene, camera);
+      to.getContext("2d")!.drawImage(from, (from.width - side) / 2, (from.height - side) / 2, side, side, 0, 0, 320, 320);
+      cam.zoom = zoom; cam.updateProjectionMatrix();
+      look(false);
+      if (engine.pattern && engine.frame) yarn.setColors(s.paint, engine.frame.strain, s.lit, s.picked, s.progress);
+      invalidate();
+      return to.toDataURL("image/webp", 0.8);
+    };
+    (window as unknown as { skeinPicture?: unknown }).skeinPicture = engine.capture;
     const seen = new ResizeObserver(() => { if (follow.current) requestAnimationFrame(() => { look(); invalidate(); }); });
     seen.observe(gl.domElement);
-    return () => { engine.onFrame = undefined; seen.disconnect(); };
-  }, [engine, yarn, handle, stage, extras, camera, gl, invalidate]);
+    return () => { engine.onFrame = engine.capture = engine.turnTo = undefined; seen.disconnect(); };
+  }, [engine, yarn, handle, stage, extras, camera, gl, scene, invalidate]);
 
   useEffect(() => { engine.onFrame?.(); }, [engine, paint, soft, lit, progress, picked, pull]);
   useEffect(() => { follow.current = true; engine.onFrame?.(); }, [engine, fit]);

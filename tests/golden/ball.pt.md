@@ -2,8 +2,11 @@
 
 ## Materiais
 
-- Fio: main, worsted, cor #c8553d, cerca de 9 m
+- Fio: main, worsted, cor de tijolo (#c8553d), cerca de 9 m
 - Agulha: 3.5 mm
+- Enchimento
+- Agulha de lã sem bico, para coser e esconder as pontas
+- Marcador de pontos, ou um pedaço de outro fio, para o início de cada volta
 - Amostra: 20 pb x 22 carreiras = 10 cm
 
 ## Abreviaturas
