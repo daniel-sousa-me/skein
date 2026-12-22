@@ -4,9 +4,10 @@ import { Follow, readPlace, writePlace, type Place } from "./Follow.js";
 import { Editor, type EditorHandle } from "./Editor.js";
 import { Engine } from "./engine.js";
 import { writeDraft, type Start } from "./initial.js";
+import { Legend } from "./Legend.js";
 import { Photo, usePhoto } from "./Photo.js";
 import type { Frame } from "./protocol.js";
-import { Scene, type Pull, type Tool } from "./Scene.js";
+import { Scene, type Paint, type Pull, type Tool } from "./Scene.js";
 import { shareUrl } from "./share.js";
 import { cueRef, pinEdit, stitchesOfLine } from "./source.js";
 import { Sync, type SyncStatus } from "./sync.js";
@@ -21,7 +22,7 @@ export function App({ source: initial, syncKey, notice: firstNotice }: Start) {
   const [tab, setTab] = useState<Tab>("model");
   const [drawer, setDrawer] = useState(false);
   const [tool, setTool] = useState<Tool>("turn");
-  const [strain, setStrain] = useState(false);
+  const [paint, setPaint] = useState<Paint>("yarn"), strain = paint === "strain";
   const [soft, setSoft] = useState(false);
   const [terms, setTerms] = useState<Terms>("us");
   const [place, setPlace] = useState<Place>();
@@ -89,7 +90,7 @@ export function App({ source: initial, syncKey, notice: firstNotice }: Start) {
   const done = Math.min(place?.done ?? 0, step?.moves.length ?? 0);
   const go = useCallback((i: number, moves = 0) => { const p = { step: steps[i].id, done: moves }; setPlace(p); if (name !== undefined) writePlace(name, p); }, [steps, name]);
   const follow = () => {
-    setPull(undefined); setPicked(undefined); setLine(undefined); setTool("turn"); setStrain(false); engine.release();
+    setPull(undefined); setPicked(undefined); setLine(undefined); setTool("turn"); setPaint("yarn"); engine.release();
     setPlace(readPlace(name!)); setFollowing(true); setTab("model");
   };
   /** What is on the hook now, and which finishing touches are already there. */
@@ -182,16 +183,18 @@ export function App({ source: initial, syncKey, notice: firstNotice }: Start) {
       </section>
 
       <section className="pane model" aria-label="Model">
-        <Scene engine={engine} tool={tool} strain={strain} soft={soft} lit={progress?.lit ?? lit} progress={progress} picked={picked} pull={pull} fit={fit} onPick={step ? ignore : pick} onPull={drag} />
+        <Scene engine={engine} tool={tool} paint={paint} soft={soft} lit={progress?.lit ?? lit} progress={progress} picked={picked} pull={pull} fit={fit} onPick={step ? ignore : pick} onPull={drag} />
         <div className="tools">
           {!step && <Segmented label="Dragging" value={tool} onChange={setTool} options={[{ value: "turn", label: "Turn", title: "Drag to turn the model" }, { value: "pull", label: "Pull", title: "Drag a stitch to pull on the fabric" }]} />}
           <button type="button" aria-pressed={soft} title="Show soft yarn, as in the finished piece" onClick={() => setSoft(!soft)}>Preview</button>
-          {!step && <button type="button" aria-pressed={strain} onClick={() => setStrain(!strain)}>Strain</button>}
+          {!step && <button type="button" aria-pressed={paint === "stitch"} title="A colour for each kind of stitch" onClick={() => setPaint(paint === "stitch" ? "yarn" : "stitch")}>Stitches</button>}
+          {!step && <button type="button" aria-pressed={strain} onClick={() => setPaint(strain ? "yarn" : "strain")}>Strain</button>}
           <button type="button" onClick={() => setFit(fit + 1)}>Fit</button>
           {!step && shown && <button type="button" title="Go through the pattern row by row" onClick={follow}>Follow</button>}
           {shown && !photo.url && <label className="button" title="Show a photo of the original beside the model. It stays in this browser.">Photo<input type="file" accept="image/*" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void photo.choose(f); }} /></label>}
         </div>
         {photo.url && <Photo url={photo.url} onRemove={photo.remove} />}
+        {paint === "stitch" && engine.pattern && !step && <Legend pattern={engine.pattern} terms={terms} />}
         {strain && <div className="scale"><span>0%</span><i /><span>15% stretch</span></div>}
         {step ? <Follow steps={steps} index={at} done={done} terms={terms} onGo={go} onStop={() => setFollowing(false)} /> : <div className="foot">
           {errors > 0 && shown && (

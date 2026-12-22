@@ -5,9 +5,9 @@ import type { Pattern } from "../types.js";
 import { accessories } from "./accessories.js";
 import { cameraFor, VIEWS, type View } from "./camera.js";
 import { INK, PAPER, renderPhoto } from "./photo.js";
-import { mix, segments, strainColor, toHex, yarnColor } from "./segments.js";
+import { kindColor, mix, segments, strainColor, toHex, yarnColor } from "./segments.js";
 
-export type ColorBy = "yarn" | "strain";
+export type ColorBy = "yarn" | "stitch" | "strain";
 export interface SvgOptions { view: View; colorBy?: ColorBy; width?: number }
 
 /** Draws the solved model: `model` and `preview` lit and in perspective, and the other views to scale. */
@@ -46,7 +46,7 @@ export function renderSvg(pattern: Pattern, sim: SimResult, opts: SvgOptions): s
   lines.sort((p, q) => p.z - q.z || p.order - q.order);
   const stroke = f2(thick * zoom), edge = f2(thick * zoom * 1.35);
   const body = lines.map((s) => ({ z: s.z, draw: () => {
-    const base = strain ? strainColor(Math.min(sim.strain[s.a], sim.strain[s.b]), TUNING.strainLimit) : yarnColor(pattern, s.a);
+    const base = strain ? strainColor(Math.min(sim.strain[s.a], sim.strain[s.b]), TUNING.strainLimit) : opts.colorBy === "stitch" ? kindColor(pattern.stitches[s.a].kind) : yarnColor(pattern, s.a);
     // What lies further away fades toward the paper, which keeps the near side readable.
     const fade = near - far > thick ? (0.55 * (near - s.z)) / (near - far) : 0;
     const d = `M${f2(sx(px[s.a]))} ${f2(sy(py[s.a]))}L${f2(sx(px[s.b]))} ${f2(sy(py[s.b]))}`;
@@ -66,7 +66,7 @@ export function renderSvg(pattern: Pattern, sim: SimResult, opts: SvgOptions): s
 
   return [
     `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img">`,
-    `<title>${escapeXml(pattern.name)}, ${opts.view} view${strain ? ", coloured by strain" : ""}</title>`,
+    `<title>${escapeXml(pattern.name)}, ${opts.view} view${strain ? ", coloured by strain" : opts.colorBy === "stitch" ? ", coloured by stitch" : ""}</title>`,
     `<rect width="${width}" height="${height}" fill="${toHex(PAPER)}"/>`,
     `<g fill="none" stroke-linecap="round">`, ...body.map((b) => b.draw()), `</g>`,
     scaleBar(margin, height - margin, zoom, room),

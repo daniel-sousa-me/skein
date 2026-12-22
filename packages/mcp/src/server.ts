@@ -36,8 +36,8 @@ export function createServer(): McpServer {
     description: "Simulates the pattern and returns PNG pictures of it. A pattern with errors is drawn up to them, and `missing` says what was left out. The first part grows downward unless an `up` cue says otherwise, and a `view` cue sets the angle of `model` and `preview`.",
     inputSchema: {
       ...input,
-      views: z.array(z.enum(VIEWS as [View, ...View[]])).min(1).max(VIEWS.length).optional().describe("Default: model, a sharp picture that shows every stitch. `preview` shows soft yarn, as in the finished piece. The others are drawn to scale."),
-      color: z.enum(["yarn", "strain"]).optional().describe("`strain` colours the yarn from neutral to red at 15% stretch."),
+      views: z.array(z.enum(VIEWS as [View, ...View[]])).min(1).max(VIEWS.length).optional().describe("Default: model, which shows the chart symbol of every stitch in its place: a cross for sc, a T for hdc, a T with slashes for dc and up, an oval for ch. `preview` follows the yarn, as in the finished piece. The others are drawn to scale."),
+      color: z.enum(["yarn", "stitch", "strain"]).optional().describe("`stitch` gives each kind of stitch its own colour, and `strain` colours the yarn from neutral to red at 15% stretch."),
       width: z.number().int().min(64).max(2048).optional().describe("Width in pixels. Default 640."),
       of,
     },

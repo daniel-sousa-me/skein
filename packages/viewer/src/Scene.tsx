@@ -1,5 +1,5 @@
 import { Canvas, useThree } from "@react-three/fiber";
-import { accessories, cameraFor, plumpStrands, workView, segments, strainColor, TUNING, yarnColor, type Accessories, type Camera, type Pattern } from "@skein/core";
+import { accessories, buildModel, cameraFor, fabric, kindColor, mix, strainColor, symbolColors, tubes, TUNING, workView, yarnColor, type Accessories, type Camera, type Pattern, type Tubes } from "@skein/core";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
@@ -21,8 +21,8 @@ export interface Progress {
 interface Props {
   engine: Engine;
   tool: Tool;
-  strain: boolean;
-  /** Plump, fuzzy yarn as in the finished piece, instead of sharp stitches. */
+  paint: Paint;
+  /** The path of the yarn as in the finished piece, instead of a symbol for each stitch. */
   soft: boolean;
   /** Stitches to light up: those of the selected line, and the one that was tapped. */
   lit: ReadonlySet<number>;
@@ -39,7 +39,7 @@ interface Props {
 export function Scene(props: Props) {
   return (
     <Canvas shadows={{ type: THREE.PCFShadowMap }} frameloop="demand" dpr={[1, 2]} camera={{ fov: 32, near: 1, far: 20000, position: [160, 130, 260] }} gl={{ antialias: true, powerPreference: "high-performance" }}
-      role="img" aria-label="3D model of the pattern">
+      onCreated={({ gl }) => { gl.toneMapping = THREE.NeutralToneMapping; }} role="img" aria-label="3D model of the pattern">
       <Model {...props} />
     </Canvas>
   );
@@ -54,7 +54,7 @@ function against(yarn: THREE.Color, [first, second]: THREE.Color[]): THREE.Color
   return off(first) > 0.45 || off(first) > off(second) ? first : second;
 }
 
-function Model({ engine, tool, strain, soft, lit, progress, picked, pull, fit, onPick, onPull }: Props) {
+function Model({ engine, tool, paint, soft, lit, progress, picked, pull, fit, onPick, onPull }: Props) {
   const { gl, camera, scene, invalidate } = useThree();
   const yarn = useMemo(() => new YarnMesh(), []);
   const handle = useMemo(() => new PullHandle(), []);
@@ -66,11 +66,11 @@ function Model({ engine, tool, strain, soft, lit, progress, picked, pull, fit, o
   /** How the work is held while following the pattern, and the turn it is making. */
   const held = useRef<Hold>(undefined);
   const turning = useRef<{ frame: number; finish(): void }>(undefined);
-  const now = useRef({ tool, strain, soft, lit, progress, picked, pull, onPick, onPull });
-  now.current = { tool, strain, soft, lit, progress, picked, pull, onPick, onPull };
+  const now = useRef({ tool, paint, soft, lit, progress, picked, pull, onPick, onPull });
+  now.current = { tool, paint, soft, lit, progress, picked, pull, onPick, onPull };
 
   useEffect(() => {
-    const fill = new THREE.DirectionalLight("#ffffff", 0.5);
+    const fill = new THREE.DirectionalLight("#ffffff", 0.45);
     camera.add(fill);                      // keeps the side away from the sun readable
     scene.add(camera, extras.group, stage.group, yarn.group, handle.group);
     return () => { camera.remove(fill); scene.remove(camera, extras.group, stage.group, yarn.group, handle.group); yarn.dispose(); handle.dispose(); stage.dispose(); extras.dispose(); };
@@ -151,7 +151,7 @@ function Model({ engine, tool, strain, soft, lit, progress, picked, pull, fit, o
       const inHand = (id: number) => !s.progress?.parts || s.progress.parts.has(pattern.stitches[id].part);
       const worn = s.progress ? { ...pattern, cues: pattern.cues.filter((c) => s.progress!.lines.has(c.line) && (!("stitch" in c) || inHand(c.stitch)) && (!("stitches" in c) || c.stitches.every(inHand))) } : pattern;
       extras.show(accessories(worn, frame.positions, cameraFor(pattern, frame.positions, "model").sky), yarn.bounds());
-      yarn.setColors(s.strain ? frame.strain : undefined, s.lit, s.picked, s.progress);
+      yarn.setColors(s.paint, frame.strain, s.lit, s.picked, s.progress);
       handle.show(s.pull, frame.positions, pattern.contexts[0].stitchMm);
       if (follow.current) look();
       const box = yarn.bounds();
@@ -171,7 +171,7 @@ function Model({ engine, tool, strain, soft, lit, progress, picked, pull, fit, o
     return () => { engine.onFrame = undefined; seen.disconnect(); };
   }, [engine, yarn, handle, stage, extras, camera, gl, invalidate]);
 
-  useEffect(() => { engine.onFrame?.(); }, [engine, strain, soft, lit, progress, picked, pull]);
+  useEffect(() => { engine.onFrame?.(); }, [engine, paint, soft, lit, progress, picked, pull]);
   useEffect(() => { follow.current = true; engine.onFrame?.(); }, [engine, fit]);
   // A new row picks the work up again, also after somebody has turned it to look at the back.
   const row = progress?.madeTo, following = progress !== undefined;
@@ -248,127 +248,178 @@ function made(pattern: Pattern, progress: Progress | undefined, id: number): boo
   return !progress || (id < progress.madeTo && (!progress.parts || progress.parts.has(pattern.stitches[id].part)));
 }
 
-interface Link { a: number; b: number; post: boolean; r: number }
+/** What the colours stand for. */
+export type Paint = "yarn" | "stitch" | "strain";
 
-/** All yarn as one instanced capsule. Its two ends are placed on the graphics card. */
+/** The yarn, or the symbols of the stitches, as tubes that are bent on the graphics card, with the fabric behind them. */
 class YarnMesh {
   readonly group = new THREE.Group();
   private readonly mesh: THREE.Mesh<THREE.InstancedBufferGeometry, THREE.MeshStandardMaterial>;
   /** Thin layers of loose fibres around the yarn, seen only in the preview. */
   private readonly fuzz: THREE.Mesh<THREE.InstancedBufferGeometry, THREE.MeshStandardMaterial>[];
+  private readonly skin = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }));
   private pattern: Pattern | undefined;
   private soft = { value: 0 };
-  private links: Link[] = [];
-  private start!: THREE.InstancedBufferAttribute;
-  private end!: THREE.InstancedBufferAttribute;
+  /** Symbols are drawn a little closer than they are, so that the fabric does not swallow half of them. */
+  private lift = { value: 0 };
+  private shape!: (x: ArrayLike<number>) => Tubes;
+  private tubes!: Tubes;
+  private at!: THREE.InstancedInterleavedBuffer;
+  private across!: THREE.InstancedInterleavedBuffer;
   private color!: THREE.InstancedBufferAttribute;
-  private radius!: THREE.InstancedBufferAttribute;
+  private triangles: number[] = [];
   private box: THREE.Box3 | undefined;
 
   constructor() {
     this.mesh = this.layer(0);
-    this.fuzz = [0.4, 0.7, 1].map((out) => this.layer(out));
+    this.fuzz = [0.5, 1].map((out) => this.layer(out));
     const shadow = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
     shadow.onBeforeCompile = (shader) => {
       this.place(shader, 0);
-      // Shadows have no normals, so the frame is declared where the position is made.
-      shader.vertexShader = shader.vertexShader.replace("vYarn = aColor;", "mat3 frame = along(); vYarn = aColor;");
+      // Shadows have no normals, so the tube is worked out where the position is made.
+      shader.vertexShader = shader.vertexShader.replace("vec3 transformed =", "bendTube(); vec3 transformed =").replace("vTangent = normalMatrix * tubeTangent;", "");
     };
     this.mesh.customDepthMaterial = shadow;
-    this.mesh.castShadow = true;
-    this.group.add(this.mesh, ...this.fuzz);
+    this.mesh.castShadow = this.skin.castShadow = this.skin.receiveShadow = true;
+    this.skin.frustumCulled = false;
+    this.group.add(this.skin, this.mesh, ...this.fuzz);
   }
 
   /** The yarn itself at 0, or a layer of fuzz further out. */
   private layer(out: number): typeof this.mesh {
-    const material = new THREE.MeshStandardMaterial({ roughness: 0.9, metalness: 0 });
+    const material = new THREE.MeshStandardMaterial({ roughness: 0.85, metalness: 0 });
     material.customProgramCacheKey = () => (out ? "fuzz" : "yarn");
     material.onBeforeCompile = (shader) => {
       this.place(shader, out);
-      shader.uniforms.soft = this.soft;
+      shader.uniforms.soft = this.soft; shader.uniforms.lift = this.lift;
+      shader.vertexShader = shader.vertexShader.replace("#include <common>", "uniform float lift;\n#include <common>")
+        .replace("#include <project_vertex>", "#include <project_vertex>\nmvPosition.xyz -= normalize(mvPosition.xyz) * lift; gl_Position = projectionMatrix * mvPosition;");
       shader.fragmentShader = shader.fragmentShader
         .replace("#include <common>", `#include <common>
-          varying vec3 vYarn; varying vec2 vAt; uniform float soft; uniform float shell;
-          float speck(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }`)
+          varying vec3 vYarn; varying vec3 vTangent; varying vec3 vAt; uniform float soft; uniform float shell;
+          float speck(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+          float grain(vec2 p) { vec2 i = floor(p), f = fract(p); f *= f * (3. - 2. * f); return mix(mix(speck(i), speck(i + vec2(1., 0.)), f.x), mix(speck(i + vec2(0., 1.)), speck(i + 1.), f.x), f.y); }`)
         .replace("vec4 diffuseColor = vec4( diffuse, opacity );", out
-          ? `float a = vAt.y * 22. + vAt.x * 5.;
-             if (speck(floor(vec2(vAt.x * 5. + floor(a) * .37, a)) + vYarn.xy) > .34 * (1.15 - shell)) discard;
-             vec4 diffuseColor = vec4(mix(vYarn, vec3(1.), .1), opacity);`
-          : `// The plies wind around the strand.
-             float ply = abs(sin(vAt.x * 1.9 + vAt.y * 6.2832));
-             vec4 diffuseColor = vec4(vYarn * mix(1., .62 + .42 * sqrt(ply), soft), opacity);`);
+          ? `// Fibres lie along the plies, and get rarer further out.
+             float wind = vAt.x * 3. + vAt.y * 1.5;
+             float hair = grain(vec2(wind * 4.5 + 3. * grain(vec2(vAt.y * 1.3, wind)), vAt.y * 1.6 - vAt.x));
+             if (hair < .7 + .12 * shell) discard;
+             vec4 diffuseColor = vec4(mix(vYarn, vec3(1.), .03) * mix(.5, 1., vAt.z), opacity);`
+          : `// Three plies wind around the strand, each made of fine fibres.
+             float wind = vAt.x * 3. + vAt.y * 1.5, half_ = sin(wind * .5);
+             float near = soft * (1. - smoothstep(.7, 2.4, fwidth(wind)));
+             float fibre = grain(vec2(wind * 5., vAt.y * 1.1 - vAt.x * 2.));
+             float deep = mix(.35, 1., vAt.z);
+             vec4 diffuseColor = vec4(vYarn * mix(1., (.55 + .5 * sqrt(abs(half_))) * (.9 + .2 * fibre), near) * mix(1., deep, soft), opacity);`)
+        .replace("#include <normal_fragment_maps>", out ? "#include <normal_fragment_maps>" : `#include <normal_fragment_maps>
+          { vec3 t = normalize(vTangent), b = cross(t, normal);
+            float slope = cos(wind * .5) * sign(half_) * .5 + (fibre - .5) * .5;
+            normal = normalize(normal - near * .42 * slope * (3. * b * .5 + 1.5 * t)); }`)
+        .replace("#include <opaque_fragment>", `// Fibres that stand off the yarn catch the light along its edge.
+          { float edge = 1. - saturate(dot(normalize(vNormal), normalize(vViewPosition)));
+            outgoingLight += soft * vYarn * .22 * edge * edge * edge * mix(.3, 1., vAt.z); }
+          #include <opaque_fragment>`);
     };
-    const mesh = new THREE.Mesh(capsule(), material);
+    const mesh = new THREE.Mesh(tube(), material);
     mesh.frustumCulled = false;
     mesh.receiveShadow = true;
     return mesh;
   }
 
-  /** Stretches each capsule between its two ends, for the picture and for its shadow. */
+  /** Puts each piece of tube between two samples, square to the bend at either end, for the picture and for its shadow. */
   private place(shader: THREE.WebGLProgramParametersWithUniforms, out: number): void {
     shader.uniforms.shell = { value: out };
     shader.vertexShader = shader.vertexShader
       .replace("#include <common>", `#include <common>
-        attribute vec3 aStart; attribute vec3 aEnd; attribute vec3 aColor; attribute float aRadius;
-        uniform float shell; varying vec3 vYarn; varying vec2 vAt;
-        mat3 along() {
-          vec3 d = aEnd - aStart; float l = length(d);
-          vec3 y = l > 1e-5 ? d / l : vec3(0., 1., 0.);
-          vec3 x = normalize(cross(abs(y.y) < .9 ? vec3(0., 1., 0.) : vec3(1., 0., 0.), y));
-          return mat3(x, y, cross(x, y));
+        attribute vec4 aBefore; attribute vec4 aStart; attribute vec4 aEnd; attribute vec4 aAfter;
+        attribute vec4 aAcross; attribute vec4 aAcrossEnd; attribute vec2 aOpen; attribute vec4 aColor;
+        uniform float shell; varying vec3 vYarn; varying vec3 vTangent; varying vec3 vAt;
+        vec3 tubeTangent, tubeOut; vec4 tubeAt;
+        void bendTube() {
+          bool end = position.y > .5;
+          vec3 d = end ? aAfter.xyz - aStart.xyz : aEnd.xyz - aBefore.xyz;
+          vec3 side = end ? aAcrossEnd.xyz : aAcross.xyz;
+          tubeAt = end ? aEnd : aStart;
+          tubeTangent = length(d) > 1e-6 ? normalize(d) : vec3(0., 1., 0.);
+          side = normalize(side - dot(side, tubeTangent) * tubeTangent);
+          tubeOut = cos(position.x) * side + sin(position.x) * cross(tubeTangent, side);
         }`)
-      .replace("#include <beginnormal_vertex>", "mat3 frame = along(); vec3 objectNormal = frame * normal;")
-      .replace("#include <begin_vertex>", `vYarn = aColor;
-        vAt = vec2(position.y + uv.y * distance(aStart, aEnd) / aRadius, uv.x);
-        vec3 transformed = (uv.y > .5 ? aEnd : aStart) + frame * (position * aRadius * (1. + .3 * shell));`);
+      .replace("#include <beginnormal_vertex>", "bendTube(); vec3 objectNormal = tubeOut;")
+      .replace("#include <begin_vertex>", `vYarn = aColor.rgb;
+        vTangent = normalMatrix * tubeTangent;
+        vAt = vec3(position.x, (position.y > .5 ? aAcrossEnd.w : aAcross.w) / max(aStart.w, 1e-3), position.y > .5 ? aOpen.y : aOpen.x);
+        vec3 transformed = aColor.a < .5 ? vec3(0.) : tubeAt.xyz + tubeOut * tubeAt.w * (1. + .32 * shell);`);
   }
 
   setPattern(pattern: Pattern, soft: boolean): void {
     if (pattern === this.pattern && soft === (this.soft.value === 1)) return;
     this.pattern = pattern;
     this.soft.value = soft ? 1 : 0;
-    if (soft) {
-      // Which strands there are does not depend on the shape.
-      const strands = plumpStrands(pattern, new Float32Array(3 * pattern.stitches.length));
-      this.links = strands.map((s) => ({ a: s.stitch, b: s.stitch, post: !s.under, r: s.r }));
-    } else this.links = segments(pattern).map((l) => ({ a: l.a, b: l.b, post: l.kind === "post", r: pattern.contexts[0].stitchMm * 0.28 * l.bulk }));
-    const n = this.links.length;
+    this.lift.value = soft ? 0 : 0.22 * (pattern.contexts[0]?.stitchMm ?? 0);
+    this.shape = tubes(pattern, soft ? "yarn" : "symbols");
+    const { count: n, open } = (this.tubes = this.shape(new Float32Array(3 * pattern.stitches.length)));
     this.mesh.geometry.dispose();
-    const g = capsule();
-    const attribute = () => new THREE.InstancedBufferAttribute(new Float32Array(3 * n), 3).setUsage(THREE.DynamicDrawUsage) as THREE.InstancedBufferAttribute;
-    g.setAttribute("aStart", (this.start = attribute())); g.setAttribute("aEnd", (this.end = attribute())); g.setAttribute("aColor", (this.color = attribute()));
-    g.setAttribute("aRadius", (this.radius = new THREE.InstancedBufferAttribute(Float32Array.from(this.links, (l) => l.r), 1)));
+    const g = tube();
+    // Each piece of tube reads four samples in a row, so the buffer has one more at either end.
+    const samples = (size: number) => new THREE.InstancedInterleavedBuffer(new Float32Array(size * (n + 3)), size, 1);
+    this.at = samples(4).setUsage(THREE.DynamicDrawUsage) as THREE.InstancedInterleavedBuffer; this.across = samples(4).setUsage(THREE.DynamicDrawUsage) as THREE.InstancedInterleavedBuffer;
+    ["aBefore", "aStart", "aEnd", "aAfter"].forEach((name, k) => g.setAttribute(name, new THREE.InterleavedBufferAttribute(this.at, 4, 4 * k)));
+    ["aAcross", "aAcrossEnd"].forEach((name, k) => g.setAttribute(name, new THREE.InterleavedBufferAttribute(this.across, 4, 4 * (k + 1))));
+    const deep = samples(1);
+    deep.array.set(open, 1);
+    g.setAttribute("aOpen", new THREE.InterleavedBufferAttribute(deep, 2, 1));
+    g.setAttribute("aColor", (this.color = new THREE.InstancedBufferAttribute(new Float32Array(4 * n), 4)));
     g.instanceCount = n;
     this.mesh.geometry = g;
     for (const f of this.fuzz) { f.geometry = g; f.visible = soft; }
+
+    this.triangles = fabric(pattern, buildModel(pattern).faces);
+    this.skin.geometry.dispose();
+    this.skin.geometry = new THREE.BufferGeometry();
+    for (const name of ["position", "color"]) this.skin.geometry.setAttribute(name, new THREE.BufferAttribute(new Float32Array(3 * pattern.stitches.length), 3));
+    this.skin.material.transparent = !soft; this.skin.material.opacity = soft ? 1 : 0.86;
+    this.skin.material.needsUpdate = true;
   }
 
   setShape(x: Float32Array): void {
-    const s = this.start.array, e = this.end.array;
-    if (this.soft.value) plumpStrands(this.pattern!, x).forEach((l, i) => { for (let k = 0; k < 3; k++) { s[3 * i + k] = l.from[k]; e[3 * i + k] = l.to[k]; } });
-    else this.links.forEach((l, i) => { for (let k = 0; k < 3; k++) { s[3 * i + k] = x[3 * l.a + k]; e[3 * i + k] = x[3 * l.b + k]; } });
-    this.start.needsUpdate = this.end.needsUpdate = true;
+    this.tubes = this.shape(x);
+    this.at.array.set(this.tubes.at, 4); this.across.array.set(this.tubes.across, 4);
+    this.at.needsUpdate = this.across.needsUpdate = true;
+    const p = this.skin.geometry.getAttribute("position") as THREE.BufferAttribute;
+    p.array.set(x); p.needsUpdate = true;
     this.box = x.length ? new THREE.Box3().setFromArray(x) : undefined;
   }
 
-  setColors(strain: Float32Array | undefined, lit: ReadonlySet<number>, picked: number | undefined, progress?: Progress): void {
-    const c = new THREE.Color(), pattern = this.pattern!, out = this.color.array, soft = this.soft.value === 1;
-    this.links.forEach((l, i) => {
-      const [r, g, b] = strain ? strainColor(Math.min(strain[l.a], strain[l.b]), TUNING.strainLimit) : yarnColor(pattern, l.a);
-      c.setRGB(r / 255, g / 255, b / 255, THREE.SRGBColorSpace);
-      if (l.post !== soft) c.multiplyScalar(0.86);
-      // A stitch is its post and the loop on top of it, both of which start at the stitch.
-      if (l.a === picked || (progress?.now.has(l.a) && (l.post || progress.now.has(l.b)))) c.lerp(against(c, PICKED), 0.85);
-      else if (lit.has(l.a) && (l.post || lit.has(l.b))) c.lerp(against(c, MARK), 0.7);
-      out[3 * i] = c.r; out[3 * i + 1] = c.g; out[3 * i + 2] = c.b;
+  setColors(paint: Paint, strain: Float32Array, lit: ReadonlySet<number>, picked: number | undefined, progress?: Progress): void {
+    const pattern = this.pattern!, soft = this.soft.value === 1, c = new THREE.Color(), out = this.color.array, { stitch, joined, open, count } = this.tubes;
+    const shows = pattern.stitches.map((s) => made(pattern, progress, s.id));
+    const skin = this.skin.geometry.getAttribute("color") as THREE.BufferAttribute;
+    const colors = pattern.stitches.map((s) => {
+      const base = paint === "strain" ? strainColor(strain[s.id], TUNING.strainLimit) : paint === "stitch" ? kindColor(s.kind) : yarnColor(pattern, s.id);
+      const { sign, fabric } = paint === "yarn" && !soft ? symbolColors(base) : { sign: base, fabric: mix(base, [255, 255, 255], 0.7) };
+      const set = ([r, g, b]: readonly number[]) => c.setRGB(r / 255, g / 255, b / 255, THREE.SRGBColorSpace);
+      // In the preview the skin is the dark between the loops.
+      set(soft ? base : fabric); if (soft) c.multiplyScalar(0.42);
+      skin.setXYZ(s.id, c.r, c.g, c.b);
+      set(sign);
+      if (s.id === picked || progress?.now.has(s.id)) c.lerp(against(c, PICKED), 0.85);
+      else if (lit.has(s.id)) c.lerp(against(c, MARK), 0.75);
+      const thread = mix(fabric, sign, 0.45);
+      return { stitch: [c.r, c.g, c.b], thread: set(thread).toArray() };
     });
-    const radius = this.radius.array, shows = (id: number) => made(pattern, progress, id);
-    this.links.forEach((l, i) => { radius[i] = shows(l.a) && shows(l.b) ? l.r : 0; });
-    this.color.needsUpdate = this.radius.needsUpdate = true;
+    for (let i = 0; i < count; i++) {
+      const id = stitch[i], [r, g, b] = !soft && open[i] === 0 ? colors[id].thread : colors[id].stitch;
+      out[4 * i] = r; out[4 * i + 1] = g; out[4 * i + 2] = b;
+      out[4 * i + 3] = joined[i] && shows[id] && shows[stitch[i + 1]] ? 1 : 0;
+    }
+    this.color.needsUpdate = skin.needsUpdate = true;
+    const visible = progress ? this.triangles.filter((_, i) => { const t = i - (i % 3); return shows[this.triangles[t]] && shows[this.triangles[t + 1]] && shows[this.triangles[t + 2]]; }) : this.triangles;
+    this.skin.geometry.setIndex(visible);
+    this.skin.geometry.computeVertexNormals();
   }
 
   bounds(): THREE.Box3 | undefined { return this.box; }
-  dispose(): void { this.mesh.geometry.dispose(); for (const m of [this.mesh, ...this.fuzz]) m.material.dispose(); this.mesh.customDepthMaterial!.dispose(); }
+  dispose(): void { this.mesh.geometry.dispose(); this.skin.geometry.dispose(); for (const m of [this.mesh, this.skin, ...this.fuzz]) m.material.dispose(); this.mesh.customDepthMaterial!.dispose(); }
 }
 
 /** Eyes, beads, glued shapes and embroidery. */
@@ -417,15 +468,15 @@ class Extras {
 /** The light, and a ground that shows nothing but the shadow on it. */
 class Stage {
   readonly group = new THREE.Group();
-  private readonly sun = new THREE.DirectionalLight("#fff6e8", 2.6);
-  private readonly sky = new THREE.HemisphereLight("#ffffff", "#7d7488", 1.5);
-  private readonly ground = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShadowMaterial({ opacity: 0.26 }));
+  private readonly sun = new THREE.DirectionalLight("#fff1dd", 3.1);
+  private readonly sky = new THREE.HemisphereLight("#f4f7ff", "#8a7f86", 1.35);
+  private readonly ground = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShadowMaterial({ color: "#2a2233", opacity: 0.3 }));
 
   constructor() {
     this.group.add(this.sun, this.sun.target, this.sky, this.ground);
     this.sun.castShadow = true;
     this.sun.shadow.mapSize.set(2048, 2048);
-    this.sun.shadow.radius = 9;
+    this.sun.shadow.radius = 5;
     this.ground.receiveShadow = true;
   }
 
@@ -459,25 +510,14 @@ class Stage {
   dispose(): void { this.sun.dispose(); this.sky.dispose(); this.ground.geometry.dispose(); this.ground.material.dispose(); }
 }
 
-/** Two half spheres of radius 1. `uv.y` says which end of the yarn a corner belongs to. */
-function capsule(): THREE.InstancedBufferGeometry {
-  const around = 7, rings = 2;
-  const position: number[] = [], normal: number[] = [], uv: number[] = [], index: number[] = [];
-  for (let r = 0; r <= 2 * rings + 1; r++) {
-    const top = r > rings, k = top ? r - rings - 1 : r;
-    const a = top ? (k / rings) * (Math.PI / 2) : (k / rings - 1) * (Math.PI / 2);
-    for (let i = 0; i <= around; i++) {
-      const t = (i / around) * Math.PI * 2;
-      const p = [Math.cos(a) * Math.cos(t), Math.sin(a), Math.cos(a) * Math.sin(t)];
-      position.push(...p); normal.push(...p); uv.push(i / around, top ? 1 : 0);
-    }
-  }
-  const w = around + 1;
-  for (let r = 0; r < 2 * rings + 1; r++) for (let i = 0; i < around; i++) { const q = r * w + i; index.push(q, q + w, q + 1, q + 1, q + w, q + w + 1); }
+/** A piece of tube: `x` is the angle around it, and `y` says which end a corner belongs to. */
+function tube(): THREE.InstancedBufferGeometry {
+  const around = 8, position: number[] = [], index: number[] = [];
+  for (let i = 0; i <= around; i++) for (const end of [0, 1]) position.push((i / around) * Math.PI * 2, end, 0);
+  for (let i = 0; i < around; i++) { const q = 2 * i; index.push(q, q + 2, q + 1, q + 1, q + 2, q + 3); }
   const g = new THREE.InstancedBufferGeometry();
   g.setAttribute("position", new THREE.Float32BufferAttribute(position, 3));
-  g.setAttribute("normal", new THREE.Float32BufferAttribute(normal, 3));
-  g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+  g.setAttribute("normal", new THREE.Float32BufferAttribute(new Float32Array(position.length), 3));
   g.setIndex(index);
   g.instanceCount = 0;
   return g;

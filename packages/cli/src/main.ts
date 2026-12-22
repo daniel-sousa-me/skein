@@ -20,7 +20,8 @@ const USAGE = `${NAME} ${VERSION}: compile, simulate and draw crochet patterns
       --view <list>              model, preview, front, side, top, iso (default model),
                                  separated by commas. preview shows soft yarn.
       --format svg|png           Default svg.
-      --color yarn|strain        Default yarn.
+      --color yarn|stitch|strain
+                                 Default yarn. stitch gives each kind its own colour.
       --width <pixels>           Default 640.
       --of <ref>                 As for sim.
       --out <dir>                Default: the current folder.
@@ -108,7 +109,7 @@ async function main(argv: string[]): Promise<number> {
     case "render": {
       const views = (o.view ?? "model").split(",").map((v) => oneOf("view", v.trim(), VIEWS));
       const format = oneOf("format", o.format ?? "svg", ["svg", "png"]);
-      const colorBy = oneOf<ColorBy>("color", o.color ?? "yarn", ["yarn", "strain"]);
+      const colorBy = oneOf<ColorBy>("color", o.color ?? "yarn", ["yarn", "stitch", "strain"]);
       const width = o.width === undefined ? undefined : integer("width", o.width, 64, 4096);
       const { images, ...rest } = renderOp(await read(file), { views: [...new Set<View>(views)], colorBy, width, of: o.of });
       const dir = o.out ?? ".";
@@ -117,7 +118,7 @@ async function main(argv: string[]): Promise<number> {
       const written: { view: View; colorBy: ColorBy; format: string; path: string }[] = [];
       if (images.length) await mkdir(dir, { recursive: true });
       for (const i of images) {
-        const path = join(dir, `${stem}-${i.view}${colorBy === "strain" ? "-strain" : ""}.${format}`);
+        const path = join(dir, `${stem}-${i.view}${colorBy === "yarn" ? "" : `-${colorBy}`}.${format}`);
         await writeFile(path, toPng ? await toPng(i.svg) : i.svg);
         written.push({ view: i.view, colorBy, format, path });
       }

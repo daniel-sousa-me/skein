@@ -1,5 +1,6 @@
+import { crc32, inflateSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
-import { cameraFor, compile, spoken, excerpt, missingText, simulateOp, renderOp, salvage, exportWritten, pageOp, workSteps, workView, yarnNeeds, simulate, accessories, renderSvg } from "@skein/core";
+import { cameraFor, compile, spoken, tubes, excerpt, missingText, simulateOp, renderOp, salvage, exportWritten, pageOp, workSteps, workView, yarnNeeds, simulate, accessories, renderSvg } from "@skein/core";
 import { codes, HEAD, into, names, problems, read, rows } from "./util.js";
 
 describe("examples", () => {
@@ -404,6 +405,51 @@ describe("patterns with errors", () => {
     expect(of("nonsense")).toBeUndefined();
     expect(of(src("R3: sc 12\nR4: (sc 300000) in next, sc 11"))).toBeUndefined();
     expect(renderOp(src("R3: sc 13"))).toMatchObject({ ok: false, missing: "head from R3", images: [{ view: "model" }] });
+  });
+});
+
+describe("the yarn and the symbols", () => {
+  const at = (source: string, look: "yarn" | "symbols") => { const p = compile(source).pattern!, x = simulate(p).positions; return { p, x, t: tubes(p, look)(x) }; };
+  const all = names("examples").map((n) => read(`examples/${n}.skein`));
+  const odd = `${HEAD}part p (rows):\nR0: ch 13\nR1: skip 1, sc 12\nR2: tch 1, hdc 12\nR3: tch 2, [fpdc, bpdc] x6\nR4: tch 1, blo sc 12\nR5: tch 1, [sc 2, bobble] x4\nR6: tch 3, tr 10, dc2tog\nR7: tch 1, slst, dc3tog in next, sc 9\n`;
+  it("are smooth tubes of finite size, for every stitch", () => {
+    for (const source of [...all, odd]) for (const look of ["yarn", "symbols"] as const) {
+      const { p, x, t } = at(source, look);
+      expect(t.at.every(Number.isFinite) && t.across.every(Number.isFinite)).toBe(true);
+      const drawn = new Set(t.stitch);
+      for (const s of p.stitches) if (s.kind !== "ring" && s.kind !== "cinch") expect(drawn.has(s.id), `${s.part} R${s.row} ${s.kind}`).toBe(true);
+      // Everything stays close to the stitch it belongs to.
+      const w = p.contexts[0].stitchMm;
+      for (let i = 0; i < t.count; i++) {
+        const s = p.stitches[t.stitch[i]], near = [s.id, ...s.anchors.flatMap((a) => [a.stitch, ...p.stitches[a.stitch].anchors.map((b) => b.stitch)])];
+        expect(Math.min(...near.map((q) => Math.hypot(...[0, 1, 2].map((k) => t.at[4 * i + k] - x[3 * q + k]))))).toBeLessThan(3 * w);
+      }
+    }
+  });
+  it("follow one unbroken strand through each piece", () => {
+    const { p, t } = at(read("examples/ball.skein"), "yarn");
+    // The strand, the magic ring, and the end that closes the last round.
+    expect([...t.joined].filter((j) => !j)).toHaveLength(p.strands.length + 2);
+  });
+  it("have the same samples whatever the shape", () => {
+    const { p, x } = at(read("examples/bear.skein"), "yarn"), f = tubes(p, "yarn");
+    const flat = f(new Float32Array(x.length)), stitches = [...flat.stitch];
+    expect([...f(x).stitch]).toEqual(stitches);
+    expect(flat.at.every(Number.isFinite)).toBe(true);
+  });
+  it("wind once around the post for each yarn over", () => {
+    const row = (k: string, tch: number) => `${HEAD}part p (rows):\nR0: ch 12\nR1: skip 1, sc 11\nR2: tch ${tch}, ${k} 11\n`;
+    const samples = (k: string, tch: number) => { const { p, t } = at(row(k, tch), "yarn"), s = p.stitches.find((q) => q.kind === k && q.row === 2 && q.indexInRow === 5)!; return [...t.stitch].filter((id) => id === s.id).length; };
+    const [sc, dc, tr, dtr] = [["sc", 1], ["dc", 3], ["tr", 4], ["dtr", 5]].map(([k, n]) => samples(k as string, n as number));
+    expect(dc).toBeGreaterThan(sc); expect(tr - dc).toBe(dtr - tr);
+  });
+  it("make a picture that other programs can read", () => {
+    const p = compile(read("examples/disc.skein")).pattern!, svg = renderSvg(p, simulate(p), { view: "preview", width: 200 });
+    const png = Buffer.from(/base64,([^"]+)/.exec(svg)![1], "base64"), [w, h] = [png.readUInt32BE(16), png.readUInt32BE(20)];
+    let at = 8; const data: Buffer[] = [];
+    while (at < png.length) { const n = png.readUInt32BE(at), name = png.toString("latin1", at + 4, at + 8); expect(png.readUInt32BE(at + 8 + n)).toBe(crc32(png.subarray(at + 4, at + 8 + n))); if (name === "IDAT") data.push(png.subarray(at + 8, at + 8 + n)); at += n + 12; }
+    expect(w).toBe(200);
+    expect(inflateSync(Buffer.concat(data))).toHaveLength(h * (3 * w + 1));
   });
 });
 

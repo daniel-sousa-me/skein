@@ -237,6 +237,10 @@ try {
     await wide.locator(".cm-line", { hasText: "# A stuffed head" }).click();
     await wide.waitForTimeout(400);
     await snap(wide, "wide-strain");
+    await wide.getByRole("button", { name: "Stitches" }).click();
+    assert.match(await wide.getByRole("list", { name: "Kinds of stitch" }).innerText(), /single crochet\s*\d+/);
+    await snap(wide, "wide-stitches");
+    await wide.getByRole("button", { name: "Stitches" }).click();
   });
   await wide.context().close();
 
