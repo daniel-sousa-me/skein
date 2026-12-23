@@ -76,9 +76,9 @@ export function Make({ id, pattern, steps, index, done, terms, notes, stage, onG
   useLayoutEffect(() => { if (!wide) return; settle(!first.current && Math.abs(index - began.current.index) < 4); first.current = false; began.current = { index, done }; }, [index, wide, big, form, settle]);
   // In a long row in words, the line in hand is kept in sight.
   useEffect(() => {
-    const l = list.current!, at = block.current?.querySelector<HTMLElement>(".phrases [data-now]");
-    if (!at || away) return;
-    const a = at.getBoundingClientRect(), b = l.getBoundingClientRect(), by = a.bottom + 56 > b.bottom ? a.bottom + 56 - b.bottom : a.top < b.top ? a.top - b.top - 56 : 0;
+    const l = list.current!, now = block.current?.querySelectorAll<HTMLElement>(".phrases [data-now]");
+    if (!now?.length || away) return;
+    const a = { top: now[0].getBoundingClientRect().top, bottom: now[now.length - 1].getBoundingClientRect().bottom }, b = l.getBoundingClientRect(), by = a.bottom + 56 > b.bottom ? a.bottom + 56 - b.bottom : a.top < b.top ? a.top - b.top - 56 : 0;
     if (by) l.scrollBy({ top: by, behavior: "smooth" });
   /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [done, index, form]);
   useEffect(() => { if (away) settle(true); /* only when the work goes on */ /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [done]);

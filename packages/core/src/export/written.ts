@@ -31,14 +31,20 @@ export function writtenLines(result: CompileResult, opts: WriteOptions): Written
   return new Writer(styled(convention, opts), result.pattern, opts.full).write(result.ast);
 }
 
-/** One instruction of a row, or a repeat with instructions of its own. Together they say what the text of the row says. */
+/** One instruction of a row, or a block of them, to any depth. Together they say what the text of the row says. */
 export interface Phrase {
+  /** The instruction. Of a block, the place it is worked in, or its name, or nothing. */
   text: string;
-  /** Moves with this number belong to it. In a repeat, the numbers of its own phrases follow. */
+  /** Moves with this number belong to it, see `Move.path`. */
   item?: number;
-  /** A repeat, how often. */
-  times?: number;
+  /** What makes no stitch goes with the first or the last move of the phrase that has the same number. */
+  edge?: "first" | "last";
+  /** The instructions of a block. */
   phrases?: Phrase[];
+  /** A block that is repeated, how often. */
+  times?: number;
+  /** A block that is worked in one place, which `text` names. */
+  place?: true;
 }
 
 /** One thing to do at a time, for following the pattern with the hook in hand. */
@@ -65,8 +71,8 @@ export interface WorkStep {
 export interface Move {
   text: string;
   stitches: number[];
-  /** The phrase it belongs to: its number, and in a repeat the number inside that. */
-  item?: number[];
+  /** The phrase it belongs to: its number at each depth, and which time of a repeat. */
+  path?: { item: number; at?: number; of?: number }[];
   /** Its place in a run of equal stitches, such as the third of `sc 5`. */
   run?: { at: number; of: number };
   /** Its place in a repeat. */
@@ -195,7 +201,7 @@ class Writer {
     const plan = (items: Item[], around: number): Plan[] => {
       const out: Plan[] = [];
       let before = "";
-      const add = (text: string, makes: number, more: Partial<Plan> = {}) => { out.push({ text: before + text, makes, item: [at], ...more }); before = ""; };
+      const add = (text: string, makes: number, more: Partial<Plan> = {}) => { out.push({ text: before + text, makes, path: [{ item: at }], ...more }); before = ""; };
       let at = -1;
       for (const it of items) { at++; switch (it.type) {
         case "tch": add(this.item(it, rounds), it.as ? 1 : it.n); break;
@@ -206,7 +212,7 @@ class Writer {
           const times = it.times === "around" ? around : it.times;
           for (let i = 1; i <= times; i++) for (const m of plan(it.items, 0)) {
             const { text, makes, ...more } = m;
-            add(text, makes, { ...more, item: [at, ...more.item!], ...(times > 1 && { repeat: { at: i, of: times } }) });
+            add(text, makes, { ...more, path: [{ item: at, ...(times > 1 && { at: i, of: times }) }, ...more.path!], ...(times > 1 && { repeat: { at: i, of: times } }) });
           }
           break;
         }
@@ -279,24 +285,29 @@ class Writer {
     let turn = !rounds && index > 0;
     const list = (items: Item[], path: number[]): Phrase[] => {
       const out: Phrase[] = [], top = !path.length;
-      // What makes no stitch goes with the next instruction.
-      let before = "";
-      const add = (p: Phrase) => { out.push(before ? { ...p, text: before + p.text } : p); before = ""; };
+      let before: string[] = [];
+      const add = (p: Phrase) => { out.push(...before.map((text): Phrase => ({ text, item: p.item, edge: "first" })), p); before = []; };
       items.forEach((it, item) => {
         if (top && first && it === head && it.type === "color") return;
-        if (top && turn && it.type !== "tch" && it.type !== "color") { if (index > 1) before += `${this.say(how)}, `; turn = false; }
-        if (it.type === "skip" || it.type === "color") { before += `${this.item(it, rounds)}, `; return; }
-        if (it.type === "repeat" && it.once !== true) {
-          const mine = moves.filter((m) => m.repeat && [...path, item].every((n, k) => m.item?.[k] === n));
-          const times = it.times === "around" ? Math.max(1, ...mine.map((m) => m.repeat!.of)) : it.times;
-          if (before) { out.push({ text: before.slice(0, -2) }); before = ""; }
-          out.push({ text: it.name === undefined ? "" : display(it.name), item, times, phrases: list(it.items, [...path, item]) });
+        if (top && turn && it.type !== "tch" && it.type !== "color") { if (index > 1) before.push(this.say(how)); turn = false; }
+        if (it.type === "skip" || it.type === "color") { before.push(this.item(it, rounds)); return; }
+        const here = [...path, item];
+        if (it.type === "repeat") {
+          const of = moves.filter((m) => here.every((n, k) => m.path?.[k]?.item === n)).map((m) => m.path![path.length].of ?? 1);
+          const times = it.once ? undefined : it.times === "around" ? Math.max(1, ...of) : it.times;
+          add({ text: it.name === undefined ? "" : display(it.name), item, ...(times !== undefined && { times }), phrases: list(it.items, here) });
+          return;
+        }
+        if (it.type === "group" && (it.items.length > 1 || it.items[0].type === "repeat")) {
+          if (rounds && it.items[0].type === "tch" && it.target.type === "sp") before.push(this.say("toSpace", { st: this.term("slst") }));
+          add({ text: this.into("", it.target, rounds).replace(/^[\s,]+/, ""), item, place: true, phrases: list(it.items, here) });
           return;
         }
         add({ text: `${this.item(it, rounds)}${top && turn && it.type === "tch" ? `, ${this.say(how)}` : ""}`, item });
         if (top && it.type === "tch") turn = false;
       });
-      if (before) { const last = out[out.length - 1], rest = before.slice(0, -2); if (last && !last.phrases) last.text += `, ${rest}`; else out.push({ text: rest }); }
+      const last = out[out.length - 1]?.item;
+      out.push(...before.map((text): Phrase => ({ text, ...(last !== undefined && { item: last, edge: "last" as const }) })));
       return out;
     };
     const items = this.coloured(row.items), all = list(items, []);

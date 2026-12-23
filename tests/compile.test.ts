@@ -345,15 +345,30 @@ describe("holding the work", () => {
       expect(height(id), `${r.number} of ${last}`).toBeGreaterThan(mean);
     }
   });
-  it("takes a row apart into phrases that say the same, and gives every move its phrase", () => {
+  describe("a row taken apart", () => {
     type Phrase = NonNullable<ReturnType<typeof workSteps>[number]["phrases"]>[number];
-    const said = (all: Phrase[]): string => all.map((p) => (p.phrases ? `${said(p.phrases)} x${p.times}` : p.text)).join(", ");
-    const find = (all: Phrase[], [a, ...rest]: number[]): Phrase | undefined => { const p = all.find((q) => q.item === a); return p && rest.length ? find(p.phrases!, rest) : p; };
-    for (const n of names("examples")) for (const s of workSteps(compile(read(`examples/${n}.skein`)), { terms: "us" })) {
-      if (!s.phrases) continue;
-      expect(said(s.phrases).replace(/ x\d+/g, " x"), `${n} ${s.id}`).toBe(s.text.replace(/^[^:]*: /, "").replace(/ \(\d+\)$/, "").replace(/[[\]]/g, "").replace(/ x\d+| (?:around|across)/g, " x"));
-      for (const m of s.moves) expect(find(s.phrases, m.item!), `${n} ${s.id} ${m.text}`).toBeDefined();
-    }
+    type Path = NonNullable<ReturnType<typeof workSteps>[number]["moves"][number]["path"]>;
+    const said = (all: Phrase[]): string => all.map((p) => (!p.phrases ? p.text : `${p.text && !p.place ? p.text : said(p.phrases)}${p.place ? ` ${p.text}` : ""}${p.times === undefined ? "" : " x"}`)).join(", ");
+    const find = (all: Phrase[], [a, ...rest]: Path): Phrase | undefined => { const p = all.find((q) => !q.edge && q.item === a.item); return p && rest.length ? find(p.phrases!, rest) : p; };
+    const nested = HEAD + "def shell = skip 2, (dc 5) in next, skip 2\npart p (rows):\n  R0: ch 37 (37)\n  R1: skip 1, sc 36 (36)\n  R2: tch 1, [[sc, hdc] x2, sc 2] x6 (36)\n  R3: tch 1, [sc, skip 2, (dc 2, ch 1, dc 2) in next, skip 2] x6 (36)\n  R4: tch 1, [sc, shell] x6 (36)\n  R5: tch 1, [sc 3, skip 1, (sc, [ch 1, sc] x1) in next, sc] x6 (42)\n  fasten off\n";
+    it("says what its text says, and gives every move its phrase", () => {
+      for (const [n, source] of [["nested", nested], ...names("examples").map((n) => [n, read(`examples/${n}.skein`)])]) for (const s of workSteps(compile(source), { terms: "us" })) {
+        if (!s.phrases) continue;
+        expect(said(s.phrases).replace(/[()]/g, ""), `${n} ${s.id}`).toBe(s.text.replace(/^[^:]*: /, "").replace(/ \(\d+\)$/, "").replace(/[[\]()]/g, "").replace(/ x\d+| (?:around|across)/g, " x"));
+        for (const m of s.moves) expect(find(s.phrases, m.path!), `${n} ${s.id} ${m.text}`).toBeDefined();
+      }
+    });
+    it("goes as deep as the pattern does", () => {
+      const row = (n: number) => workSteps(compile(nested), { terms: "us" }).find((s) => s.id === `p.R${n}`)!;
+      expect(row(2).phrases![1]).toMatchObject({ times: 6, phrases: [{ times: 2, phrases: [{ text: "sc" }, { text: "hdc" }] }, { text: "sc 2" }] });
+      expect(row(2).moves[4].path).toEqual([{ item: 1, at: 1, of: 6 }, { item: 0, at: 2, of: 2 }, { item: 1 }]);
+      expect(row(3).phrases![1].phrases).toEqual([
+        { text: "sc", item: 0 }, { text: "skip 2", item: 2, edge: "first" },
+        { text: "in next st", item: 2, place: true, phrases: [{ text: "dc 2", item: 0 }, { text: "ch 1", item: 1 }, { text: "dc 2", item: 2 }] },
+        { text: "skip 2", item: 2, edge: "last" },
+      ]);
+      expect(row(5).phrases![1].phrases![2]).toMatchObject({ place: true, phrases: [{ text: "sc" }, { times: 1, phrases: [{ text: "ch 1" }, { text: "sc" }] }] });
+    });
   });
   it("does not flip a flat piece over at a row of fans, or tip it at the ends of a row", () => {
     const whole = compile(HEAD + "part p (rows):\n  R0: ch 37 (37)\n  R1: skip 1, sc 36 (36)\n  R2-R8: tch 1, sc 36 (36)\n  R9: tch 1, [sc, skip 2, (dc 7) in next, skip 2] x6 (48)\n  R10: tch 1, sc 48 (48)\n  R11: tch 2, [dc3tog in next, ch 1, skip 1] x24 (48)\n  R12: tch 1, sc 48 (48)\n  fasten off\n");
