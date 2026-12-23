@@ -31,7 +31,7 @@ const pages = createServer((q, r) => {
   const path = new URL(q.url, "http://x").pathname;
   try {
     if (!path.startsWith("/skein/")) throw new Error("outside the subfolder");
-    const name = path.slice("/skein/".length) || "index.html", body = readFileSync(join(root, "packages/viewer/dist", name));
+    const name = path.slice("/skein/".length).replace(/(^|\/)$/, "$1index.html"), body = readFileSync(join(root, "packages/viewer/dist", name));
     r.writeHead(200, { "content-type": TYPES[extname(name)] ?? "application/octet-stream" }).end(body);
   } catch { r.writeHead(404).end(); }
 });
@@ -580,6 +580,46 @@ try {
   await step("a plain web server can host it in a subfolder, as GitHub Pages does", async () => {
     const page = await open({ viewport: { width: 1360, height: 820 } }, `http://127.0.0.1:${pages.address().port}/skein/`, "Bear head");
     assert.match(await text(page), /Bear head/);
+    await page.context().close();
+  });
+  await step("a pattern made again is a project of its own, and a newer file keeps the progress", async () => {
+    const page = await open({ viewport: { width: 1360, height: 820 } }, plain, "Ball");
+    await page.getByRole("button", { name: "Start making" }).click();
+    for (let i = 0; i < 8; i++) await page.locator(".keys .go").click();
+    await page.locator(".home-button").click();
+    await page.getByRole("button", { name: "More for Ball" }).click();
+    await page.getByRole("button", { name: /Make another/ }).click();
+    await page.locator(".projects li").nth(1).waitFor();
+    assert.match(await page.locator(".projects li").first().innerText(), /Number 2\s+Not started/);
+    assert.match(await page.locator(".projects li").nth(1).innerText(), /Number 1\s+\d+% done, started on/);
+    await page.locator(".projects input").fill("for Ana");
+    await page.locator(".home-button").click();
+    assert.equal(await page.locator(".mine .card").count(), 2);
+    await page.locator(".mine .card", { hasText: "for Ana" }).waitFor();
+    // A file with the same name asks first, and takes the place of both.
+    await bring(page, "ball.skein", readFileSync(join(root, "examples/ball.skein"), "utf8").replace("#c8553d", "#3355cc"));
+    await page.getByRole("button", { name: "Replace it" }).click();
+    await page.getByText("Progress and notes are kept").waitFor();
+    assert.equal(await page.locator(".mine .card").count(), 2);
+    await page.locator(".mine .card", { hasText: "round" }).click();
+    await page.getByRole("button", { name: "Continue" }).waitFor();
+    await page.waitForFunction(() => /#3355cc/.test(window.skeinText()));
+    assert.match(await page.locator(".start small").innerText(), /% done, started on/);
+    await page.context().close();
+  });
+  await step("installed, it opens without a connection, and says which files it opens", async () => {
+    const at = `http://127.0.0.1:${pages.address().port}/skein/`, page = await open({ viewport: { width: 1360, height: 820 } }, at, null);
+    const manifest = await page.evaluate(async () => (await fetch(document.querySelector('link[rel="manifest"]').href)).json());
+    assert.equal(manifest.display, "standalone");
+    assert.deepEqual(manifest.file_handlers[0].accept, { "text/plain": [".skein"] });
+    // The page is in the hands of the worker once all files are kept.
+    await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
+    await page.context().setOffline(true);
+    await page.reload();
+    await page.locator(".card", { hasText: "Granny" }).click();
+    await page.locator(".size b").waitFor();
+    await page.goto(`${at}docs/`);
+    await page.getByRole("heading", { name: "Writing a pattern for Skein" }).waitFor();
     await page.context().close();
   });
   assert.deepEqual(problems, []);

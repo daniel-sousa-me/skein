@@ -165,6 +165,8 @@ nav button[aria-current] { color: var(--ink); font-weight: 800; } nav button[ari
 .rights ul { list-style: none; margin: 10px 0 6px; padding: 0; display: grid; gap: 4px; } .rights li { display: flex; align-items: center; gap: 8px; } .rights li[data-no] { color: var(--ink-2); } .rights-text b { margin-right: 6px; }
 a.square { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; border-radius: 9px; color: var(--ink); background: var(--key-2); } header a.square { background: none; }
 a.link { color: var(--ink); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.blanket li[data-photo] img { object-fit: cover; }
+.projects ul { list-style: none; margin: 8px 0 14px; padding: 0; display: grid; gap: 6px; } .projects li button { width: 100%; justify-content: space-between; gap: 12px; min-height: 52px; text-align: left; white-space: normal; } .projects li button[aria-current] { opacity: 1; outline: 2px solid var(--ink); } .projects small { color: var(--ink-2); font-size: 15px; } .projects input { width: 100%; }
 .choices { align-items: center; display: flex; flex-wrap: wrap; gap: 10px; }
 .card-text .by { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .about { font-size: 18px; } .facts { display: flex; flex-wrap: wrap; gap: 4px 18px; color: var(--ink-2); }

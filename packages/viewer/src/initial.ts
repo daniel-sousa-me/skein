@@ -22,6 +22,14 @@ export function openExample(key: string): Opened {
   const saved = library().find((s) => s.from === key);
   return saved ? openSaved(saved) : { id: newId(EXAMPLES[key]), source: EXAMPLES[key], from: key, original: EXAMPLES[key], kept: false, tab: "overview" };
 }
+/** The same pattern once more, from its first stitch, with its own progress, notes and photo. */
+export function openAnother(s: Saved): Opened {
+  const id = newId(s.source);
+  keep(id, { source: s.source, from: s.from, original: s.original, mine: s.mine, picture: s.picture, of: s.of ?? s.id, opened: Date.now() });
+  return openSaved(library().find((o) => o.id === id)!);
+}
+/** A newer file takes the place of a pattern. Progress, notes and photos stay, as they are kept by step. */
+export function replaceWith(ids: string[], source: string): void { for (const id of ids) keep(id, { source, original: source }); }
 export function openText(source: string, tab: Tab = "overview"): Opened {
   const same = library().find((s) => s.source.trim() === source.trim()), id = same?.id ?? newId(source);
   keep(id, { source, opened: Date.now(), ...(same ? {} : { original: source }) });

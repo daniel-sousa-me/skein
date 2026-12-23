@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Editor, type EditorHandle } from "./Editor.js";
 import { Engine } from "./engine.js";
 import { Help } from "./Help.js";
-import type { Opened, Page, Tab } from "./initial.js";
+import { openAnother, openSaved, type Opened, type Page, type Tab } from "./initial.js";
 import { Legend } from "./Legend.js";
 import { Make } from "./Make.js";
 import { Overview } from "./Overview.js";
@@ -15,7 +15,7 @@ import { Read, type Form } from "./Read.js";
 import { Scene, type Paint, type Pull, type Tool } from "./Scene.js";
 import { saveFile, shareUrl } from "./share.js";
 import { cueRef, pinEdit, sizeEdit, stitchesOfLine } from "./source.js";
-import { keep, nameOf, readNotes, useSettings, writeNotes, type Notes } from "./store.js";
+import { keep, library, nameOf, projectsOf, readNotes, useSettings, writeNotes, type Notes } from "./store.js";
 import { Sync, type SyncStatus } from "./sync.js";
 import { piecesOf, Shape } from "./score.js";
 import { mainYarn, paperColors, stageOf } from "./stage.js";
@@ -25,10 +25,10 @@ import { RowSlider, ViewMenu, type Only } from "./ViewMenu.js";
 const NONE: ReadonlySet<number> = new Set();
 const TABS: [Tab, string][] = [["overview", "Overview"], ["make", "Make"], ["read", "Read"]];
 
-interface Props { opened: Opened | undefined; syncKey: string | undefined; onHome(): void; onGuide(id: string, also?: string[]): void }
+interface Props { opened: Opened | undefined; syncKey: string | undefined; onHome(): void; onGuide(id: string, also?: string[]): void; /** Goes to another pattern, or to this one made again. */ onOpen(o: Opened): void }
 
 /** One pattern: what it is, how to make it, how to read it and how it is written, always with the model. */
-export function Workspace({ opened, syncKey, onHome, onGuide }: Props) {
+export function Workspace({ opened, syncKey, onHome, onGuide, onOpen }: Props) {
   const [source, setSource] = useState(opened?.source ?? "");
   const [tab, setTab] = useState<Tab>(opened?.tab ?? "edit"), making = tab === "make";
   const [tool, setTool] = useState<Tool>("turn");
@@ -144,7 +144,14 @@ export function Workspace({ opened, syncKey, onHome, onGuide }: Props) {
   const where = shown?.pattern && steps[at] ? (steps[at].moves.length ? `${steps[at].heading}, ${stepName(shown.pattern, steps[at]).toLowerCase()}` : steps[at].heading) : undefined;
   const put = useCallback((p: Place) => { setPlace(p); writePlace(id, p); }, [id]);
   const goTo = useCallback((i: number, moves = 0) => put({ step: steps[i].id, done: moves }), [steps, put]);
-  useEffect(() => { if (place && where && (share > 0 || kept.current)) store({ share, where }); }, [place, share, where, store]);
+  useEffect(() => {
+    if (!(place && where && (share > 0 || kept.current))) return;
+    const now = library().find((s) => s.id === id);
+    store({ share, where, ...(share > 0 && !now?.started && { started: Date.now() }), ...(share >= 1 && !now?.finished && { finished: Date.now() }), ...(share < 1 && now?.finished && { finished: undefined }) });
+  }, [place, share, where, store, id]);
+  /** This one among all that were made of the pattern. */
+  const saved = library().find((s) => s.id === id), projects = saved ? projectsOf(saved) : [];
+  const another = () => { const from = library().find((s) => s.id === id); if (from) onOpen(openAnother(from)); };
   const [notes, setNotes] = useState<Notes>(() => readNotes(id));
   const note = useCallback((key: string, text: string) => {
     setNotes((all) => { const next = { ...all, [key]: text }; if (!text) delete next[key]; writeNotes(id, next); return next; });
@@ -250,7 +257,7 @@ export function Workspace({ opened, syncKey, onHome, onGuide }: Props) {
   const print = compiled.ok && result && engine.frame && of === undefined;
   const showOnly = (o: Only | undefined) => { if (o?.part !== only?.part) setFit((n) => n + 1); setTool("turn"); setPicked(undefined); setOnly(o); };
   const worst = paint === "strain" && result && engine.frame ? engine.frame.strain.reduce((best, v, i, all) => (v > all[best] ? i : best), 0) : undefined;
-  const restart = () => { const back = clearPlace(id), was = place; setPlace(undefined); store({ share: 0 }); setNotice("Back at the beginning."); setUndo({ run() { back(); setPlace(was); } }); };
+  const restart = () => { const back = clearPlace(id), was = place; setPlace(undefined); store({ share: 0, started: undefined, finished: undefined }); setNotice("Back at the beginning."); setUndo({ run() { back(); setPlace(was); } }); };
   const toOriginal = () => { if (original === undefined) return; editor.current?.edit({ from: 0, to: source.length, insert: original }); setNotice("The pattern is as it came."); setUndo({ run() { editor.current?.undo(); } }); };
   // The size is that of the whole piece, also while one part is looked at.
   const wholeSize = useRef<Frame["result"]>(undefined);
@@ -281,7 +288,7 @@ export function Workspace({ opened, syncKey, onHome, onGuide }: Props) {
 
       <div className="panel">
         <section className="pane" hidden={tab !== "overview"} aria-label="Overview">
-          {tab === "overview" && (panel ? <Overview id={id} source={source} result={panel} size={wholeSize.current} sound={compiled.ok} share={share} where={where} notes={notes} onEdit={(e) => e && editor.current!.edit(e)} onMake={() => go("make")} onRestart={restart} changed={original !== undefined && source !== original} mine={mine} onOriginal={toOriginal} steps={steps} at={over ? steps.length : share > 0 ? at : -1} only={only?.part} onOnly={showOnly} onJump={jump} onGuide={onGuide} onNote={note} /> : empty)}
+          {tab === "overview" && (panel ? <Overview id={id} source={source} result={panel} size={wholeSize.current} sound={compiled.ok} share={share} where={where} notes={notes} onEdit={(e) => e && editor.current!.edit(e)} onMake={() => go("make")} onRestart={restart} changed={original !== undefined && source !== original} mine={mine} saved={saved} projects={projects} onAnother={another} onOpen={(s) => onOpen(openSaved(s))} onLabel={(label) => store({ label: label || undefined })} onOriginal={toOriginal} steps={steps} at={over ? steps.length : share > 0 ? at : -1} only={only?.part} onOnly={showOnly} onJump={jump} onGuide={onGuide} onNote={note} /> : empty)}
         </section>
         <section className="pane" hidden={!making} aria-label="Make">
           {making && (finished || (over && !finished) ? (
@@ -289,6 +296,7 @@ export function Workspace({ opened, syncKey, onHome, onGuide }: Props) {
               {shown?.pattern && <div className="all-made" aria-hidden="true">{piecesOf(shown.pattern, steps, steps.length).slice(0, 8).map((p) => <Shape key={p.part} piece={p} wide={150} high={Math.min(170, 12 * p.counts.length)} />)}</div>}
               <h1>{name} is finished!</h1><p>That was {shown?.pattern?.stitches.filter((s) => s.counted).length.toLocaleString("en")} stitches in all.</p>
               <button type="button" className="primary" aria-label="Add a photo of it" title="Add a photo of it" onClick={() => photoInput.current?.click()}><Icon name="camera" /></button>
+              {saved && <button type="button" className="link" onClick={another}>Make another</button>}
               <button type="button" className="link" onClick={() => { setFinished(false); goTo(steps.length - 1); }}>Back to the last step</button></div>
           ) : step && shown ? <Make id={id} pattern={shown.pattern!} steps={steps} index={at} done={done} terms={terms} notes={notes} stage={stage} onGo={goTo} onShow={() => setFit((n) => n + 1)} onNote={note} onGuide={onGuide} onFinish={() => { put({ step: "finished", done: 0 }); setFinished(true); }} /> : empty)}
         </section>

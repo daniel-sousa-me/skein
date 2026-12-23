@@ -29,6 +29,10 @@ The viewer opens on your patterns, with how far you are in each. `Add a pattern`
 - **Make**: the whole pattern as a running list, with the row in hand open. Rows are in chart symbols or in words, as you choose. Symbols get the colour of the yarn as you make them. Four arrow keys go one stitch or a row back or forward, and a tap on any row goes there. The model beside it is held as you hold the piece, with the current row on top. Each stitch is explained behind its `?`, and your place is kept. Space or the right arrow is the next stitch, and the down arrow the next row. A Bluetooth page-turner pedal counts too, and `Read aloud` says each stitch, with voices on your device only.
 - **Read**: the written pattern in US, UK or Portuguese terms, in full or abbreviated, as symbol charts, or as a table of counts.
 
+The same pattern can be made more than once: `Make another` begins it again with its own progress, notes and photo, and what is finished has a shelf of its own. A newer file can take the place of a pattern and keep its progress. The viewer can be installed from the browser, and then opens without a connection.
+
+For assistants there is a skill, built into `skill/dist` and offered by the site as `docs/skein-skill.zip`: the tools as one file that needs only Node, with instructions to check, measure and look at a pattern before handing it over.
+
 A pattern says who made it and under which licence: `author`, `license` and `source` in its header are shown with its name, and a known licence is drawn as symbols for what it allows.
 
 The format is explained in [docs/GUIDE.md](docs/GUIDE.md), in full in [docs/REFERENCE.md](docs/REFERENCE.md), and for assistants in [docs/ASSISTANTS.md](docs/ASSISTANTS.md). The build puts all three beside the viewer as web pages, under `docs/`.

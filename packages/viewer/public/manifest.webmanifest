@@ -1,0 +1,17 @@
+{
+  "name": "Skein",
+  "short_name": "Skein",
+  "description": "Crochet patterns as a model, a list of what they take, and a counter for every stitch.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f1f5fd",
+  "theme_color": "#f1f5fd",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ],
+  "file_handlers": [{ "action": "./", "accept": { "text/plain": [".skein"] } }]
+}

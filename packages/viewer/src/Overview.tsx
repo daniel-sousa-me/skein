@@ -7,7 +7,7 @@ import { piecesOf } from "./score.js";
 import { Credit } from "./Credit.js";
 import { Pieces } from "./Make.js";
 import { ballEdit, colorEdit, gaugeEdit, hookEdit, sizeEdit } from "./source.js";
-import { about, change, useSettings, type Notes } from "./store.js";
+import { about, change, day, useSettings, type Notes, type Saved } from "./store.js";
 
 /** The number and name that yarn labels have for a thickness. */
 const WEIGHTS: Record<string, string> = { lace: "very fine, 0 on the label", fingering: "fine, 1 on the label", sock: "fine, 1 on the label", sport: "fine, 2 on the label", dk: "light, 3 on the label", "light worsted": "light, 3 on the label", worsted: "medium, 4 on the label", aran: "medium, 4 on the label", bulky: "thick, 5 on the label", chunky: "thick, 5 on the label", "super bulky": "very thick, 6 on the label", jumbo: "extra thick, 7 on the label" };
@@ -20,6 +20,8 @@ interface Props {
   sound: boolean; share: number; where: string | undefined; notes: Notes;
   /** Something was changed since the pattern was added. */
   changed: boolean; /** The pattern is their own. */ mine: boolean; steps: WorkStep[];
+  /** This one as the library keeps it, and all that were made of the same pattern. */
+  saved: Saved | undefined; projects: Saved[]; onAnother(): void; onOpen(s: Saved): void; onLabel(label: string): void;
   /** The step in hand, or -1 before the first stitch. */
   at: number;
   /** The piece that the model shows by itself. */
@@ -29,7 +31,7 @@ interface Props {
 }
 
 /** What it is, what it takes, and where the work stands. */
-export function Overview({ id, source, result, size, sound, share, where, notes, changed, mine, steps, at, only, onOnly, onOriginal, onJump, onEdit, onMake, onRestart, onGuide, onNote }: Props) {
+export function Overview({ id, source, result, size, sound, share, where, notes, changed, mine, saved, projects, onAnother, onOpen, onLabel, steps, at, only, onOnly, onOriginal, onJump, onEdit, onMake, onRestart, onGuide, onNote }: Props) {
   const { terms, full } = useSettings(), pattern = result.pattern!, ast = result.ast!, lang = terms === "pt" ? "pt" : "en";
   const pieces = useMemo(() => piecesOf(pattern, steps, at), [pattern, steps, at]), base = (part: string) => part.replace(/\[\d+\]$/, "");
   const needs = new Map(yarnNeeds(pattern).map((n) => [n.yarn, n])), stitches = pattern.stitches.filter((s) => s.counted).length;
@@ -40,6 +42,7 @@ export function Overview({ id, source, result, size, sound, share, where, notes,
   const hue = (color: string) => colorName(color, terms === "pt" ? "uk" : terms);
   /** What the pattern calls a yarn, if that says more than its colour. */
   const called = (yarn: string, color: string) => (yarn === "main" || hue(color).replace("gray", "grey") === yarn.replace(/_/g, " ").replace("gray", "grey") ? "" : `“${yarn.replace(/_/g, " ")}” in the pattern, `);
+  const [label, setLabel] = useState(saved?.label ?? "");
   const others = Object.entries(ast.meta).filter(([k]) => !(CREDIT_FIELDS as readonly string[]).includes(k));
   const go = finished ? "Look at the steps" : share > 0 ? "Continue" : "Start making";
   return (
@@ -50,9 +53,14 @@ export function Overview({ id, source, result, size, sound, share, where, notes,
       <p className="facts"><span>{stitches.toLocaleString("en")} stitches</span>{ast.parts.length > 1 && <span>{ast.parts.length} pieces</span>}</p>
       <div className="start">
         <button type="button" className="primary" aria-label={go} title={go} onClick={onMake}><Icon name="right" /></button>
-        {share > 0 && <div><small>{finished ? "Finished" : `${where}, ${Math.floor(share * 100)}% done`}{spent >= 60e3 && `, ${duration(spent)} so far`}</small></div>}
-        {share > 0 && <button type="button" className="link" onClick={onRestart}>Start again</button>}
+        {share > 0 && <div><small>{finished ? `Finished${saved?.finished ? ` on ${day(saved.finished)}` : ""}` : `${where}, ${Math.floor(share * 100)}% done`}{saved?.started && `, started on ${day(saved.started)}`}{spent >= 60e3 && `, ${duration(spent)} so far`}</small></div>}
+        {share > 0 && <p className="choices"><button type="button" className="link" onClick={onRestart}>Start again</button>{saved && <button type="button" className="link" onClick={onAnother}>Make another</button>}</p>}
       </div>
+      {saved && projects.length > 1 && <div className="projects">
+        <h2>Made from this pattern</h2>
+        <ul>{projects.map((p, i) => <li key={p.id}><button type="button" aria-current={p.id === saved.id || undefined} disabled={p.id === saved.id} onClick={() => onOpen(p)}><b>{(p.id === saved.id ? label : p.label) || `Number ${projects.length - i}`}</b><small>{state(p)}</small></button></li>)}</ul>
+        <label className="field">This one is called<input value={label} placeholder="For Ana, the blue one" onChange={(e) => { setLabel(e.target.value); onLabel(e.target.value.trim()); }} /></label>
+      </div>}
 
       <h2>What you need</h2>
       <p className="soft-text">Tap a colour to change it.{changed && <> <button type="button" className="link" onClick={onOriginal}>Undo all changes</button></>}</p>
@@ -97,6 +105,11 @@ export function Overview({ id, source, result, size, sound, share, where, notes,
       {others.length > 0 && <><h2>About the pattern</h2><dl>{others.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{/^https:\/\/\S+$/.test(v) ? <a href={v} target="_blank" rel="noreferrer">{v.replace(/^https:\/\/(www\.)?/, "")}</a> : v}</dd></div>)}</dl></>}
     </div>
   );
+}
+
+/** How far one making of a pattern is. */
+export function state(p: Saved): string {
+  return p.finished ? `Finished on ${day(p.finished)}` : !p.share ? "Not started" : `${Math.floor(p.share * 100)}% done${p.started ? `, started on ${day(p.started)}` : ""}`;
 }
 
 /** Follows the hand at once, and changes the pattern when it rests. */

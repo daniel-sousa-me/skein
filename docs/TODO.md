@@ -32,13 +32,12 @@ Skein is an interface for patterns that exist. People and assistants write the p
 
 Ideas from the brainstorm of the library, not yet chosen between:
 
-- Projects apart from patterns: the same pattern made twice, each with its progress, notes, photos and dates, and the finished ones as a gallery.
-- Shelves by state (in progress, next, finished), and tags once there are many patterns.
+- A shelf of what to make next, and tags once there are many patterns.
 - All patterns, notes and progress in one file, to move to another device or to keep safe.
-- The larger store of the browser in place of the small one, so that photos have room.
-- A newer file in place of an older one, keeping progress and notes.
 - A pattern opened from an address (`?url=`), and collections: a list of patterns that anybody can publish.
-- The app without a connection, as an installed web app that opens `.skein` files.
+- The installed app is offered by a button only where the browser hands that over (Chrome, Edge). On an iPhone it is `Add to Home Screen` in the menu of Safari, which the app does not explain yet. Opening `.skein` files from the device works in Chrome and Edge on a computer.
+- A link in plain text that an assistant can write, so that its file opens with one tap. Shared links are compressed, which needs code.
+- The card of a pattern keeps its old picture after a newer file took its place, until the pattern is opened.
 - A shopping list across patterns.
 - Author, licence and source changed from the Overview, without the pattern file.
 - `Save as a file` on a library card does not yet ask about changes, as `More` does.

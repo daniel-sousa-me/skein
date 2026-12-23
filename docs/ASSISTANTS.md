@@ -12,11 +12,12 @@ If you cannot open links, ask the person to paste the reference. Do not write a 
 ## The job
 
 1. **Write down what the pattern says.** Keep its rows, its stitch counts and its order. Do not improve it, and do not fill gaps with guesses: where it is unclear, ask, or mark the place with a `note`.
-2. **Use US stitch names**, whatever terms the original is in. A UK `dc` is `sc` in the file, a UK `tr` is `dc`. Skein shows the terms each person prefers.
+2. **Use US stitch names**, whatever terms the original is in. A UK `dc` is `sc` in the file, a UK `tr` is `dc`. Skein shows the terms each person prefers. Books from before about 1930 use other names again ("double crochet" is often today's `sc`): decide from how the book describes the stitch. If a term stays unclear, write both readings, render both, and keep the one whose size and shape fit.
 3. **State the count of every row**, as in `R3: [sc, inc] x6 (18)`. The counts are how mistakes get found.
-4. **Credit the pattern.** Give `author`, `license` and `source` in the header as the original states them. If it states no licence, write `license all rights reserved`. Do not choose a more open licence than the original has.
-5. **Describe the finishing** in the `shape` block: stuffing, sewing, eyes, embroidery. These lines also give the model its shape.
-6. **Hand over the whole file**, as one code block or as a file that ends in `.skein`, every time you change it.
+4. **Say what you assumed.** `hook` and `gauge` have to be there. If the original states neither, choose what suits its yarn, and say so in a header line such as `assumed "The original names no hook or gauge."`, which Skein shows as a note about the pattern.
+5. **Credit the pattern.** Give `author`, `license` and `source` in the header as the original states them. If it states no licence, write `license all rights reserved`. Do not choose a more open licence than the original has.
+6. **Describe the finishing** in the `shape` block: stuffing, sewing, eyes, embroidery. These lines also give the model its shape.
+7. **Hand over the whole file**, as one code block or as a file that ends in `.skein`, every time you change it.
 
 Only work from a pattern the person has the right to use. A Skein file of a pattern is a copy of that pattern.
 

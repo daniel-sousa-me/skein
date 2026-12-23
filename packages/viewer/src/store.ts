@@ -24,6 +24,13 @@ export interface Saved {
   /** How far the work is, from 0 to 1, and where. */
   share?: number;
   where?: string;
+  /** The first one that was made of this pattern, when this is another. */
+  of?: string;
+  /** What this one is called, to tell it from the others: who it is for, or its colour. */
+  label?: string;
+  /** When the first stitch was made, and the last. */
+  started?: number;
+  finished?: number;
   /** Somebody said that the pattern is their own, so that their changes are not another person's pattern adapted. */
   mine?: boolean;
 }
@@ -36,16 +43,35 @@ const tabs = typeof BroadcastChannel === "undefined" ? undefined : new Broadcast
 if (tabs) tabs.onmessage = (e: MessageEvent<{ id: string; saved?: Saved }>) => { if (e.data.saved) patterns.set(e.data.id, e.data.saved); else patterns.delete(e.data.id); };
 const sound = (s: unknown): s is Saved => !!s && typeof (s as Saved).id === "string" && typeof (s as Saved).source === "string";
 
+/** What the large store has not written yet: a pattern by its id, or null for one that was removed. */
+const UNWRITTEN = "skein.unwritten", latest = new Map<string, number>();
+let turns = 0;
+function note(id: string, saved: Saved | null | undefined): void {
+  const all = { ...read<Record<string, Saved | null>>(UNWRITTEN) };
+  if (saved === undefined) delete all[id]; else all[id] = saved;
+  try { if (Object.keys(all).length) localStorage.setItem(UNWRITTEN, JSON.stringify(all)); else localStorage.removeItem(UNWRITTEN); } catch { /* No room: the large store is then the only copy. */ }
+}
+
 /** Reads the patterns before anything is shown. */
 export async function openLibrary(): Promise<void> {
-  try { for (const [id, s] of await readAll<Saved>("patterns")) if (sound(s)) patterns.set(id, s); large = true; }
+  try {
+    for (const [id, s] of await readAll<Saved>("patterns")) if (sound(s)) patterns.set(id, s);
+    large = true;
+    // What an earlier page changed last, and could not write in time.
+    const left = read<Record<string, Saved | null>>(UNWRITTEN);
+    for (const [id, s] of Object.entries(left && typeof left === "object" ? left : {})) if (s === null || sound(s)) store(id, s ?? undefined);
+  }
   catch { const kept = read<Saved[]>(LIBRARY); for (const s of Array.isArray(kept) ? kept.filter(sound) : []) patterns.set(s.id, s); }
 }
 function store(id: string, saved: Saved | undefined): boolean {
   if (saved) patterns.set(id, saved); else patterns.delete(id);
   tabs?.postMessage({ id, saved });
   if (!large) return write(LIBRARY, [...patterns.values()]);
-  void withStore<unknown>("patterns", "readwrite", (s) => (saved ? s.put(saved, id) : s.delete(id)) as IDBRequest<unknown>).catch(() => {});
+  // The large store writes in the background, and a page that is closed or loaded again at once may be gone before it has.
+  // So the change is also noted in the small store, where writing is done when it returns, until the large one has it.
+  const turn = ++turns;
+  latest.set(id, turn); note(id, saved ?? null);
+  void withStore<unknown>("patterns", "readwrite", (s) => (saved ? s.put(saved, id) : s.delete(id)) as IDBRequest<unknown>).then(() => { if (latest.get(id) === turn) { latest.delete(id); note(id, undefined); } }, () => {});
   // Asks the browser not to clear the store when space runs short.
   if (saved && patterns.size === 1) void navigator.storage?.persist?.().catch(() => {});
   return true;
@@ -97,3 +123,7 @@ export function change(some: Partial<Settings>): void { settings = { ...settings
 export function useSettings(): Settings {
   return useSyncExternalStore((l) => { listeners.add(l); return () => listeners.delete(l); }, () => settings);
 }
+
+/** All that was made, or is being made, of the same pattern. */
+export function projectsOf(s: Saved): Saved[] { const first = s.of ?? s.id; return library().filter((o) => (o.of ?? o.id) === first); }
+export function day(when: number): string { return new Date(when).toLocaleDateString(undefined, { day: "numeric", month: "short", ...(new Date(when).getFullYear() !== new Date().getFullYear() && { year: "numeric" }) }); }

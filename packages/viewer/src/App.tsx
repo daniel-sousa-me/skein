@@ -3,6 +3,7 @@ import { Component, useCallback, useEffect, useState, type ReactNode } from "rea
 import { GuideSheet } from "./Guide.js";
 import { Home } from "./Home.js";
 import { openExample, openPage, openSaved, openText, type Opened, type Page, type Start } from "./initial.js";
+import { onFile } from "./install.js";
 import { useSettings } from "./store.js";
 import { saveFile } from "./share.js";
 import { Workspace } from "./Workspace.js";
@@ -22,15 +23,16 @@ export function App({ opened: first, syncKey, notice: said }: Start) {
     addEventListener("popstate", back);
     return () => removeEventListener("popstate", back);
   }, [first]);
+  useEffect(() => { if (!syncKey) onFile((text) => { if (/^\s*part\s+\S/m.test(text)) open(openText(text)); else setNotice(`That file is not in the format that ${TITLE} reads.`); }); }, [open, syncKey]);
   useEffect(() => { if (!notice) return; const t = setTimeout(() => setNotice(undefined), 6000); return () => clearTimeout(t); }, [notice]);
   useEffect(() => { if (!opened && !syncKey) document.title = TITLE; }, [opened, syncKey]);
   return (
     <>
       {opened || syncKey ? (
         <Guard key={opened?.id ?? "file"} source={opened?.source} onHome={syncKey ? undefined : home}>
-          <Workspace opened={opened} syncKey={syncKey} onHome={home} onGuide={onGuide} />
+          <Workspace opened={opened} syncKey={syncKey} onHome={home} onGuide={onGuide} onOpen={open} />
         </Guard>
-      ) : <Home onSaved={(s) => open(openSaved(s))} onExample={(k) => open(openExample(k))} onText={(t, edit) => open(openText(t, edit ? "edit" : "overview"))} onGuide={onGuide} />}
+      ) : <Home onSaved={(s) => open(openSaved(s))} onOpen={open} onExample={(k) => open(openExample(k))} onText={(t, edit) => open(openText(t, edit ? "edit" : "overview"))} onGuide={onGuide} />}
       {guided !== undefined && <GuideSheet key={guided.id} id={guided.id} also={guided.also} terms={terms} onOpen={onGuide} onClose={() => setGuided(undefined)} />}
       {notice && <div className="toast" role="alert">{notice}</div>}
     </>
