@@ -19,6 +19,9 @@ Skein is an interface for patterns that exist. People and assistants write the p
 ## Written pattern and tools
 
 - The signs of symbol charts follow published descriptions. They have not been compared with the drawings of the Craft Yarn Council.
+- The symbol chart in Read has its own thin lettering, small on a laptop, and a white page in dark mode. Its notes and key should be text of the app.
+- Rows of about 100 stitches or more show ticks and not signs on a phone.
+- Stuffing is a step just before a piece closes, when the opening may already be too small for it. It should come while a hand still fits, with a second one to top up.
 - Text and symbol chart together on a wide screen.
 - Stitch counts of all sizes side by side.
 - Stitch counts beside the lines of the file.

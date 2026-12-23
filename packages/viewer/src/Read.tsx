@@ -42,22 +42,22 @@ export function Read({ result, form, line, steps, notes, sizes, size, onSize, on
           const m = /^(# |## |- )?(.*)$/.exec(l.text)!;
           const Tag = m[1] === "# " ? "h1" : m[1] === "## " ? "h2" : "p";
           const linked = l.source !== undefined && l.source === line;
-          const className = [m[1] === "- " ? "item" : Tag === "p" && l.source !== undefined ? "item plain" : "", linked ? "linked" : ""].join(" ").trim();
+          const numbered = /^[^:([]{2,24}\d:/.test(m[2]), className = [numbered ? "item round-line" : m[1] === "- " ? "item" : Tag === "p" && l.source !== undefined ? "item plain" : "", linked ? "linked" : ""].join(" ").trim();
           if (l.source === undefined || Tag !== "p") return <Tag key={i} className={className}>{m[2]}</Tag>;
           const does = makes.has(l.source);
           return (
             <div key={i} className={className}>
-              <button type="button" onClick={() => onLine(l.source!)}>{m[2]}</button>
+              <button type="button" onClick={() => onLine(l.source!)}>{/^[^:([]{2,24}\d:/.test(m[2]) ? <><b>{m[2].slice(0, m[2].indexOf(":") + 1)}</b>{m[2].slice(m[2].indexOf(":") + 1)}</> : m[2]}</button>
               {does && written.get(l.source)?.map((n, k) => <em key={k} className="read-note" lang="">{n}</em>)}
             </div>
           );
         })}
       </div>}
-      {/* Below the text and not in it, so that no line moves under the hand. */}
-      <div className="line-do">{line === undefined || !makes.has(line) ? <span className="soft-text">Tap a row for more.</span> : <>
+      {/* Over the end of the text and not in it, so that no line moves under the hand. */}
+      {line !== undefined && makes.has(line) && <div className="line-do">
         <button type="button" className="primary" onClick={() => onMake(line)}>Make it from here</button>
         {helps(result, line).map((g) => <button key={g} type="button" onClick={() => onGuide(g)}>How to: {guide(g, terms).title}</button>)}
-      </>}</div>
+      </div>}
     </div>
   );
 }

@@ -1,6 +1,7 @@
 import { guide, GUIDE_IDS, STITCH_DEFS, type Terms } from "@skein/core";
 import { Fragment, type ReactNode } from "react";
 import { HookPicture, MOMENTS, say } from "./HookPicture.js";
+import { StitchSign } from "./Legend.js";
 import { change } from "./store.js";
 import { Sheet } from "./ui.js";
 
@@ -28,11 +29,11 @@ export function GuideSheet({ id, also = [], terms, onOpen, onClose }: { id: stri
       <h2>How to crochet</h2>
       <label className="field">Names of stitches<select value={terms} onChange={(e) => change({ terms: e.target.value as Terms })}>{(Object.keys(TERMS) as Terms[]).map((t) => <option key={t} value={t}>{TERMS[t]}</option>)}</select></label>
       <h3>From the start, in order</h3>
-      <div className="chips" lang={lang}>{FIRST.map((g, i) => <button key={g} type="button" onClick={() => onOpen(g)}>{i + 1}. {guide(g, terms).title}</button>)}</div>
+      <div className="guide-grid" lang={lang}>{FIRST.map((g, i) => <button key={g} type="button" onClick={() => onOpen(g)}><b>{i + 1}.</b> <span>{guide(g, terms).title}</span></button>)}</div>
       {GROUPS.map(([title, ids], i) => (
         <section key={title}>
           <h3>{title}</h3>
-          <div className="chips" lang={lang}>{[...ids, ...(i === GROUPS.length - 1 ? REST : [])].map((g) => <button key={g} type="button" onClick={() => onOpen(g)}>{guide(g, terms).title}</button>)}</div>
+          <div className="guide-grid" lang={lang}>{[...ids, ...(i === GROUPS.length - 1 ? REST : [])].map((g) => <button key={g} type="button" onClick={() => onOpen(g)}><StitchSign kind={g} /><span>{guide(g, terms).title}</span></button>)}</div>
         </section>
       ))}
     </Sheet>

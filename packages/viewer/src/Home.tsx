@@ -64,9 +64,9 @@ export function Home({ onSaved, onExample, onText, onGuide }: Props) {
         <button type="button" onClick={() => onGuide("all")}>How to crochet</button>
       </header>
       <main>
-        <div className="shelf"><h1>Your patterns</h1>{mine.length > 0 && <button type="button" className="primary" onClick={() => setAdding(true)}><Icon name="plus" /><span>Add<i> a pattern</i></span></button>}</div>
+        <div className="shelf"><h1>{mine.length ? "Your patterns" : "Crochet it stitch by stitch"}</h1>{mine.length > 0 && <button type="button" className="primary" onClick={() => setAdding(true)}><Icon name="plus" /><span>Add<i> a pattern</i></span></button>}</div>
         {mine.length ? (
-          <ul className="blanket mine">{mine.map((s) => {
+          <ul className="blanket mine">{mine.map((s, i) => {
             const look = looks.get(s.id), share = Math.floor((s.share ?? 0) * 100);
             return (
               <li key={s.id} className="staged" style={look?.colors}>
@@ -74,8 +74,9 @@ export function Home({ onSaved, onExample, onText, onGuide }: Props) {
                   {(s.picture || s.from) && <img src={s.picture ?? `./examples/${s.from}.webp`} alt="" width="320" height="320" />}
                   <span className="card-text"><b>{nameOf(s.source)}</b>
                     <span>{!look ? "The file has an error" : !s.share ? "Not started" : s.share >= 1 ? "Finished" : s.where}</span>
-                    {share > 0 && share < 100 && <span>{share}% done</span>}</span>
-                  {look?.piece && <Shape piece={{ ...look.piece, colors: look.piece.colors.map(() => "currentColor") }} wide={56} high={64} />}
+                    {share > 0 && share < 100 && <span>{share}% done</span>}
+                    {i === 0 && <strong className="go-on">{share > 0 && share < 100 ? "Continue" : "Open"}<Icon name="right" /></strong>}</span>
+                  {look?.piece && <Shape piece={{ ...look.piece, colors: look.piece.colors.map(() => "currentColor") }} wide={i ? 56 : 76} high={i ? 64 : 88} />}
                 </button>
                 <Menu label={`More for ${nameOf(s.source)}`} icon="more" side="right">{(close) => <>
                   <MenuItem title="Save as a file" onClick={() => { close(); saveFile(s.source); }} />

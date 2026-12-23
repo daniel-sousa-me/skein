@@ -110,7 +110,9 @@ class Writer {
     for (const y of ast.yarns) {
       const n = needs.get(y.id), balls = n?.grams === undefined ? "" : this.say("yarnBalls", { g: n.grams, ball: y.yarn.ball!.g, n: n.balls! });
       const much = n === undefined ? this.pattern.cues.some((c) => c.type === "embroider" && c.yarn === y.id) ? this.say("yarnLittle") : "" : this.say("yarnNeed", { m: n.metres, yd: Math.round(n.metres * 1.0936) }) + balls;
-      out.push({ text: `- ${this.say("yarn", { name: display(y.id), weight: y.yarn.weight, color: this.colorOf(y.yarn.color) })}${much}`, source: y.span.line });
+      const color = this.colorOf(y.yarn.color), plain = (t: string) => t.replace("gray", "grey"), line = this.say("yarn", { name: display(y.id), weight: y.yarn.weight, color });
+      // A yarn that is called by its colour does not need it twice.
+      out.push({ text: `- ${plain(display(y.id)) === plain(color) ? line.replace(`, ${color}`, "") : line}${much}`, source: y.span.line });
     }
     out.push({ text: `- ${this.say("hook", { mm: ast.hookMm })}` });
     out.push(...this.accessories());

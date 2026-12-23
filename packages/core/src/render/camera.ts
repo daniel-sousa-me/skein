@@ -72,14 +72,22 @@ export function workView(pattern: Pattern, x: ArrayLike<number>, stitch: number)
   const line = part.rows.find((r) => r.number === s.row)!.stitches.filter((i) => pattern.stitches[i].counted), n = line.length;
   const fallback = cameraFor(pattern, x, "model");
   if (n < 2) return fallback;
+  // A row is seen over half of its length: fans and points turn single stitches every way.
   // Turning chains and joins stand beside the nearest counted stitch.
   let here = line.findIndex((i) => i >= stitch);
   if (here < 0) here = n - 1;
-  const loop = part.mode !== "rows", reach = Math.min(loop ? 5 : 3, Math.max(1, Math.floor(n / 8)));
+  const loop = part.mode !== "rows", reach = loop ? Math.min(5, Math.max(1, Math.floor(n / 8))) : Math.max(1, Math.floor(n / 4));
   const pick = (i: number) => line[loop ? (i + 2 * n) % n : Math.max(0, Math.min(n - 1, i))];
 
+  // At its ends too, where the edge stitches lean out.
+  if (!loop) here = Math.min(Math.max(here, reach), Math.max(reach, n - 1 - reach));
+  /** Stitches further off weigh less in a row, so that the view follows it without jumps. */
+  const near = (k: number) => loop ? 1 : 1 - Math.abs(k - here) / (reach + 1);
+
   let along: Vec = [0, 0, 0];
-  for (let k = here - reach; k <= here + reach; k++) if (loop || (k >= 0 && k < n)) along = add(along, sub(at(pick(k + 1)), at(pick(k - 1))));
+  for (let k = here - reach; k <= here + reach; k++) if (loop || (k >= 0 && k < n)) along = add(along, scale(sub(at(pick(k + 1)), at(pick(k - 1))), near(k)));
+  // The rows below run the same way, and lie smoother than a row of fans that is still loose.
+  if (!loop) along = add(along, scale(sub(middle(x, foot(pattern, pick(here + reach))), middle(x, foot(pattern, pick(here - reach)))), reach));
   const la = length(along);
   if (la < 1e-6) return fallback;
   const right = scale(along, -1 / la);
@@ -118,7 +126,9 @@ export function workView(pattern: Pattern, x: ArrayLike<number>, stitch: number)
     lift += wall * (PI / 14 + (PI / 7) * closing);
   } else {
     let grow: Vec = [0, 0, 0];
-    for (let k = here - reach; k <= here + reach; k++) grow = add(grow, growth(pattern, x, pick(k)));
+    for (let k = here - reach; k <= here + reach; k++) if (k >= 0 && k < n) grow = add(grow, scale(sub(at(pick(k)), middle(x, foot(pattern, pick(k)))), near(k)));
+    // The foundation chain has nothing below it, and grows toward what is worked into it.
+    if (length(grow) < 1e-6) for (let k = here - reach; k <= here + reach; k++) grow = add(grow, growth(pattern, x, pick(k)));
     top = across(grow);
     // A chain that nothing is worked into yet lies on top of the pieces it joins, or anywhere.
     const edges = pattern.parts.filter((p) => p.id !== s.part && under.has(p.id)).flatMap((p) => p.rows[p.rows.length - 1].stitches.filter((i) => pattern.stitches[i].counted));
@@ -131,6 +141,17 @@ export function workView(pattern: Pattern, x: ArrayLike<number>, stitch: number)
 }
 
 const ease = (t: number) => { const k = Math.max(0, Math.min(1, t)); return k * k * (3 - 2 * k); };
+
+/** What a stitch stands on, up to four rows down: enough to see past stitches that lean or fold. */
+function foot(pattern: Pattern, id: number): number[] {
+  let ids = [id];
+  for (let k = 0; k < 4; k++) {
+    const below = [...new Set(ids.flatMap((i) => pattern.stitches[i].anchors.map((a) => a.stitch).filter((a) => a !== i)))];
+    if (!below.length) break;
+    ids = below;
+  }
+  return ids;
+}
 
 /** From the foot of a stitch to its top. */
 function growth(pattern: Pattern, x: ArrayLike<number>, id: number): Vec {

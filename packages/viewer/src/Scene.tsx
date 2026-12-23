@@ -53,23 +53,24 @@ interface Hold { turn: THREE.Quaternion; middle: THREE.Vector3; away: number }
 /** Of a large piece, this many stitches to either side of the one in hand fill the picture. */
 const NEAR = 15;
 
-const MARK = [new THREE.Color("#ffb300"), new THREE.Color("#7a35e0")], PICKED = [new THREE.Color("#ff3d6e"), new THREE.Color("#00a86b")];
+const MARK = [new THREE.Color("#ffb300"), new THREE.Color("#7a35e0")], PICKED = [new THREE.Color("#ff3d6e"), new THREE.Color("#00804f")];
 /** The first colour, unless the yarn is too much like it to tell them apart. */
 function against(yarn: THREE.Color, [first, second]: THREE.Color[]): THREE.Color {
   const off = (c: THREE.Color) => Math.hypot(c.r - yarn.r, c.g - yarn.g, c.b - yarn.b);
   return off(first) > 0.45 || off(first) > off(second) ? first : second;
 }
 
-/** The colours of the stitch to make now and of the others in its row, on some yarn. */
-export function markColors(yarn: readonly number[]): { now: string; row: string; /** The usual colour of the stitch in hand would not show on this yarn. */ other: boolean } {
+/** The colour of the stitch to make now, on some yarn. */
+export function markColors(yarn: readonly number[]): { now: string; /** The usual colour of the stitch in hand would not show on this yarn. */ other: boolean } {
   const c = new THREE.Color().setRGB(yarn[0] / 255, yarn[1] / 255, yarn[2] / 255, THREE.SRGBColorSpace);
-  return { now: `#${against(c, PICKED).getHexString()}`, row: `#${against(c, MARK).getHexString()}`, other: against(c, PICKED) !== PICKED[0] };
+  return { now: `#${against(c, PICKED).getHexString()}`, other: against(c, PICKED) !== PICKED[0] };
 }
 
 function Model({ engine, tool, paint, look: look_, lit, progress, picked, pull, fit, onPick, onPull, onTurned }: Props) {
   const { gl, camera, scene, invalidate } = useThree();
   const yarn = useMemo(() => new YarnMesh(), []);
   const handle = useMemo(() => new PullHandle(), []);
+  const pointer = useMemo(() => new Pointer(), []);
   const stage = useMemo(() => new Stage(), []);
   const extras = useMemo(() => new Extras(), []);
   const controls = useRef<OrbitControls>(undefined);
@@ -87,9 +88,9 @@ function Model({ engine, tool, paint, look: look_, lit, progress, picked, pull, 
   useEffect(() => {
     const fill = new THREE.DirectionalLight("#ffffff", 0.45);
     camera.add(fill);                      // keeps the side away from the sun readable
-    scene.add(camera, extras.group, stage.group, yarn.group, handle.group);
-    return () => { camera.remove(fill); scene.remove(camera, extras.group, stage.group, yarn.group, handle.group); yarn.dispose(); handle.dispose(); stage.dispose(); extras.dispose(); };
-  }, [camera, scene, yarn, handle, stage, extras]);
+    scene.add(camera, extras.group, stage.group, yarn.group, handle.group, pointer.sprite);
+    return () => { camera.remove(fill); scene.remove(camera, extras.group, stage.group, yarn.group, handle.group, pointer.sprite); pointer.dispose(); yarn.dispose(); handle.dispose(); stage.dispose(); extras.dispose(); };
+  }, [camera, scene, yarn, handle, stage, extras, pointer]);
 
   useEffect(() => {
     startControls();
@@ -167,6 +168,19 @@ function Model({ engine, tool, paint, look: look_, lit, progress, picked, pull, 
       };
       turning.current = { frame: requestAnimationFrame(tick), finish };
     };
+    /** What is not made yet fades into the stage behind it. */
+    const stageColor = () => new THREE.Color(getComputedStyle(gl.domElement.closest(".model") ?? gl.domElement).backgroundColor);
+    let busy = false, waiting = false;
+    /** While a model settles, the next picture waits until the last one is shown, and leaves as much time again for taps. */
+    const settle = () => {
+      if (engine.frame?.result) { draw(); return; }
+      waiting = busy;
+      if (busy) return;
+      busy = true;
+      const began = performance.now();
+      draw();
+      requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => { busy = false; if (waiting) settle(); }, performance.now() - began > 40 ? 2 * (performance.now() - began) : 0)));
+    };
     const draw = () => {
       const { pattern, frame } = engine;
       if (!pattern || !frame) return;
@@ -177,7 +191,8 @@ function Model({ engine, tool, paint, look: look_, lit, progress, picked, pull, 
       yarn.setShape(frame.positions);
       const worn = s.progress ? { ...pattern, cues: pattern.cues.filter((c) => s.progress!.lines.has(c.line)) } : pattern;
       extras.show(accessories(worn, frame.positions, cameraFor(pattern, frame.positions, "model").sky), yarn.bounds());
-      yarn.setColors(s.paint, frame.strain, s.lit, s.picked, s.progress);
+      yarn.setColors(s.paint, frame.strain, s.lit, s.picked, s.progress, stageColor());
+      pointer.show(s.progress && s.look !== "symbols" ? [...s.progress.now].filter((i) => pattern.stitches[i]) : [], pattern, frame.positions);
       handle.show(s.pull, frame.positions, pattern.contexts[0].stitchMm);
       if (follow.current) look();
       const box = yarn.bounds();
@@ -185,7 +200,7 @@ function Model({ engine, tool, paint, look: look_, lit, progress, picked, pull, 
       if (box && s.progress?.hold === undefined) stage.set(cameraFor(pattern, frame.positions, "model"), frame.positions, box.getBoundingSphere(new THREE.Sphere()), pattern.contexts[0].stitchMm);
       invalidate();
     };
-    engine.onFrame = draw;
+    engine.onFrame = settle;
     draw();
     // Lets the automated tests find a stitch on the screen.
     (window as unknown as { skeinScreen?: unknown }).skeinScreen = (id: number) => {
@@ -219,7 +234,7 @@ function Model({ engine, tool, paint, look: look_, lit, progress, picked, pull, 
       to.getContext("2d")!.drawImage(from, (from.width - side) / 2, (from.height - side) / 2, side, side, 0, 0, 320, 320);
       cam.zoom = zoom; cam.updateProjectionMatrix();
       wear(s.look);
-      if (engine.pattern && engine.frame) yarn.setColors(s.paint, engine.frame.strain, s.lit, s.picked, s.progress);
+      if (engine.pattern && engine.frame) yarn.setColors(s.paint, engine.frame.strain, s.lit, s.picked, s.progress, stageColor());
       invalidate();
       return to.toDataURL("image/webp", 0.8);
     };
@@ -227,7 +242,7 @@ function Model({ engine, tool, paint, look: look_, lit, progress, picked, pull, 
     const seen = new ResizeObserver(() => { if (follow.current) requestAnimationFrame(() => { look(); invalidate(); }); });
     seen.observe(gl.domElement);
     return () => { engine.onFrame = engine.capture = engine.turnTo = undefined; seen.disconnect(); };
-  }, [engine, yarn, handle, stage, extras, camera, gl, scene, invalidate]);
+  }, [engine, yarn, handle, stage, extras, pointer, camera, gl, scene, invalidate]);
 
   useEffect(() => { engine.onFrame?.(); }, [engine, paint, look_, lit, progress, picked, pull]);
   useEffect(() => { follow.current = true; now.current.onTurned(false); zoomed.current = 1; engine.onFrame?.(); }, [engine, fit]);
@@ -431,7 +446,7 @@ class YarnMesh {
     g.setAttribute("aColor", (this.color = new THREE.InstancedBufferAttribute(new Float32Array(4 * n), 4)));
     g.instanceCount = n;
     this.mesh.geometry = g;
-    for (const f of this.fuzz) { f.geometry = g; f.visible = soft; }
+    for (const f of this.fuzz) { f.geometry = g; f.visible = soft && pattern.stitches.length < 5000; }
 
     // The gaps between plain bars stay open.
     this.skin.visible = look !== "clear";
@@ -452,7 +467,7 @@ class YarnMesh {
     this.box = x.length ? new THREE.Box3().setFromArray(x) : undefined;
   }
 
-  setColors(paint: Paint, strain: Float32Array, lit: ReadonlySet<number>, picked: number | undefined, progress?: Progress): void {
+  setColors(paint: Paint, strain: Float32Array, lit: ReadonlySet<number>, picked: number | undefined, progress?: Progress, ground = new THREE.Color("#fff")): void {
     const pattern = this.pattern!, soft = this.look === "yarn", clear = this.look === "clear", c = new THREE.Color(), out = this.color.array, { stitch, joined, open, count } = this.tubes;
     const shows = pattern.stitches.map((s) => made(progress, s.id));
     const skin = this.skin.geometry.getAttribute("color") as THREE.BufferAttribute;
@@ -465,7 +480,7 @@ class YarnMesh {
       skin.setXYZ(s.id, c.r, c.g, c.b);
       set(sign);
       if (s.id === picked || progress?.now.has(s.id)) c.lerp(against(c, PICKED), 0.85);
-      else if (lit.has(s.id)) c.lerp(against(c, MARK), 0.75);
+      else if (lit.has(s.id)) { if (progress) c.lerp(ground, 0.68); else c.lerp(against(c, MARK), 0.75); }
       const thread = mix(fabric, sign, 0.45);
       return { stitch: [c.r, c.g, c.b], thread: set(thread).toArray() };
     });
@@ -583,6 +598,36 @@ function tube(): THREE.InstancedBufferGeometry {
   g.setIndex(index);
   g.instanceCount = 0;
   return g;
+}
+
+/** An arrow over the stitch in hand, as large in every piece, for a stitch can be a few pixels wide. */
+class Pointer {
+  readonly sprite: THREE.Sprite;
+  private readonly picture = document.createElement("canvas");
+  private color = "";
+  constructor() {
+    this.picture.width = this.picture.height = 64;
+    const map = new THREE.CanvasTexture(this.picture); map.colorSpace = THREE.SRGBColorSpace;
+    this.sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map, depthTest: false, sizeAttenuation: false, transparent: true, toneMapped: false }));
+    this.sprite.renderOrder = 9; this.sprite.visible = false; this.sprite.center.set(0.5, 0); this.sprite.scale.setScalar(0.055);
+  }
+  private paint(color: string): void {
+    if (color === this.color) return;
+    this.color = color;
+    const g = this.picture.getContext("2d")!;
+    g.beginPath(); g.moveTo(10, 8); g.lineTo(54, 8); g.lineTo(32, 48); g.closePath();
+    g.lineJoin = "round"; g.lineWidth = 14; g.strokeStyle = "#fff"; g.stroke(); g.lineWidth = 5; g.fillStyle = g.strokeStyle = color; g.fill(); g.stroke();
+    this.sprite.material.map!.needsUpdate = true;
+  }
+  show(now: number[], pattern: Pattern, x: Float32Array): void {
+    this.sprite.visible = now.length > 0;
+    if (!now.length) return;
+    this.paint(markColors(yarnColor(pattern, now[0])).other ? "#00804f" : "#d11b50");
+    const at = new THREE.Vector3(), p = new THREE.Vector3(), up = new THREE.Vector3(...workView(pattern, x, now[0]).up);
+    for (const i of now) at.addScaledVector(p.fromArray(x, 3 * i), 1 / now.length);
+    this.sprite.position.copy(at.addScaledVector(up, pattern.contexts[0].stitchMm * 0.6));
+  }
+  dispose(): void { this.sprite.material.map!.dispose(); this.sprite.material.dispose(); }
 }
 
 /** The point that a pulled stitch is drawn toward, and a line to the stitch. */

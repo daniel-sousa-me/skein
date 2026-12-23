@@ -47,5 +47,5 @@ export function stageOf(yarn: string): CSSProperties {
 /** Yarn that hardly shows on the page needs an edge: by day, or by night. */
 export function faint(yarn: string): "day" | "night" | undefined {
   const [L] = toLch(yarn.startsWith("rgb") ? yarn.match(/\d+/g)!.map(Number) : rgbOf(yarn));
-  return L > 0.82 ? "day" : L < 0.4 ? "night" : undefined;
+  return L > 0.66 ? "day" : L < 0.52 ? "night" : undefined;
 }

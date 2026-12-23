@@ -5,6 +5,7 @@ import { duration, readTime, stepName } from "./progress.js";
 import { piecesOf } from "./score.js";
 import { Pieces } from "./Make.js";
 import { ballEdit, colorEdit, gaugeEdit, hookEdit, sizeEdit } from "./source.js";
+import { StitchSign } from "./Legend.js";
 import { Icon } from "./ui.js";
 import { about, change, useSettings, type Notes } from "./store.js";
 
@@ -84,7 +85,7 @@ export function Overview({ id, source, result, size, sound, share, where, notes,
 
       <h2>What you will do</h2>
       <p className="soft-text">Tap one to see how it goes, or see <button type="button" className="link" onClick={() => onGuide("all")}>how to crochet</button> from the start.</p>
-      <div className="chips" lang={lang}>{techniques(pattern).map((t) => <button key={t} type="button" onClick={() => onGuide(t)}>{guide(t, terms).title}</button>)}</div>
+      <div className="chips" lang={lang}>{techniques(pattern).map((t) => <button key={t} type="button" onClick={() => onGuide(t)}><StitchSign kind={t} />{guide(t, terms).title}</button>)}</div>
       <label className="field">Names of stitches<select value={terms} onChange={(e) => change({ terms: e.target.value as typeof terms })}><option value="us">as in the US</option><option value="uk">as in the UK</option><option value="pt">em português</option></select></label>
 
       <h2>Your notes</h2>
