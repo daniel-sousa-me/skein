@@ -12,6 +12,7 @@ export { STITCH_DEFS } from "./data/stitches.js";
 export { EXAMPLES, REFERENCE } from "./embedded.js";
 export { spoken } from "./export/spoken.js";
 export { colorName } from "./data/colors.js";
+export { creditsOf, licenseOf, CREDIT_FIELDS, LICENSES, type Credits, type License } from "./data/licenses.js";
 export { exportWritten, extras, sizeText, workSteps, writtenLines, type Move, type Phrase, type Terms, type WorkStep, type WrittenLine } from "./export/written.js";
 export { charts, inkOf, type Ink, type PartChart } from "./chart/chart.js";
 export { layChart, type Chart, type Sign } from "./chart/layout.js";

@@ -1,9 +1,10 @@
 import { Icon } from "./ui.js";
-import { colorName, extras, guide, techniques, yarnNeeds, type CompileResult, type WorkStep } from "@skein/core";
+import { colorName, CREDIT_FIELDS, creditsOf, extras, guide, techniques, yarnNeeds, type CompileResult, type WorkStep } from "@skein/core";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Frame } from "./protocol.js";
 import { duration, readTime, stepName } from "./progress.js";
 import { piecesOf } from "./score.js";
+import { Credit } from "./Credit.js";
 import { Pieces } from "./Make.js";
 import { ballEdit, colorEdit, gaugeEdit, hookEdit, sizeEdit } from "./source.js";
 import { about, change, useSettings, type Notes } from "./store.js";
@@ -18,7 +19,7 @@ interface Props {
   /** The file has no errors, so that it can be changed from here. */
   sound: boolean; share: number; where: string | undefined; notes: Notes;
   /** Something was changed since the pattern was added. */
-  changed: boolean; steps: WorkStep[];
+  changed: boolean; /** The pattern is their own. */ mine: boolean; steps: WorkStep[];
   /** The step in hand, or -1 before the first stitch. */
   at: number;
   /** The piece that the model shows by itself. */
@@ -28,7 +29,7 @@ interface Props {
 }
 
 /** What it is, what it takes, and where the work stands. */
-export function Overview({ id, source, result, size, sound, share, where, notes, changed, steps, at, only, onOnly, onOriginal, onJump, onEdit, onMake, onRestart, onGuide, onNote }: Props) {
+export function Overview({ id, source, result, size, sound, share, where, notes, changed, mine, steps, at, only, onOnly, onOriginal, onJump, onEdit, onMake, onRestart, onGuide, onNote }: Props) {
   const { terms, full } = useSettings(), pattern = result.pattern!, ast = result.ast!, lang = terms === "pt" ? "pt" : "en";
   const pieces = useMemo(() => piecesOf(pattern, steps, at), [pattern, steps, at]), base = (part: string) => part.replace(/\[\d+\]$/, "");
   const needs = new Map(yarnNeeds(pattern).map((n) => [n.yarn, n])), stitches = pattern.stitches.filter((s) => s.counted).length;
@@ -39,10 +40,12 @@ export function Overview({ id, source, result, size, sound, share, where, notes,
   const hue = (color: string) => colorName(color, terms === "pt" ? "uk" : terms);
   /** What the pattern calls a yarn, if that says more than its colour. */
   const called = (yarn: string, color: string) => (yarn === "main" || hue(color).replace("gray", "grey") === yarn.replace(/_/g, " ").replace("gray", "grey") ? "" : `“${yarn.replace(/_/g, " ")}” in the pattern, `);
+  const others = Object.entries(ast.meta).filter(([k]) => !(CREDIT_FIELDS as readonly string[]).includes(k));
   const go = finished ? "Look at the steps" : share > 0 ? "Continue" : "Start making";
   return (
     <div className="overview">
       <h1>{pattern.name}</h1>
+      <Credit credits={creditsOf(ast.meta)} changed={changed && !mine} />
       {text && <p className="about">{text}</p>}
       <p className="facts"><span>{stitches.toLocaleString("en")} stitches</span>{ast.parts.length > 1 && <span>{ast.parts.length} pieces</span>}</p>
       <div className="start">
@@ -91,7 +94,7 @@ export function Overview({ id, source, result, size, sound, share, where, notes,
       <h2>Your notes</h2>
       <textarea aria-label="Notes about this pattern" rows={3} value={notes[""] ?? ""} placeholder="Yarn you chose, changes you made, who it is for" onChange={(e) => onNote("", e.target.value)} />
       {steps.some((s) => notes[s.id]) && <ul className="round-notes">{steps.map((s, i) => notes[s.id] && <li key={s.id}><button type="button" onClick={() => onJump(i)}><b>{s.heading}, {stepName(pattern, s).toLowerCase()}</b> {notes[s.id]}</button></li>)}</ul>}
-      {Object.keys(ast.meta).length > 0 && <><h2>About the pattern</h2><dl>{Object.entries(ast.meta).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{/^https:\/\/\S+$/.test(v) ? <a href={v} target="_blank" rel="noreferrer">{v.replace(/^https:\/\/(www\.)?/, "")}</a> : v}</dd></div>)}</dl></>}
+      {others.length > 0 && <><h2>About the pattern</h2><dl>{others.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{/^https:\/\/\S+$/.test(v) ? <a href={v} target="_blank" rel="noreferrer">{v.replace(/^https:\/\/(www\.)?/, "")}</a> : v}</dd></div>)}</dl></>}
     </div>
   );
 }

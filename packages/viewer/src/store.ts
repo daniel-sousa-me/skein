@@ -23,6 +23,8 @@ export interface Saved {
   /** How far the work is, from 0 to 1, and where. */
   share?: number;
   where?: string;
+  /** Somebody said that the pattern is their own, so that their changes are not another person's pattern adapted. */
+  mine?: boolean;
 }
 
 const LIBRARY = "skein.library";

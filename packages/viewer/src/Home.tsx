@@ -1,7 +1,8 @@
-import { compile, EXAMPLES, EXTENSION, REFERENCE, TITLE, workSteps } from "@skein/core";
+import { compile, creditsOf, EXAMPLES, EXTENSION, REFERENCE, TITLE, workSteps } from "@skein/core";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { about, forget, library, nameOf, type Saved } from "./store.js";
 import { saveFile } from "./share.js";
+import { byline } from "./Credit.js";
 import { readPlace } from "./progress.js";
 import { piecesOf, Shape } from "./score.js";
 import { mainYarn, stageOf } from "./stage.js";
@@ -27,8 +28,8 @@ interface Props { onSaved(s: Saved): void; onExample(key: string): void; onText(
 export function Home({ onSaved, onExample, onText, onGuide }: Props) {
   const [mine, setMine] = useState(library), [gone, setGone] = useState<{ name: string; undo(): void }>(), [adding, setAdding] = useState(false), [over, setOver] = useState(false);
   const examples = useMemo(() => ORDER.filter((k) => EXAMPLES[k]).concat(Object.keys(EXAMPLES).filter((k) => !ORDER.includes(k))).map((key) => {
-    const source = EXAMPLES[key], { pattern } = compile(source);
-    return { key, name: nameOf(source), about: about(source), stitches: pattern!.stitches.filter((s) => s.counted).length, colors: stageOf(mainYarn(pattern!)) };
+    const source = EXAMPLES[key], { pattern, ast } = compile(source);
+    return { key, by: byline(creditsOf(ast!.meta)), name: nameOf(source), about: about(source), stitches: pattern!.stitches.filter((s) => s.counted).length, colors: stageOf(mainYarn(pattern!)) };
   }), []);
   const [problem, setProblem] = useState<string>();
   /** Takes a pattern in, or says why not, so that nobody lands on an empty page. */
@@ -48,12 +49,13 @@ export function Home({ onSaved, onExample, onText, onGuide }: Props) {
   }, [read]);
   const remove = (s: Saved) => { setGone({ name: nameOf(s.source), undo: forget(s.id) }); setMine(library()); };
   /** What each pattern looks like as a small shape, with the rows that are made. */
-  const looks = useMemo(() => new Map(mine.map((s) => {
+  const looks = useMemo(() => new Map(mine.map((s): [string, { by: string; colors?: ReturnType<typeof stageOf>; piece?: ReturnType<typeof piecesOf>[number] }] => {
     const result = compile(s.source), { pattern } = result;
-    if (!result.ok || !pattern) return [s.id, undefined];
+    const by = result.ast ? byline(creditsOf(result.ast.meta)) : "";
+    if (!result.ok || !pattern) return [s.id, { by }];
     const steps = workSteps(result, { terms: "us" }), place = readPlace(s.id), at = place?.step === "finished" ? steps.length : place ? steps.findIndex((q) => q.id === place.step) : -1;
     const pieces = piecesOf(pattern, steps, at), largest = pieces.reduce((best, p) => (p.counts.length > best.counts.length ? p : best), pieces[0]);
-    return [s.id, { colors: stageOf(mainYarn(pattern)), piece: pieces.find((p) => p.now) ?? largest }];
+    return [s.id, { by, colors: stageOf(mainYarn(pattern)), piece: pieces.find((p) => p.now) ?? largest }];
   })), [mine]);
   // What somebody has begun is among their own patterns.
   const fresh = examples.filter((e) => !mine.some((s) => s.from === e.key));
@@ -72,8 +74,8 @@ export function Home({ onSaved, onExample, onText, onGuide }: Props) {
               <li key={s.id} className="staged" style={look?.colors}>
                 <button type="button" className="card" onClick={() => onSaved(s)}>
                   {(s.picture || s.from) && <img src={s.picture ?? `./examples/${s.from}.webp`} alt="" width="320" height="320" />}
-                  <span className="card-text"><b>{nameOf(s.source)}</b>
-                    <span>{!look ? "The file has an error" : !s.share ? "Not started" : s.share >= 1 ? "Finished" : s.where}</span>
+                  <span className="card-text"><b>{nameOf(s.source)}</b>{look?.by && <span className="by">{look.by}</span>}
+                    <span>{!look?.colors ? "The file has an error" : !s.share ? "Not started" : s.share >= 1 ? "Finished" : s.where}</span>
                     {i === 0 && share > 0 && share < 100 && <span className="go-on" title="Continue"><Icon name="right" /></span>}</span>
                   {look?.piece && share > 0 && share < 100 && <Shape piece={{ ...look.piece, colors: look.piece.colors.map(() => "currentColor") }} wide={i ? 44 : 76} high={i ? 56 : 88} />}
                 </button>
@@ -90,7 +92,7 @@ export function Home({ onSaved, onExample, onText, onGuide }: Props) {
           <ul className="blanket">{fresh.map((e) => (
             <li key={e.key} className="staged" style={e.colors}><button type="button" className="card" title={e.about} onClick={() => onExample(e.key)}>
               <img src={`./examples/${e.key}.webp`} alt="" loading="lazy" width="320" height="320" />
-              <span className="card-text"><b>{e.name}</b><span>{e.stitches.toLocaleString("en")} stitches</span></span>
+              <span className="card-text"><b>{e.name}</b>{e.by && <span className="by">{e.by}</span>}<span>{e.stitches.toLocaleString("en")} stitches</span></span>
             </button></li>
           ))}</ul>
         </>}

@@ -3,8 +3,8 @@ import { readShared } from "./share.js";
 import { adoptDraft, keep, library, newId, type Saved } from "./store.js";
 
 /** A pattern to open. `id` is where the browser keeps it, if it does. */
-export interface Opened { id: string; source: string; from?: string; /** The pattern before any change. */ original?: string | undefined; kept: boolean; tab: Tab }
-export function openSaved(s: Saved, tab: Tab = "overview"): Opened { return { id: s.id, source: s.source, from: s.from, original: s.original ?? (s.from === undefined ? undefined : EXAMPLES[s.from]), kept: true, tab }; }
+export interface Opened { id: string; source: string; from?: string; /** The pattern before any change. */ original?: string | undefined; mine?: boolean | undefined; kept: boolean; tab: Tab }
+export function openSaved(s: Saved, tab: Tab = "overview"): Opened { return { id: s.id, source: s.source, from: s.from, original: s.original ?? (s.from === undefined ? undefined : EXAMPLES[s.from]), mine: s.mine, kept: true, tab }; }
 export type Tab = "overview" | "make" | "read" | "edit";
 export interface Start { opened?: Opened; syncKey?: string; notice?: string }
 
