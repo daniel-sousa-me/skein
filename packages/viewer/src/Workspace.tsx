@@ -280,7 +280,7 @@ export function Workspace({ opened, syncKey, onHome, onGuide }: Props) {
       </div>
 
       <section className="model" aria-label="Model">
-        <Scene engine={engine} label={`3D model of ${name ?? "the pattern"}${size && !making ? `, ${size.x.toFixed(0)} by ${size.y.toFixed(0)} by ${size.z.toFixed(0)} cm` : ""}`} tool={tool} paint={paint} look={step ? makeLook : look} lit={progress?.lit ?? lit} progress={progress} picked={picked} pull={pull} fit={fit} onPick={step ? ignore : pick} onPull={drag} onTurned={setTurned} />
+        <Scene engine={engine} label={`3D model of ${name ?? "the pattern"}${size && !making ? `, ${size.x.toFixed(0)} by ${size.y.toFixed(0)} by ${size.z.toFixed(0)} cm` : ""}`} tool={tool} paint={paint} look={step ? (makeLook === "flat" ? "clear" : makeLook) : look} lit={progress?.lit ?? lit} progress={progress} picked={picked} pull={pull} fit={fit} onPick={step ? ignore : pick} onPull={drag} onTurned={setTurned} />
         {step ? <div className="over-stage" ref={setStage} /> : <>
           <div className="stage-tools">
             {tab === "edit" && of === undefined && <button type="button" aria-pressed={tool === "pull"} title="Drag a stitch to pull the fabric into shape" onClick={() => setTool(tool === "pull" ? "turn" : "pull")}>Pull into shape</button>}

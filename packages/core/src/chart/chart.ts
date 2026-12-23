@@ -41,25 +41,44 @@ function nameOf(pattern: Pattern, t: Traits, terms: Terms): string {
   return `${short}: ${long}`;
 }
 
-function draw(pattern: Pattern, part: Part, chart: Chart, title: string, opts: { terms: Terms; width?: number }): string {
-  const say = speaker(opts.terms), { stitches } = pattern, U = 26, rowIndex = new Map(part.rows.map((r, i) => [r.number, i]));
+/** Above 0, a stitch crosses in front of others. */
+const lapOf = (s: Stitch) => s.lap ?? (s.below ? 1 : 0);
+
+/** A chart ready to draw, in units of one stitch, with y going up. */
+export interface Ink {
+  /** In the order to draw them. */
+  signs: { s: Sign; lines: Stroke[] }[];
+  /** Row numbers, with half their width. */
+  numbers: { row: number; at: Spot; wide: number }[];
+  left: number; right: number; low: number; high: number;
+  /** How many single crochets share a place, by row and stitch. */
+  crowd: Map<string, number>;
+}
+
+export function inkOf(pattern: Pattern, part: Part, chart: Chart): Ink {
+  const { stitches } = pattern, rowIndex = new Map(part.rows.map((r, i) => [r.number, i]));
   const crowd = new Map<string, number>();
   for (const s of chart.signs) if (s.stitch.kind === "sc") for (const a of s.stitch.anchors) if (a.site !== "ring" && a.site !== "space") { const k = `${s.row} ${a.stitch}`; crowd.set(k, (crowd.get(k) ?? 0) + 1); }
   const signs = chart.signs.map((s) => ({ s: withPost(s, chart, stitches), lines: [] as Stroke[] }));
   for (const q of signs) q.lines = strokes(q.s, crowd.get(`${q.s.row} ${q.s.stitch.anchors[0]?.stitch}`) ?? 1);
   // What crosses in front is drawn last in its row, and cuts what lies behind it.
-  const rank = (s: Stitch) => s.lap ?? (s.below ? 1 : 0);
-  signs.sort((a, b) => rowIndex.get(a.s.row)! - rowIndex.get(b.s.row)! || rank(a.s.stitch) - rank(b.s.stitch));
+  signs.sort((a, b) => rowIndex.get(a.s.row)! - rowIndex.get(b.s.row)! || lapOf(a.s.stitch) - lapOf(b.s.stitch));
 
   const samples: Spot[] = signs.flatMap((q) => q.lines.flatMap((l) => l.points.flatMap((p, i): Spot[] => {
     const o = l.points[i - 1] ?? p, n = Math.floor(10 * Math.sqrt((p[0] - o[0]) * (p[0] - o[0]) + (p[1] - o[1]) * (p[1] - o[1]))) + 1;
     return Array.from({ length: n }, (_, k): Spot => [p[0] + ((o[0] - p[0]) * k) / n, p[1] + ((o[1] - p[1]) * k) / n]);
   })));
   samples.push(...chart.borrowed.map((b) => b.at));
-  const loop = part.mode !== "rows", numbers = placeNumbers(chart, samples, part.rows[0].number === 0 && part.rows[0].offers === undefined ? 0 : undefined);
+  const numbers = placeNumbers(chart, samples, part.rows[0].number === 0 && part.rows[0].offers === undefined ? 0 : undefined);
   const all = [...samples, ...numbers.flatMap((n): Spot[] => [[n.at[0] - n.wide, n.at[1] - 0.5], [n.at[0] + n.wide, n.at[1] + 0.5]])];
   if (chart.ring) all.push([-chart.ring, -chart.ring], [chart.ring, chart.ring]);
   const left = Math.min(...minmax(all, 0)), right = Math.max(...minmax(all, 0)), low = minmax(all, 1)[0], high = minmax(all, 1)[1];
+  return { signs, numbers, left, right, low, high, crowd };
+}
+
+function draw(pattern: Pattern, part: Part, chart: Chart, title: string, opts: { terms: Terms; width?: number }): string {
+  const say = speaker(opts.terms), { stitches } = pattern, U = 26, rowIndex = new Map(part.rows.map((r, i) => [r.number, i]));
+  const { signs, numbers, left, right, low, high, crowd } = inkOf(pattern, part, chart), rank = lapOf, loop = part.mode !== "rows";
 
   const margin = 24, inner = Math.max((right - left) * U, 430), W = Math.round(inner + 2 * margin), out: string[] = [];
   let y = margin + 16;

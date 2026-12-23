@@ -1,6 +1,7 @@
 import { guide, techniques, yarnColor, type Pattern, type Terms, type WorkStep } from "@skein/core";
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { FlatChart } from "./FlatChart.js";
 import { drawable, Signs } from "./Signs.js";
 import { Lines, Said } from "./Phrases.js";
 import { duration, rowWord, shareOf, useTime } from "./progress.js";
@@ -27,7 +28,7 @@ function wordsOf(step: WorkStep): { number: string | undefined; words: string; t
 
 /** The whole pattern as a running list. The row in hand is open, and its stitches fill up as they are made. */
 export function Make({ id, pattern, steps, index, done, terms, notes, stage, onGo, onNote, onGuide, onFinish }: Props) {
-  const lang = terms === "pt" ? "pt" : "en", [aloud, setAloud] = useState(false), [writing, setWriting] = useState(false), [whole, setWhole] = useState(false), { shown, rows: form } = useSettings(), signs = form === "symbols";
+  const lang = terms === "pt" ? "pt" : "en", [aloud, setAloud] = useState(false), [writing, setWriting] = useState(false), [whole, setWhole] = useState(false), { shown, rows: form, makeLook } = useSettings(), signs = form === "symbols";
   const step = steps[index], { moves } = step, counts = moves.length > 0, word = rowWord(pattern, step), full = counts && done >= moves.length;
   const list = useRef<HTMLDivElement>(null), block = useRef<HTMLDivElement>(null), wide = useWidth(list), big = wide > 0 && matchMedia("(min-width: 821px) and (min-height: 561px)").matches;
   const move = moves[done], line = useMemo(() => lineOf(pattern, step), [pattern, step]), pieces = useMemo(() => piecesOf(pattern, steps, index), [pattern, steps, index]);
@@ -153,6 +154,7 @@ export function Make({ id, pattern, steps, index, done, terms, notes, stage, onG
       </div>
 
       {stage && createPortal(<>
+        {makeLook === "flat" && <FlatChart pattern={pattern} steps={steps} index={index} done={done} now={marks?.other ? marks.now : undefined} onGo={jump} />}
         <div className="where"><b lang={lang}>{step.heading}</b></div>
         <button type="button" className="whole" aria-label={`The whole pattern, ${Math.floor(share * 100)}% done`} title="The whole pattern" onClick={() => setWhole(true)}>{piece && <Shape piece={{ ...piece, colors: piece.colors.map(() => "currentColor") }} wide={big ? 72 : 44} high={big ? 96 : 56} />}</button>
         <div className="stage-tools">

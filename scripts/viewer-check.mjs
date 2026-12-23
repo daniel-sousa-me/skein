@@ -403,7 +403,7 @@ try {
     await view(wide, (v) => v.getByRole("button", { name: "Realistic" }).click());
     await wide.waitForTimeout(300);
     await snap(wide, "wide-yarn");
-    await view(wide, (v) => v.getByRole("button", { name: /^Chart/ }).click());
+    await view(wide, (v) => v.getByRole("button", { name: /^Symbols/ }).click());
     await snap(wide, "wide-symbols");
     await view(wide, (v) => v.getByRole("button", { name: "Tension" }).click());
     await wide.locator(".cm-line", { hasText: "# A stuffed head" }).click();
@@ -416,6 +416,32 @@ try {
   await wide.context().close();
 
   const sharing = await open({ viewport: { width: 1360, height: 820 }, permissions: ["clipboard-read", "clipboard-write"] }, plain, "Granny square");
+  const flat = await open({ viewport: { width: 1280, height: 800 } }, plain, null);
+  await step("wide: the flat chart follows the work, and a tap goes to a stitch", async () => {
+    await flat.locator(".card", { hasText: "Granny" }).click();
+    await flat.getByRole("button", { name: "Start making" }).click();
+    for (let i = 0; i < 2; i++) await flat.getByRole("button", { name: "Round done" }).click();
+    await flat.getByRole("button", { name: "Look of the model" }).click();
+    await flat.getByRole("button", { name: /^Chart/ }).click();
+    const canvas = flat.getByRole("img", { name: "Chart of Square" }), spot = async () => { await flat.waitForTimeout(400); return (await canvas.getAttribute("data-now")).split(" ").map(Number); }, count = () => flat.locator(".count").innerText(), next = flat.getByRole("button", { name: "Next stitch" });
+    await flat.locator(".flat-chart canvas[data-now]").waitFor();
+    for (let i = 0; i < 2; i++) await next.click();
+    const before = await spot(), where = await count();
+    for (let i = 0; i < 3; i++) await next.click();
+    assert.notEqual(await count(), where);
+    assert.notDeepEqual(await spot(), before);
+    await canvas.click({ position: { x: before[0], y: before[1] } });
+    assert.equal(await count(), where);
+    assert.deepEqual(await spot(), before);
+    // Looking around keeps the place, and one button leads back.
+    await canvas.hover({ position: { x: 300, y: 400 } });
+    await flat.mouse.wheel(0, -300);
+    await flat.getByRole("button", { name: "Follow the work" }).click();
+    assert.deepEqual(await spot(), before);
+    assert.equal(await count(), where);
+    await snap(flat, "wide-chart");
+  });
+  await flat.context().close();
   await step("wide: a shared link opens the same pattern", async () => {
     await sharing.locator(".title, .overview h1", { hasText: "Granny square" }).first().waitFor();
     await sharing.getByRole("button", { name: "More", exact: true }).click();

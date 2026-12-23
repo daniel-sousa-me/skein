@@ -72,7 +72,7 @@ export type Notes = Record<string, string>;
 export function readNotes(id: string): Notes { return read<Notes>(`skein.notes.${id}`) ?? {}; }
 export function writeNotes(id: string, notes: Notes): void { write(`skein.notes.${id}`, notes); }
 
-export interface Settings { terms: Terms; /** Names in place of abbreviations. */ full: boolean; /** How the model is drawn, and how while making, where single stitches count. */ look: Look; makeLook: Look; /** How the rows are written while making: with chart symbols or in words, never both. */ rows: "symbols" | "words"; /** The first steps have been explained. */ shown: boolean }
+export interface Settings { terms: Terms; /** Names in place of abbreviations. */ full: boolean; /** How the model is drawn, and how while making, where single stitches count. */ look: Look; makeLook: Look | "flat"; /** How the rows are written while making: with chart symbols or in words, never both. */ rows: "symbols" | "words"; /** The first steps have been explained. */ shown: boolean }
 const SETTINGS = "skein.settings", listeners = new Set<() => void>();
 let settings: Settings = { terms: spoken(), full: true, look: "yarn", makeLook: "clear", rows: "symbols", shown: false, ...read<Partial<Settings>>(SETTINGS) };
 if (!["us", "uk", "pt"].includes(settings.terms)) settings = { ...settings, terms: "us" };

@@ -56,11 +56,11 @@ export const NARROW = "(max-width: 820px) and (orientation: portrait), (max-widt
 /** One finished stitch. */
 export function Mark() { return <svg className="logo" viewBox="0 0 24 24" aria-hidden="true"><path d={vee(1, 1, 22)} /></svg>; }
 
-const LOOKS: Record<Look, [label: string, detail: string]> = { yarn: ["Realistic", "Like the finished piece, in its yarn."], clear: ["Simple", "One plain bar for each stitch, easy to count."], symbols: ["Chart", "The symbols of a crochet chart, on the model."] };
-/** How the model is drawn, inside a menu. While making it is remembered by itself, as single stitches count there. */
+const LOOKS: Record<Look | "flat", [label: string, detail: string]> = { yarn: ["Realistic", "Like the finished piece, in its yarn."], clear: ["Simple", "One plain bar for each stitch, easy to count."], symbols: ["Symbols", "The symbol of each stitch, on the model."], flat: ["Chart", "Flat, as on paper. Tap a stitch to go to it."] };
+/** How the model is drawn, inside a menu. While making it is remembered by itself, as single stitches count there, and a flat chart can take its place. */
 export function Looks({ making, onDone }: { making: boolean; onDone?(): void }) {
   const settings = useSettings(), look = making ? settings.makeLook : settings.look;
-  return <div role="group" aria-label="Look">{(Object.keys(LOOKS) as Look[]).map((l) => <button key={l} type="button" className="menu-item" aria-pressed={l === look} onClick={() => { change(making ? { makeLook: l } : { look: l }); onDone?.(); }}><b>{LOOKS[l][0]}</b><small>{LOOKS[l][1]}</small></button>)}</div>;
+  return <div role="group" aria-label="Look">{(Object.keys(LOOKS) as (Look | "flat")[]).filter((l) => making || l !== "flat").map((l) => <button key={l} type="button" className="menu-item" aria-pressed={l === look} onClick={() => { change(making ? { makeLook: l } : { look: l as Look }); onDone?.(); }}><b>{LOOKS[l][0]}</b><small>{LOOKS[l][1]}</small></button>)}</div>;
 }
 
 /** A window over the app. */
