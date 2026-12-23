@@ -1,17 +1,18 @@
 import { Canvas, useThree } from "@react-three/fiber";
-import { accessories, buildModel, cameraFor, fabric, kindColor, mix, strainColor, symbolColors, tubes, TUNING, workView, yarnColor, type Accessories, type Camera, type Pattern, type Tubes } from "@skein/core";
+import { accessories, buildModel, cameraFor, fabric, kindColor, mix, strainColor, symbolColors, tubes, TUNING, workView, yarnColor, type Accessories, type Camera, type Look, type Room, type Pattern, type Tubes } from "@skein/core";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
+import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import type { Engine } from "./engine.js";
 
 export type Tool = "turn" | "pull";
 export interface Pull { stitch: number; at: [number, number, number] }
 
 export interface Progress {
-  madeTo: number; lines: ReadonlySet<number | undefined>;
-  /** The pieces in hand. The others are out of the way until the finishing. */
-  parts: ReadonlySet<string> | undefined;
+  /** What the numbers below are about. The model on screen may still be that of the row before. */
+  pattern: Pattern;
+  made: ReadonlySet<number>; lines: ReadonlySet<number | undefined>;
   /** The stitches to make now. */
   now: ReadonlySet<number>;
   /** The stitch to hold the work by. Missing in the finishing, which looks at the whole model. */
@@ -24,8 +25,8 @@ interface Props {
   label: string;
   tool: Tool;
   paint: Paint;
-  /** The path of the yarn as in the finished piece, instead of a symbol for each stitch. */
-  soft: boolean;
+  /** The yarn as in the finished piece, one plain bar for each stitch, or its symbol. */
+  look: Look;
   /** Stitches to light up: those of the selected line, and the one that was tapped. */
   lit: ReadonlySet<number>;
   /** While following the pattern: what is made so far. */
@@ -36,6 +37,8 @@ interface Props {
   fit: number;
   onPick(stitch: number | undefined): void;
   onPull(pull: Pull): void;
+  /** Somebody turned the model away from how it is shown, or it came back. */
+  onTurned(turned: boolean): void;
 }
 
 export function Scene(props: Props) {
@@ -48,41 +51,53 @@ export function Scene(props: Props) {
 }
 
 interface Hold { turn: THREE.Quaternion; middle: THREE.Vector3; away: number }
+/** Of a large piece, this many stitches to either side of the one in hand fill the picture. */
+const NEAR = 15;
 
-const MARK = [new THREE.Color("#ffb300"), new THREE.Color("#2f8fff")], PICKED = [new THREE.Color("#ff3d6e"), new THREE.Color("#00a86b")];
+const MARK = [new THREE.Color("#ffb300"), new THREE.Color("#7a35e0")], PICKED = [new THREE.Color("#ff3d6e"), new THREE.Color("#00804f")];
 /** The first colour, unless the yarn is too much like it to tell them apart. */
 function against(yarn: THREE.Color, [first, second]: THREE.Color[]): THREE.Color {
   const off = (c: THREE.Color) => Math.hypot(c.r - yarn.r, c.g - yarn.g, c.b - yarn.b);
   return off(first) > 0.45 || off(first) > off(second) ? first : second;
 }
 
-/** The colours of the stitch to make now and of the others in its row, on some yarn. */
-export function markColors(yarn: readonly number[]): { now: string; row: string } {
+/** The colour of the stitch to make now, on some yarn. */
+export function markColors(yarn: readonly number[]): { now: string; /** The usual colour of the stitch in hand would not show on this yarn. */ other: boolean } {
   const c = new THREE.Color().setRGB(yarn[0] / 255, yarn[1] / 255, yarn[2] / 255, THREE.SRGBColorSpace);
-  return { now: `#${against(c, PICKED).getHexString()}`, row: `#${against(c, MARK).getHexString()}` };
+  return { now: `#${against(c, PICKED).getHexString()}`, other: against(c, PICKED) !== PICKED[0] };
 }
 
-function Model({ engine, tool, paint, soft, lit, progress, picked, pull, fit, onPick, onPull }: Props) {
+function Model({ engine, tool, paint, look: look_, lit, progress, picked, pull, fit, onPick, onPull, onTurned }: Props) {
   const { gl, camera, scene, invalidate } = useThree();
   const yarn = useMemo(() => new YarnMesh(), []);
   const handle = useMemo(() => new PullHandle(), []);
+  const pointer = useMemo(() => new Pointer(), []);
   const stage = useMemo(() => new Stage(), []);
   const extras = useMemo(() => new Extras(), []);
   const controls = useRef<OrbitControls>(undefined);
   /** Follow the model with the camera until the person moves it. */
   const follow = useRef(true);
   /** How the work is held while following the pattern, and the turn it is making. */
-  const held = useRef<Hold>(undefined);
+  const held = useRef<Hold & { pattern: Pattern; stitch: number; /** How far away it is without a zoom. */ base: number }>(undefined);
+  /** How much closer or further somebody has zoomed, which stays while the work turns. */
+  const zoomed = useRef(1);
+  const drawn = useRef<Progress>(undefined);
   const turning = useRef<{ frame: number; finish(): void }>(undefined);
-  const now = useRef({ tool, paint, soft, lit, progress, picked, pull, onPick, onPull });
-  now.current = { tool, paint, soft, lit, progress, picked, pull, onPick, onPull };
+  const now = useRef({ tool, paint, look: look_, lit, progress, picked, pull, onPick, onPull, onTurned });
+  now.current = { tool, paint, look: look_, lit, progress, picked, pull, onPick, onPull, onTurned };
+
+  useEffect(() => {
+    const maker = new THREE.PMREMGenerator(gl), room = new RoomEnvironment(), light = maker.fromScene(room, 0.04);
+    yarn.setRoom(light.texture); extras.setRoom(light.texture); invalidate();
+    return () => { light.dispose(); room.dispose(); maker.dispose(); };
+  }, [gl, yarn, extras, invalidate]);
 
   useEffect(() => {
     const fill = new THREE.DirectionalLight("#ffffff", 0.45);
     camera.add(fill);                      // keeps the side away from the sun readable
-    scene.add(camera, extras.group, stage.group, yarn.group, handle.group);
-    return () => { camera.remove(fill); scene.remove(camera, extras.group, stage.group, yarn.group, handle.group); yarn.dispose(); handle.dispose(); stage.dispose(); extras.dispose(); };
-  }, [camera, scene, yarn, handle, stage, extras]);
+    scene.add(camera, extras.group, stage.group, yarn.group, handle.group, pointer.sprite);
+    return () => { camera.remove(fill); scene.remove(camera, extras.group, stage.group, yarn.group, handle.group, pointer.sprite); pointer.dispose(); yarn.dispose(); handle.dispose(); stage.dispose(); extras.dispose(); };
+  }, [camera, scene, yarn, handle, stage, extras, pointer]);
 
   useEffect(() => {
     startControls();
@@ -94,15 +109,18 @@ function Model({ engine, tool, paint, soft, lit, progress, picked, pull, fit, on
     controls.current?.dispose();
     const c = (controls.current = new OrbitControls(camera, gl.domElement));
     c.enableDamping = false;
-    c.addEventListener("start", () => { follow.current = false; });
-    c.addEventListener("change", () => invalidate());
+    c.addEventListener("start", () => { follow.current = false; now.current.onTurned(true); });
+    c.addEventListener("change", () => {
+      if (!follow.current && held.current) zoomed.current = Math.max(0.2, Math.min(2.5, camera.position.distanceTo(c.target) / held.current.base));
+      invalidate();
+    });
   }
 
   useEffect(() => {
     const look = () => {
       const box = yarn.bounds();
       if (!box || !controls.current) return;
-      const { progress } = now.current;
+      const progress = drawn.current;
       if (progress?.hold !== undefined) { holdUp(progress, progress.hold); return; }
       cancelAnimationFrame(turning.current?.frame ?? 0); turning.current = undefined; held.current = undefined;
       const ball = box.getBoundingSphere(new THREE.Sphere());
@@ -121,20 +139,27 @@ function Model({ engine, tool, paint, soft, lit, progress, picked, pull, fit, on
       const pattern = engine.pattern!, x = engine.frame!.positions;
       if (stitch >= pattern.stitches.length) return;
       const box = new THREE.Box3(), p = new THREE.Vector3();
-      for (const s of pattern.stitches) if (made(pattern, progress, s.id)) box.expandByPoint(p.fromArray(x, 3 * s.id));
+      for (const s of pattern.stitches) if (made(progress, s.id)) box.expandByPoint(p.fromArray(x, 3 * s.id));
       const ball = box.getBoundingSphere(new THREE.Sphere()), cam = camera as THREE.PerspectiveCamera;
-      const radius = Math.max(ball.radius, 5 * pattern.contexts[0].stitchMm);
+      const size = pattern.contexts[0].stitchMm, radius = Math.max(ball.radius, 5 * size), near = Math.min(1, (NEAR * size) / radius, zoomed.current);
       const half = Math.min((cam.fov * Math.PI) / 360, Math.atan(Math.tan((cam.fov * Math.PI) / 360) * cam.aspect));
-      const v = workView(pattern, x, stitch);
-      const turn = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(...v.right), new THREE.Vector3(...v.up), new THREE.Vector3(...v.eye)));
-      const goal = { turn, middle: ball.center, away: (radius * 1.1) / Math.sin(half) }, from = held.current;
+      const pose = (id: number): Hold => {
+        const v = workView(pattern, x, id);
+        const turn = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(...v.right), new THREE.Vector3(...v.up), new THREE.Vector3(...v.eye)));
+        // The closer the look, the more it is at the stitch and not at the whole piece.
+        const middle = p.fromArray(x, 3 * id).clone().lerp(ball.center, near);
+        return { turn, middle, away: (Math.min(radius, NEAR * size) * 1.08 * zoomed.current) / Math.sin(half) };
+      };
+      const goal = pose(stitch), last = held.current, part = pattern.stitches[stitch].part;
+      // Each row has a model of its own, which lies as it likes. The turn starts from how the last stitch would be held in this one.
+      const from = !last || last.pattern === pattern ? last : last.stitch < stitch && pattern.stitches[last.stitch]?.part === part && last.pattern.stitches[last.stitch]?.part === part ? pose(last.stitch) : undefined;
       const place = (h: Hold) => {
-        held.current = h;
+        held.current = { ...h, pattern, stitch, base: h.away / zoomed.current };
         cam.quaternion.copy(h.turn);
         cam.up.set(0, 1, 0).applyQuaternion(h.turn);
         cam.position.set(0, 0, h.away).applyQuaternion(h.turn).add(h.middle);
         cam.updateMatrixWorld();
-        stage.aim(new THREE.Vector3(1, 0, 0).applyQuaternion(h.turn), cam.up, new THREE.Sphere(h.middle, radius), pattern.contexts[0].stitchMm);
+        stage.aim(new THREE.Vector3(1, 0, 0).applyQuaternion(h.turn), cam.up, new THREE.Sphere(ball.center, radius), pattern.contexts[0].stitchMm);
         invalidate();
       };
       cancelAnimationFrame(turning.current?.frame ?? 0);
@@ -150,16 +175,31 @@ function Model({ engine, tool, paint, soft, lit, progress, picked, pull, fit, on
       };
       turning.current = { frame: requestAnimationFrame(tick), finish };
     };
+    /** What is not made yet fades into the stage behind it. */
+    const stageColor = () => new THREE.Color(getComputedStyle(gl.domElement.closest(".model") ?? gl.domElement).backgroundColor);
+    let busy = false, waiting = false;
+    /** While a model settles, the next picture waits until the last one is shown, and leaves as much time again for taps. */
+    const settle = () => {
+      if (engine.frame?.result) { draw(); return; }
+      waiting = busy;
+      if (busy) return;
+      busy = true;
+      const began = performance.now();
+      draw();
+      requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => { busy = false; if (waiting) settle(); }, performance.now() - began > 40 ? 2 * (performance.now() - began) : 0)));
+    };
     const draw = () => {
       const { pattern, frame } = engine;
       if (!pattern || !frame) return;
-      const s = now.current;
-      yarn.setPattern(pattern, s.soft);
-      yarn.setShape(frame.positions);
-      const inHand = (id: number) => !s.progress?.parts || s.progress.parts.has(pattern.stitches[id].part);
-      const worn = s.progress ? { ...pattern, cues: pattern.cues.filter((c) => s.progress!.lines.has(c.line) && (!("stitch" in c) || inHand(c.stitch)) && (!("stitches" in c) || c.stitches.every(inHand))) } : pattern;
+      // Until the model of a new row is there, the old one keeps its marks.
+      if (!now.current.progress || now.current.progress.pattern === pattern) drawn.current = now.current.progress;
+      const s = { ...now.current, progress: drawn.current };
+      yarn.setPattern(pattern, s.look);
+      yarn.setShape(frame.positions, frame.room);
+      const worn = s.progress ? { ...pattern, cues: pattern.cues.filter((c) => s.progress!.lines.has(c.line)) } : pattern;
       extras.show(accessories(worn, frame.positions, cameraFor(pattern, frame.positions, "model").sky), yarn.bounds());
-      yarn.setColors(s.paint, frame.strain, s.lit, s.picked, s.progress);
+      yarn.setColors(s.paint, frame.strain, s.lit, s.picked, s.progress, stageColor());
+      pointer.show(s.progress && s.look !== "symbols" ? [...s.progress.now].filter((i) => pattern.stitches[i]) : [], pattern, frame.positions);
       handle.show(s.pull, frame.positions, pattern.contexts[0].stitchMm);
       if (follow.current) look();
       const box = yarn.bounds();
@@ -167,7 +207,9 @@ function Model({ engine, tool, paint, soft, lit, progress, picked, pull, fit, on
       if (box && s.progress?.hold === undefined) stage.set(cameraFor(pattern, frame.positions, "model"), frame.positions, box.getBoundingSphere(new THREE.Sphere()), pattern.contexts[0].stitchMm);
       invalidate();
     };
-    engine.onFrame = draw;
+    engine.onFrame = settle;
+    // The other looks do not show how the yarn lies.
+    engine.onRoom = () => { if (now.current.look === "yarn") settle(); };
     draw();
     // Lets the automated tests find a stitch on the screen.
     (window as unknown as { skeinScreen?: unknown }).skeinScreen = (id: number) => {
@@ -193,29 +235,29 @@ function Model({ engine, tool, paint, soft, lit, progress, picked, pull, fit, on
       // The picture is gone from the canvas once the browser has shown it.
       // It shows the yarn as it is, without the marks for the next stitches, and a little smaller so that nothing is cut off.
       const s = now.current, cam = camera as THREE.PerspectiveCamera, zoom = cam.zoom;
-      const look = (soft: boolean) => { if (s.soft || !engine.pattern || !engine.frame) return; yarn.setPattern(engine.pattern, soft); yarn.setShape(engine.frame.positions); };
-      look(true);
+      const wear = (look: Look) => { if (s.look === "yarn" || !engine.pattern || !engine.frame) return; yarn.setPattern(engine.pattern, look); yarn.setShape(engine.frame.positions, engine.frame.room); };
+      wear("yarn");
       if (engine.pattern && engine.frame) yarn.setColors("yarn", engine.frame.strain, new Set(), undefined, s.progress && { ...s.progress, now: new Set() });
       cam.zoom = zoom * 0.86; cam.updateProjectionMatrix();
       gl.render(scene, camera);
       to.getContext("2d")!.drawImage(from, (from.width - side) / 2, (from.height - side) / 2, side, side, 0, 0, 320, 320);
       cam.zoom = zoom; cam.updateProjectionMatrix();
-      look(false);
-      if (engine.pattern && engine.frame) yarn.setColors(s.paint, engine.frame.strain, s.lit, s.picked, s.progress);
+      wear(s.look);
+      if (engine.pattern && engine.frame) yarn.setColors(s.paint, engine.frame.strain, s.lit, s.picked, s.progress, stageColor());
       invalidate();
       return to.toDataURL("image/webp", 0.8);
     };
-    (window as unknown as { skeinPicture?: unknown }).skeinPicture = engine.capture;
+    (window as unknown as { skeinPicture?: unknown }).skeinPicture = () => (engine.frame?.room ? engine.capture?.() : undefined);
     const seen = new ResizeObserver(() => { if (follow.current) requestAnimationFrame(() => { look(); invalidate(); }); });
     seen.observe(gl.domElement);
-    return () => { engine.onFrame = engine.capture = engine.turnTo = undefined; seen.disconnect(); };
-  }, [engine, yarn, handle, stage, extras, camera, gl, scene, invalidate]);
+    return () => { engine.onFrame = engine.onRoom = engine.capture = engine.turnTo = undefined; seen.disconnect(); };
+  }, [engine, yarn, handle, stage, extras, pointer, camera, gl, scene, invalidate]);
 
-  useEffect(() => { engine.onFrame?.(); }, [engine, paint, soft, lit, progress, picked, pull]);
-  useEffect(() => { follow.current = true; engine.onFrame?.(); }, [engine, fit]);
-  // A new row picks the work up again, also after somebody has turned it to look at the back.
-  const row = progress?.madeTo, following = progress !== undefined;
-  useEffect(() => { if (!following) held.current = undefined; follow.current = true; engine.onFrame?.(); }, [engine, row, following]);
+  useEffect(() => { engine.onFrame?.(); }, [engine, paint, look_, lit, progress, picked, pull]);
+  useEffect(() => { follow.current = true; now.current.onTurned(false); zoomed.current = 1; engine.onFrame?.(); }, [engine, fit]);
+  // The next stitch picks the work up again, also after somebody has turned it to look at the back.
+  const row = progress?.hold, following = progress !== undefined;
+  useEffect(() => { if (!following) held.current = undefined; follow.current = true; now.current.onTurned(false); engine.onFrame?.(); }, [engine, row, following]);
 
   useEffect(() => {
     const el = gl.domElement, host = el.parentElement!;
@@ -284,80 +326,81 @@ function nearest(engine: Engine, camera: THREE.Camera, el: HTMLElement, e: Point
   return found.filter((f) => f.depth <= front).sort((a, b) => a.off - b.off || a.id - b.id)[0]?.id;
 }
 
-function made(pattern: Pattern, progress: Progress | undefined, id: number): boolean {
-  return !progress || (id < progress.madeTo && (!progress.parts || progress.parts.has(pattern.stitches[id].part)));
+function made(progress: Progress | undefined, id: number): boolean {
+  return !progress || progress.made.has(id);
 }
 
 /** What the colours stand for. */
 export type Paint = "yarn" | "stitch" | "strain";
 
+/** How fast the plies wind around the yarn: radians of three plies for each radius along it. */
+const WIND = "3.1";
+
 /** The yarn, or the symbols of the stitches, as tubes that are bent on the graphics card, with the fabric behind them. */
 class YarnMesh {
   readonly group = new THREE.Group();
   private readonly mesh: THREE.Mesh<THREE.InstancedBufferGeometry, THREE.MeshStandardMaterial>;
-  /** Thin layers of loose fibres around the yarn, seen only in the preview. */
-  private readonly fuzz: THREE.Mesh<THREE.InstancedBufferGeometry, THREE.MeshStandardMaterial>[];
   private readonly skin = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }));
   private pattern: Pattern | undefined;
   private soft = { value: 0 };
+  /** The usual radius of the yarn, which sets how long a twist is, also where the yarn is squeezed. */
+  private thick = { value: 1 };
+  private look: Look | undefined;
   /** Symbols are drawn a little closer than they are, so that the fabric does not swallow half of them. */
   private lift = { value: 0 };
-  private shape!: (x: ArrayLike<number>) => Tubes;
+  private shape!: (x: ArrayLike<number>, room?: Room | "last") => Tubes;
   private tubes!: Tubes;
   private at!: THREE.InstancedInterleavedBuffer;
   private across!: THREE.InstancedInterleavedBuffer;
+  private pressed!: THREE.InstancedInterleavedBuffer;
   private color!: THREE.InstancedBufferAttribute;
   private triangles: number[] = [];
   private box: THREE.Box3 | undefined;
 
   constructor() {
-    this.mesh = this.layer(0);
-    this.fuzz = [0.5, 1].map((out) => this.layer(out));
+    this.mesh = this.strand();
     const shadow = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
     shadow.onBeforeCompile = (shader) => {
-      this.place(shader, 0);
+      this.place(shader);
       // Shadows have no normals, so the tube is worked out where the position is made.
       shader.vertexShader = shader.vertexShader.replace("vec3 transformed =", "bendTube(); vec3 transformed =").replace("vTangent = normalMatrix * tubeTangent;", "");
     };
     this.mesh.customDepthMaterial = shadow;
     this.mesh.castShadow = this.skin.castShadow = this.skin.receiveShadow = true;
     this.skin.frustumCulled = false;
-    this.group.add(this.skin, this.mesh, ...this.fuzz);
+    this.group.add(this.skin, this.mesh);
   }
 
-  /** The yarn itself at 0, or a layer of fuzz further out. */
-  private layer(out: number): typeof this.mesh {
-    const material = new THREE.MeshStandardMaterial({ roughness: 0.85, metalness: 0 });
-    material.customProgramCacheKey = () => (out ? "fuzz" : "yarn");
+  /** The yarn. In the preview it is three plies of fine fibres, wound around each other. */
+  private strand(): typeof this.mesh {
+    const material = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0, envMapIntensity: 0 });
     material.onBeforeCompile = (shader) => {
-      this.place(shader, out);
-      shader.uniforms.soft = this.soft; shader.uniforms.lift = this.lift;
+      this.place(shader);
+      shader.uniforms.lift = this.lift;
       shader.vertexShader = shader.vertexShader.replace("#include <common>", "uniform float lift;\n#include <common>")
         .replace("#include <project_vertex>", "#include <project_vertex>\nmvPosition.xyz -= normalize(mvPosition.xyz) * lift; gl_Position = projectionMatrix * mvPosition;");
       shader.fragmentShader = shader.fragmentShader
         .replace("#include <common>", `#include <common>
-          varying vec3 vYarn; varying vec3 vTangent; varying vec3 vAt; uniform float soft; uniform float shell;
+          varying vec3 vYarn; varying vec3 vTangent; varying vec3 vAt; uniform float soft;
           float speck(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
-          float grain(vec2 p) { vec2 i = floor(p), f = fract(p); f *= f * (3. - 2. * f); return mix(mix(speck(i), speck(i + vec2(1., 0.)), f.x), mix(speck(i + vec2(0., 1.)), speck(i + 1.), f.x), f.y); }`)
-        .replace("vec4 diffuseColor = vec4( diffuse, opacity );", out
-          ? `// Fibres lie along the plies, and get rarer further out.
-             float wind = vAt.x * 3. + vAt.y * 1.5;
-             float hair = grain(vec2(wind * 4.5 + 3. * grain(vec2(vAt.y * 1.3, wind)), vAt.y * 1.6 - vAt.x));
-             if (hair < .7 + .12 * shell) discard;
-             vec4 diffuseColor = vec4(mix(vYarn, vec3(1.), .03) * mix(.5, 1., vAt.z), opacity);`
-          : `// Three plies wind around the strand, each made of fine fibres.
-             float wind = vAt.x * 3. + vAt.y * 1.5, half_ = sin(wind * .5);
-             float near = soft * (1. - smoothstep(.7, 2.4, fwidth(wind)));
-             float fibre = grain(vec2(wind * 5., vAt.y * 1.1 - vAt.x * 2.));
-             float deep = mix(.35, 1., vAt.z);
-             vec4 diffuseColor = vec4(vYarn * mix(1., (.55 + .5 * sqrt(abs(half_))) * (.9 + .2 * fibre), near) * mix(1., deep, soft), opacity);`)
-        .replace("#include <normal_fragment_maps>", out ? "#include <normal_fragment_maps>" : `#include <normal_fragment_maps>
-          { vec3 t = normalize(vTangent), b = cross(t, normal);
-            float slope = cos(wind * .5) * sign(half_) * .5 + (fibre - .5) * .5;
-            normal = normalize(normal - near * .42 * slope * (3. * b * .5 + 1.5 * t)); }`)
-        .replace("#include <opaque_fragment>", `// Fibres that stand off the yarn catch the light along its edge.
-          { float edge = 1. - saturate(dot(normalize(vNormal), normalize(vViewPosition)));
-            outgoingLight += soft * vYarn * .22 * edge * edge * edge * mix(.3, 1., vAt.z); }
+          // Noise that closes around the strand: \`round\` steps lead back to where it began.
+          float grain(vec2 p, float round) { vec2 i = floor(p), f = fract(p); f *= f * (3. - 2. * f); float a = mod(i.x, round), b = mod(i.x + 1., round);
+            return mix(mix(speck(vec2(a, i.y)), speck(vec2(b, i.y)), f.x), mix(speck(vec2(a, i.y + 1.)), speck(vec2(b, i.y + 1.)), f.x), f.y); }`)
+        .replace("vec4 diffuseColor = vec4( diffuse, opacity );", `float turn = vAt.x * 3. + vAt.y * ${WIND}, ply = fract(turn / 6.2832) * 2. - 1.;
+          // From far away the plies and the fibres are finer than a pixel, and only their mean is left.
+          float near = soft * (1. - smoothstep(.9, 2.8, fwidth(turn)));
+          float lay = (vAt.x + vAt.y * .3) / 6.2832, fine = soft * (1. - smoothstep(.012, .04, fwidth(lay)));
+          float fibre = .6 * grain(vec2(lay * 30., vAt.y * .45), 30.) + .4 * grain(vec2(lay * 74., vAt.y * .8 + 7.), 74.) - .5;
+          float valley = mix(.92, .62 + .4 * sqrt(max(0., 1. - .97 * ply * ply)), near);
+          float dye = 1. + .1 * (grain(vec2(vAt.y * .11, 3.), 997.) - .5);
+          vec4 diffuseColor = vec4(vYarn * mix(1., valley * dye * (1. + .8 * fibre * fine) * mix(.12, 1., smoothstep(.1, .95, vAt.z)), soft), opacity);`)
+        .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
+          { vec3 t = normalize(vTangent), b = cross(t, normal), over = normalize(3. * b + ${WIND} * t);
+            float tilt = ply * .5 * near;
+            normal = normalize(normal * cos(tilt) + over * sin(tilt) + b * fibre * .8 * fine); }`)
+        .replace("#include <opaque_fragment>", `// Fine fibres that stand off the yarn catch the light along its edge.
+          { float edge = 1. - saturate(dot(normal, normalize(vViewPosition)));
+            outgoingLight += soft * mix(vYarn, vec3(dot(vYarn, vec3(.33))), .3) * .2 * edge * edge * vAt.z; }
           #include <opaque_fragment>`);
     };
     const mesh = new THREE.Mesh(tube(), material);
@@ -366,15 +409,19 @@ class YarnMesh {
     return mesh;
   }
 
+  /** The room that lights the yarn from all sides. */
+  setRoom(room: THREE.Texture): void { this.mesh.material.envMap = room; this.mesh.material.needsUpdate = true; }
+
   /** Puts each piece of tube between two samples, square to the bend at either end, for the picture and for its shadow. */
-  private place(shader: THREE.WebGLProgramParametersWithUniforms, out: number): void {
-    shader.uniforms.shell = { value: out };
+  private place(shader: THREE.WebGLProgramParametersWithUniforms): void {
+    shader.uniforms.soft = this.soft; shader.uniforms.thick = this.thick;
     shader.vertexShader = shader.vertexShader
       .replace("#include <common>", `#include <common>
         attribute vec4 aBefore; attribute vec4 aStart; attribute vec4 aEnd; attribute vec4 aAfter;
-        attribute vec4 aAcross; attribute vec4 aAcrossEnd; attribute vec2 aOpen; attribute vec4 aColor;
-        uniform float shell; varying vec3 vYarn; varying vec3 vTangent; varying vec3 vAt;
-        vec3 tubeTangent, tubeOut; vec4 tubeAt;
+        attribute vec4 aAcross; attribute vec4 aAcrossEnd; attribute vec4 aPressA; attribute vec4 aPressB; attribute vec4 aPressC; attribute vec4 aPressD; attribute vec2 aOpen; attribute vec4 aColor;
+        uniform float soft; uniform float thick; varying vec3 vYarn; varying vec3 vTangent; varying vec3 vAt;
+        vec3 tubeTangent, tubeOut, tubeFace; vec4 tubeAt; float tubeReach;
+        float side8(vec4 a, vec4 b, float k) { int i = int(mod(k, 8.)); return i < 4 ? a[i] : b[i - 4]; }
         void bendTube() {
           bool end = position.y > .5;
           vec3 d = end ? aAfter.xyz - aStart.xyz : aEnd.xyz - aBefore.xyz;
@@ -382,38 +429,61 @@ class YarnMesh {
           tubeAt = end ? aEnd : aStart;
           tubeTangent = length(d) > 1e-6 ? normalize(d) : vec3(0., 1., 0.);
           side = normalize(side - dot(side, tubeTangent) * tubeTangent);
-          tubeOut = cos(position.x) * side + sin(position.x) * cross(tubeTangent, side);
-        }`)
-      .replace("#include <beginnormal_vertex>", "bendTube(); vec3 objectNormal = tubeOut;")
+          vec3 over = cross(tubeTangent, side);
+          tubeOut = cos(position.x) * side + sin(position.x) * over;
+          // Yarn is flat where other yarn presses on it.
+          float k = position.x / 6.2832 * 8., low = floor(k + .001);
+          vec4 a = end ? aPressC : aPressA, b = end ? aPressD : aPressB;
+          tubeReach = mix(1., mix(side8(a, b, low), side8(a, b, low + 1.), clamp(k - low, 0., 1.)), soft);
+          float slope = (side8(a, b, low + 1.) - side8(a, b, low + 7.)) / 1.5708 * soft;
+          tubeFace = normalize(tubeOut * tubeReach - .8 * slope * (cos(position.x) * over - sin(position.x) * side));
+        }
+        // Plies bulge, and yarn is never equally thick all along.
+        float plump() { float ply = fract((vAt.x * 3. + vAt.y * ${WIND}) / 6.2832) * 2. - 1.;
+          return 1. + soft * (.01 + .07 * (sqrt(1. - .9 * ply * ply) - .72) + .035 * sin(vAt.y * .37) + .03 * sin(vAt.y * .83 + 2.)); }`)
+      .replace("#include <beginnormal_vertex>", "bendTube(); vec3 objectNormal = tubeFace;")
       .replace("#include <begin_vertex>", `vYarn = aColor.rgb;
         vTangent = normalMatrix * tubeTangent;
-        vAt = vec3(position.x, (position.y > .5 ? aAcrossEnd.w : aAcross.w) / max(aStart.w, 1e-3), position.y > .5 ? aOpen.y : aOpen.x);
-        vec3 transformed = aColor.a < .5 ? vec3(0.) : tubeAt.xyz + tubeOut * tubeAt.w * (1. + .32 * shell);`);
+        vAt = vec3(position.x, (position.y > .5 ? aAcrossEnd.w : aAcross.w) / thick, (position.y > .5 ? aOpen.y : aOpen.x) * mix(1., smoothstep(.25, 1., tubeReach), .75 * soft));
+        vec3 transformed = aColor.a < .5 ? vec3(0.) : tubeAt.xyz + tubeOut * tubeAt.w * tubeReach * plump();`);
   }
 
-  setPattern(pattern: Pattern, soft: boolean): void {
-    if (pattern === this.pattern && soft === (this.soft.value === 1)) return;
-    this.pattern = pattern;
+  setPattern(pattern: Pattern, look: Look): void {
+    if (pattern === this.pattern && look === this.look) return;
+    this.pattern = pattern; this.look = look;
+    const soft = look === "yarn";
     this.soft.value = soft ? 1 : 0;
-    this.lift.value = soft ? 0 : 0.22 * (pattern.contexts[0]?.stitchMm ?? 0);
-    this.shape = tubes(pattern, soft ? "yarn" : "symbols");
-    const { count: n, open } = (this.tubes = this.shape(new Float32Array(3 * pattern.stitches.length)));
+    this.mesh.material.envMapIntensity = soft ? 0.26 : 0;
+    this.thick.value = 0.2 * (pattern.contexts[0]?.stitchMm || 5);
+    this.lift.value = look !== "symbols" ? 0 : 0.22 * (pattern.contexts[0]?.stitchMm ?? 0);
+    this.shape = tubes(pattern, look);
+    const { count: n, open } = (this.tubes = this.shape(new Float32Array(3 * pattern.stitches.length), "last"));
     this.mesh.geometry.dispose();
-    const g = tube();
+    // Plies need more sides, except where a stitch is only a few pixels.
+    const g = tube(soft && pattern.stitches.length < 5000 ? 12 : 8);
     // Each piece of tube reads four samples in a row, so the buffer has one more at either end.
     const samples = (size: number) => new THREE.InstancedInterleavedBuffer(new Float32Array(size * (n + 3)), size, 1);
     this.at = samples(4).setUsage(THREE.DynamicDrawUsage) as THREE.InstancedInterleavedBuffer; this.across = samples(4).setUsage(THREE.DynamicDrawUsage) as THREE.InstancedInterleavedBuffer;
     ["aBefore", "aStart", "aEnd", "aAfter"].forEach((name, k) => g.setAttribute(name, new THREE.InterleavedBufferAttribute(this.at, 4, 4 * k)));
     ["aAcross", "aAcrossEnd"].forEach((name, k) => g.setAttribute(name, new THREE.InterleavedBufferAttribute(this.across, 4, 4 * (k + 1))));
+    this.pressed = samples(8);
+    (this.pressed.array as Float32Array).fill(1);
+    ["aPressA", "aPressB", "aPressC", "aPressD"].forEach((name, k) => g.setAttribute(name, new THREE.InterleavedBufferAttribute(this.pressed, 4, 8 + 4 * k)));
     const deep = samples(1);
     deep.array.set(open, 1);
     g.setAttribute("aOpen", new THREE.InterleavedBufferAttribute(deep, 2, 1));
     g.setAttribute("aColor", (this.color = new THREE.InstancedBufferAttribute(new Float32Array(4 * n), 4)));
     g.instanceCount = n;
     this.mesh.geometry = g;
-    for (const f of this.fuzz) { f.geometry = g; f.visible = soft; }
 
+    // The gaps between plain bars stay open.
+    this.skin.visible = look !== "clear";
     this.triangles = fabric(pattern, buildModel(pattern).faces);
+    if (soft) {
+      // Only stuffing fills the gaps between the loops. Through other fabric one can see.
+      const full = new Set(pattern.cues.flatMap((c) => (c.type === "stuff" ? c.parts : [])));
+      this.triangles = this.triangles.filter((_, i) => full.has(pattern.stitches[this.triangles[i - (i % 3)]].part));
+    }
     this.skin.geometry.dispose();
     this.skin.geometry = new THREE.BufferGeometry();
     for (const name of ["position", "color"]) this.skin.geometry.setAttribute(name, new THREE.BufferAttribute(new Float32Array(3 * pattern.stitches.length), 3));
@@ -421,35 +491,36 @@ class YarnMesh {
     this.skin.material.needsUpdate = true;
   }
 
-  setShape(x: Float32Array): void {
-    this.tubes = this.shape(x);
+  setShape(x: Float32Array, room?: Room): void {
+    this.tubes = this.shape(x, room ?? "last");
     this.at.array.set(this.tubes.at, 4); this.across.array.set(this.tubes.across, 4);
+    if (this.tubes.room) { this.pressed.array.set(this.tubes.room.pressed, 8); this.pressed.needsUpdate = true; }
     this.at.needsUpdate = this.across.needsUpdate = true;
     const p = this.skin.geometry.getAttribute("position") as THREE.BufferAttribute;
     p.array.set(x); p.needsUpdate = true;
     this.box = x.length ? new THREE.Box3().setFromArray(x) : undefined;
   }
 
-  setColors(paint: Paint, strain: Float32Array, lit: ReadonlySet<number>, picked: number | undefined, progress?: Progress): void {
-    const pattern = this.pattern!, soft = this.soft.value === 1, c = new THREE.Color(), out = this.color.array, { stitch, joined, open, count } = this.tubes;
-    const shows = pattern.stitches.map((s) => made(pattern, progress, s.id));
+  setColors(paint: Paint, strain: Float32Array, lit: ReadonlySet<number>, picked: number | undefined, progress?: Progress, ground = new THREE.Color("#fff")): void {
+    const pattern = this.pattern!, soft = this.look === "yarn", clear = this.look === "clear", c = new THREE.Color(), out = this.color.array, { stitch, joined, open, count } = this.tubes;
+    const shows = pattern.stitches.map((s) => made(progress, s.id));
     const skin = this.skin.geometry.getAttribute("color") as THREE.BufferAttribute;
     const colors = pattern.stitches.map((s) => {
       const base = paint === "strain" ? strainColor(strain[s.id], TUNING.strainLimit) : paint === "stitch" ? kindColor(s.kind) : yarnColor(pattern, s.id);
-      const { sign, fabric } = paint === "yarn" && !soft ? symbolColors(base) : { sign: base, fabric: mix(base, [255, 255, 255], 0.7) };
+      const { sign, fabric } = paint === "yarn" && !soft && !clear ? symbolColors(base) : { sign: base, fabric: mix(base, [255, 255, 255], 0.7) };
       const set = ([r, g, b]: readonly number[]) => c.setRGB(r / 255, g / 255, b / 255, THREE.SRGBColorSpace);
       // In the preview the skin is the dark between the loops.
       set(soft ? base : fabric); if (soft) c.multiplyScalar(0.42);
       skin.setXYZ(s.id, c.r, c.g, c.b);
       set(sign);
       if (s.id === picked || progress?.now.has(s.id)) c.lerp(against(c, PICKED), 0.85);
-      else if (lit.has(s.id)) c.lerp(against(c, MARK), 0.75);
+      else if (lit.has(s.id)) { if (progress) c.lerp(ground, 0.68); else c.lerp(against(c, MARK), 0.75); }
       const thread = mix(fabric, sign, 0.45);
       return { stitch: [c.r, c.g, c.b], thread: set(thread).toArray() };
     });
     for (let i = 0; i < count; i++) {
-      const id = stitch[i], [r, g, b] = !soft && open[i] === 0 ? colors[id].thread : colors[id].stitch;
-      out[4 * i] = r; out[4 * i + 1] = g; out[4 * i + 2] = b;
+      const id = stitch[i], [r, g, b] = this.look === "symbols" && open[i] === 0 ? colors[id].thread : colors[id].stitch, dim = clear ? open[i] : 1;
+      out[4 * i] = r * dim; out[4 * i + 1] = g * dim; out[4 * i + 2] = b * dim;
       out[4 * i + 3] = joined[i] && shows[id] && shows[stitch[i + 1]] ? 1 : 0;
     }
     this.color.needsUpdate = skin.needsUpdate = true;
@@ -459,7 +530,7 @@ class YarnMesh {
   }
 
   bounds(): THREE.Box3 | undefined { return this.box; }
-  dispose(): void { this.mesh.geometry.dispose(); this.skin.geometry.dispose(); for (const m of [this.mesh, this.skin, ...this.fuzz]) m.material.dispose(); this.mesh.customDepthMaterial!.dispose(); }
+  dispose(): void { this.mesh.geometry.dispose(); this.skin.geometry.dispose(); for (const m of [this.mesh, this.skin]) m.material.dispose(); this.mesh.customDepthMaterial!.dispose(); }
 }
 
 /** Eyes, beads, glued shapes and embroidery. */
@@ -467,6 +538,8 @@ class Extras {
   readonly group = new THREE.Group();
   private readonly matt = this.surface({ roughness: 0.95 });
   private readonly gloss = this.surface({ roughness: 0.18 });
+
+  setRoom(room: THREE.Texture): void { for (const m of [this.matt, this.gloss]) { m.material.envMap = room; m.material.envMapIntensity = m === this.gloss ? 0.3 : 0.2; m.material.needsUpdate = true; } }
 
   private surface(look: THREE.MeshStandardMaterialParameters): THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial> {
     const mesh = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0, ...look }));
@@ -518,6 +591,16 @@ class Stage {
     this.sun.shadow.mapSize.set(2048, 2048);
     this.sun.shadow.radius = 5;
     this.ground.receiveShadow = true;
+    // The shadow on the ground is wide and soft, as in a bright room.
+    this.ground.material.onBeforeCompile = (shader) => {
+      shader.fragmentShader = shader.fragmentShader.replace("( 1.0 - getShadowMask() )", "groundShade()").replace("void main() {", `float groundShade() {
+          vec3 at = vDirectionalShadowCoord[0].xyz / vDirectionalShadowCoord[0].w; at.z += directionalLightShadows[0].shadowBias;
+          if (at.x < 0. || at.x > 1. || at.y < 0. || at.y > 1. || at.z > 1.) return 0.;
+          float phi = interleavedGradientNoise(gl_FragCoord.xy) * 6.2832, sum = 0.;
+          for (int i = 0; i < 28; i++) sum += texture(directionalShadowMap[0], vec3(at.xy + vogelDiskSample(i, 28, phi) * .022, at.z));
+          return 1. - sum / 28.; }
+        void main() {`);
+    };
   }
 
   /** Work in hand does not lie on anything. */
@@ -551,8 +634,8 @@ class Stage {
 }
 
 /** A piece of tube: `x` is the angle around it, and `y` says which end a corner belongs to. */
-function tube(): THREE.InstancedBufferGeometry {
-  const around = 8, position: number[] = [], index: number[] = [];
+function tube(around = 8): THREE.InstancedBufferGeometry {
+  const position: number[] = [], index: number[] = [];
   for (let i = 0; i <= around; i++) for (const end of [0, 1]) position.push((i / around) * Math.PI * 2, end, 0);
   for (let i = 0; i < around; i++) { const q = 2 * i; index.push(q, q + 2, q + 1, q + 1, q + 2, q + 3); }
   const g = new THREE.InstancedBufferGeometry();
@@ -561,6 +644,36 @@ function tube(): THREE.InstancedBufferGeometry {
   g.setIndex(index);
   g.instanceCount = 0;
   return g;
+}
+
+/** An arrow over the stitch in hand, as large in every piece, for a stitch can be a few pixels wide. */
+class Pointer {
+  readonly sprite: THREE.Sprite;
+  private readonly picture = document.createElement("canvas");
+  private color = "";
+  constructor() {
+    this.picture.width = this.picture.height = 64;
+    const map = new THREE.CanvasTexture(this.picture); map.colorSpace = THREE.SRGBColorSpace;
+    this.sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map, depthTest: false, sizeAttenuation: false, transparent: true, toneMapped: false }));
+    this.sprite.renderOrder = 9; this.sprite.visible = false; this.sprite.center.set(0.5, 0); this.sprite.scale.setScalar(0.055);
+  }
+  private paint(color: string): void {
+    if (color === this.color) return;
+    this.color = color;
+    const g = this.picture.getContext("2d")!;
+    g.beginPath(); g.moveTo(10, 8); g.lineTo(54, 8); g.lineTo(32, 48); g.closePath();
+    g.lineJoin = "round"; g.lineWidth = 14; g.strokeStyle = "#fff"; g.stroke(); g.lineWidth = 5; g.fillStyle = g.strokeStyle = color; g.fill(); g.stroke();
+    this.sprite.material.map!.needsUpdate = true;
+  }
+  show(now: number[], pattern: Pattern, x: Float32Array): void {
+    this.sprite.visible = now.length > 0;
+    if (!now.length) return;
+    this.paint(markColors(yarnColor(pattern, now[0])).other ? "#00804f" : "#d11b50");
+    const at = new THREE.Vector3(), p = new THREE.Vector3(), up = new THREE.Vector3(...workView(pattern, x, now[0]).up);
+    for (const i of now) at.addScaledVector(p.fromArray(x, 3 * i), 1 / now.length);
+    this.sprite.position.copy(at.addScaledVector(up, pattern.contexts[0].stitchMm * 0.6));
+  }
+  dispose(): void { this.sprite.material.map!.dispose(); this.sprite.material.dispose(); }
 }
 
 /** The point that a pulled stitch is drawn toward, and a line to the stitch. */

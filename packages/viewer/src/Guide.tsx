@@ -1,6 +1,7 @@
 import { guide, GUIDE_IDS, STITCH_DEFS, type Terms } from "@skein/core";
 import { Fragment, type ReactNode } from "react";
 import { HookPicture, MOMENTS, say } from "./HookPicture.js";
+import { StitchSign } from "./Legend.js";
 import { change } from "./store.js";
 import { Sheet } from "./ui.js";
 
@@ -21,18 +22,18 @@ const REST = GUIDE_IDS.filter((g) => !FIRST.includes(g) && !GROUPS.some(([, ids]
 const TERMS: Record<Terms, string> = { us: "as in the US", uk: "as in the UK", pt: "em português" };
 
 /** How to make one stitch, in steps, or the list of all of them. */
-export function GuideSheet({ id, terms, onOpen, onClose }: { id: string; terms: Terms; onOpen(id: string): void; onClose(): void }) {
+export function GuideSheet({ id, also = [], terms, onOpen, onClose }: { id: string; /** Other things that the same stitch needs. */ also?: string[]; terms: Terms; onOpen(id: string): void; onClose(): void }) {
   const lang = terms === "pt" ? "pt" : "en";
   if (id === "all") return (
     <Sheet label="How to crochet" onClose={onClose}>
       <h2>How to crochet</h2>
       <label className="field">Names of stitches<select value={terms} onChange={(e) => change({ terms: e.target.value as Terms })}>{(Object.keys(TERMS) as Terms[]).map((t) => <option key={t} value={t}>{TERMS[t]}</option>)}</select></label>
       <h3>From the start, in order</h3>
-      <div className="chips" lang={lang}>{FIRST.map((g, i) => <button key={g} type="button" onClick={() => onOpen(g)}>{i + 1}. {guide(g, terms).title}</button>)}</div>
+      <div className="guide-grid" lang={lang}>{FIRST.map((g, i) => <button key={g} type="button" onClick={() => onOpen(g)}><b>{i + 1}.</b> <span>{guide(g, terms).title}</span></button>)}</div>
       {GROUPS.map(([title, ids], i) => (
         <section key={title}>
           <h3>{title}</h3>
-          <div className="chips" lang={lang}>{[...ids, ...(i === GROUPS.length - 1 ? REST : [])].map((g) => <button key={g} type="button" onClick={() => onOpen(g)}>{guide(g, terms).title}</button>)}</div>
+          <div className="guide-grid" lang={lang}>{[...ids, ...(i === GROUPS.length - 1 ? REST : [])].map((g) => <button key={g} type="button" onClick={() => onOpen(g)}><StitchSign kind={g} /><span>{guide(g, terms).title}</span></button>)}</div>
         </section>
       ))}
     </Sheet>
@@ -46,6 +47,7 @@ export function GuideSheet({ id, terms, onOpen, onClose }: { id: string; terms: 
         <ol className="guide-steps">{g.steps.map((s, i) => <li key={s}><span>{linked(s, id, onOpen)}</span>{moments?.[i] && <figure>{moments[i]!.map((m, k) => <HookPicture key={k} m={m} label={say(m)} />)}</figure>}</li>)}</ol>
         {g.note && <p className="guide-note">{g.note}</p>}
       </div>
+      {also.length > 0 && <p className="chips"><span>Also in this stitch:</span>{also.map((a) => <button key={a} type="button" lang={lang} onClick={() => onOpen(a)}>{guide(a, terms).title}</button>)}</p>}
       <p className="guide-links">
         {/* Only the name of the stitch goes to the other site, and only on a tap. */}
         <a className="button" target="_blank" rel="noreferrer" href={`https://www.youtube.com/results?search_query=${encodeURIComponent(`${lang === "pt" ? "croché como fazer" : "crochet how to"} ${g.title}${terms === "uk" ? " UK terms" : ""}`)}`}>Find a video on YouTube</a>

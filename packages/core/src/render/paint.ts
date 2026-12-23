@@ -21,10 +21,20 @@ export interface Scene {
   paper: Rgb;
 }
 
+/** How far pressed yarn reaches in the direction `a` along the first of its eight directions and `b` along the third. */
+function reachAt(pressed: Float32Array, from: number, a: number, b: number): number {
+  const p = Math.abs(a), q = Math.abs(b), most = Math.max(p, q);
+  if (most < 1e-9) return 1;
+  // In eighths of a turn. Within one, the slope is close enough to the angle.
+  const part = Math.min(p, q) / most, turn = p >= q ? part : 2 - part, k = a >= 0 ? (b >= 0 ? turn : 8 - turn) : b >= 0 ? 4 - turn : 4 + turn;
+  const low = Math.floor(k), f = k - low;
+  return pressed[from + (low % 8)] * (1 - f) + pressed[from + ((low + 1) % 8)] * f;
+}
+
 const square = (v: number) => (v / 255) * (v / 255);
 
 /**
- * Paints yarn as round strands of three plies, with loose fibres, soft shadows and the dark between the
+ * Paints yarn as strands of three plies, flat where they press on each other, with soft shadows and the dark between the
  * loops. A strand is drawn piece by piece into a map of what is nearest, and then each spot is lit once.
  */
 export function paint(s: Scene): Uint8Array {
@@ -33,7 +43,7 @@ export function paint(s: Scene): Uint8Array {
   const near = new Float32Array(W * H).fill(-1e9), what = new Int32Array(W * H).fill(-1), part = new Float32Array(W * H), part2 = new Float32Array(W * H), normals = new Float32Array(3 * W * H);
 
   // The pieces: two ends in the model, a radius, a colour, and what they are.
-  const pieces: { a: Vec; b: Vec; r: number; color: Vec; from: number; hair: boolean }[] = [];
+  const pieces: { a: Vec; b: Vec; r: number; color: Vec; from: number }[] = [];
   const spot = (i: number): Vec => [yarn.at[4 * i], yarn.at[4 * i + 1], yarn.at[4 * i + 2]];
   /** Which way the strand runs at a sample, from its neighbours on both sides. */
   const tangents: (Vec | undefined)[] = [];
@@ -48,38 +58,35 @@ export function paint(s: Scene): Uint8Array {
     }
     return c;
   };
-  for (let i = 0; i + 1 < yarn.count; i++) if (yarn.joined[i]) pieces.push({ a: spot(i), b: spot(i + 1), r: (yarn.at[4 * i + 3] + yarn.at[4 * i + 7]) / 2, color: colorOf(yarn.stitch[i]), from: i, hair: false });
-  const strands = pieces.length;
-  for (let k = 0; k < strands; k++) {
-    const p = pieces[k];
-    if (yarn.open[p.from] < 0.75 || p.r < 0.5 * s.thick) continue;
-    for (let h = 0; h < 2; h++) {
-      const n = (c: number) => noise(3 * k + h, c), side = unit([yarn.across[4 * p.from], yarn.across[4 * p.from + 1], yarn.across[4 * p.from + 2]]), d = sub(p.b, p.a), along = unit(d);
-      const out = unit(add(scale(side, n(4)), scale(cross(along, side), n(5)))), root = add(add(p.a, scale(d, 0.5 + 0.5 * n(6))), scale(out, 0.9 * p.r));
-      const turn = unit(add(along, scale(cross(along, out), 0.8 * n(7)))), way = n(8) < 0 ? -1 : 1, color = scale(p.color, 1.12);
-      const bend = add(add(root, scale(out, (0.16 + 0.12 * n(9)) * p.r)), scale(turn, 0.6 * p.r * way)), tip = add(add(bend, scale(out, (0.22 + 0.2 * n(10)) * p.r)), scale(turn, 0.5 * p.r * way));
-      pieces.push({ a: root, b: bend, r: 0.028 * p.r, color, from: p.from, hair: true }, { a: bend, b: tip, r: 0.02 * p.r, color, from: p.from, hair: true });
-    }
-  }
+  for (let i = 0; i + 1 < yarn.count; i++) if (yarn.joined[i]) pieces.push({ a: spot(i), b: spot(i + 1), r: (yarn.at[4 * i + 3] + yarn.at[4 * i + 7]) / 2, color: colorOf(yarn.stitch[i]), from: i });
+  const strands = pieces.length, pressed = yarn.room?.pressed;
 
   pieces.forEach((p, k) => {
     const [ax, ay, az, scaleA] = s.look(p.a), [bx, by, bz, scaleB] = s.look(p.b), px = ((scaleA + scaleB) / 2) * fine;
-    const r = Math.max(p.r * px, p.hair ? 0.5 : 0.8), X = ax * fine, Y = ay * fine, dx = bx * fine - X, dy = by * fine - Y, l2 = dx * dx + dy * dy, l = Math.sqrt(l2);
+    const r = Math.max(p.r * px, 0.8), X = ax * fine, Y = ay * fine, dx = bx * fine - X, dy = by * fine - Y, l2 = dx * dx + dy * dy, l = Math.sqrt(l2);
     // Across the strand in the picture, and out of the picture square to both.
     const t = unit(sub(p.b, p.a)), tx = dot(t, right), ty = dot(t, up), tz = dot(t, eye), flat = Math.sqrt(tx * tx + ty * ty);
     const cx = flat > 1e-4 ? -ty / flat : 1, cy = flat > 1e-4 ? tx / flat : 0;
     let qx = -tz * cy, qy = tz * cx, qz = tx * cy - ty * cx;
     if (qz < 0) { qx = -qx; qy = -qy; qz = -qz; }
+    // The two directions across it that its form is given in, as seen in the picture.
+    const at = 4 * p.from, side = unit([yarn.across[at], yarn.across[at + 1], yarn.across[at + 2]]), over = cross(t, side);
+    const sx = dot(side, right), sy = dot(side, up), sz = dot(side, eye), wx = dot(over, right), wy = dot(over, up), wz = dot(over, eye);
     const x0 = Math.max(0, Math.floor(Math.min(X, X + dx) - r)), x1 = Math.min(W - 1, Math.floor(Math.max(X, X + dx) + r) + 1);
     const y0 = Math.max(0, Math.floor(Math.min(Y, Y + dy) - r)), y1 = Math.min(H - 1, Math.floor(Math.max(Y, Y + dy) + r) + 1);
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
       const vx = x + 0.5 - X, vy = y + 0.5 - Y, f = l2 > 1e-6 ? Math.max(0, Math.min(1, (vx * dx + vy * dy) / l2)) : 0;
       const ox = vx - f * dx, oy = vy - f * dy, d2 = (ox * ox + oy * oy) / (r * r);
       if (d2 >= 1) continue;
-      const rise = Math.sqrt(1 - d2), z = az + (bz - az) * f + p.r * rise, i = y * W + x;
-      if (z <= near[i]) continue;
       // The picture's y points down.
-      const c = l > 1e-3 ? Math.max(-1, Math.min(1, (ox * cx - oy * cy) / r)) : 0, h = Math.sqrt(1 - c * c);
+      let c = l > 1e-3 ? Math.max(-1, Math.min(1, (ox * cx - oy * cy) / r)) : 0, h = Math.sqrt(1 - c * c), rise = Math.sqrt(1 - d2);
+      if (pressed) {
+        const nx = c * cx + h * qx, ny = c * cy + h * qy, nz = h * qz, reach = reachAt(pressed, 8 * p.from, nx * sx + ny * sy + nz * sz, nx * wx + ny * wy + nz * wz);
+        if (d2 >= reach * reach) continue;
+        rise = Math.sqrt(reach * reach - d2); c = Math.max(-1, Math.min(1, c / reach)); h = Math.sqrt(1 - c * c);
+      }
+      const z = az + (bz - az) * f + p.r * rise, i = y * W + x;
+      if (z <= near[i]) continue;
       near[i] = z; what[i] = k; part[i] = f;
       normals[3 * i] = c * cx + h * qx; normals[3 * i + 1] = c * cy + h * qy; normals[3 * i + 2] = h * qz;
     }
@@ -164,20 +171,18 @@ export function paint(s: Scene): Uint8Array {
       const p = pieces[k], f = part[i], j = p.from;
       color = p.color; at = add(p.a, scale(sub(p.b, p.a), f));
       deep = yarn.open[j] + (yarn.open[j + 1] - yarn.open[j]) * f;
-      if (!p.hair) {
-        // Between two pieces the strand bends, and the light on it should as well.
-        const t = unit(add(scale(tangent(j), 1 - f), scale(tangent(j + 1), f))), raw = add(add(scale(right, nx), scale(up, ny)), scale(eye, nz)), n = unit(sub(raw, scale(t, dot(raw, t))));
-        at = add(at, scale(n, p.r));
-        const side: Vec = [yarn.across[4 * j], yarn.across[4 * j + 1], yarn.across[4 * j + 2]], other = cross(t, side);
-        const run = (yarn.across[4 * j + 3] + (yarn.across[4 * j + 7] - yarn.across[4 * j + 3]) * f) / s.thick;
-        // Three plies wind around the strand. `turns` counts them past this spot.
-        const turns = angle(dot(n, side), dot(n, other)) * 3 + run * 0.24, ply = turns - Math.floor(turns), bulge = 2 * ply - 1, round = 1 - bulge * bulge;
-        const w = Math.floor(turns), fibre = grain(ply * 7 + 0.9 * run + 13 * (w % 3), run * 0.8 - ply * 2) * 0.6 + grain(ply * 15 - run, run * 2.2 + 31) * 0.4;
-        tone = (0.5 + 0.56 * Math.sqrt(round)) * (0.84 + 0.34 * fibre);
-        const lean = 0.62 * bulge * Math.abs(bulge) + 0.24 * (fibre - 0.5), b = cross(t, n), m = unit(add(n, scale(add(scale(b, 0.93), scale(t, 0.36)), lean)));
-        nx = dot(m, right); ny = dot(m, up); nz = dot(m, eye);
-        edge = 1 - Math.max(0, dot(n, eye));
-      } else tone = 1.05;
+      // Between two pieces the strand bends, and the light on it should as well.
+      const t = unit(add(scale(tangent(j), 1 - f), scale(tangent(j + 1), f))), raw = add(add(scale(right, nx), scale(up, ny)), scale(eye, nz)), n = unit(sub(raw, scale(t, dot(raw, t))));
+      at = add(at, scale(n, p.r));
+      const side: Vec = [yarn.across[4 * j], yarn.across[4 * j + 1], yarn.across[4 * j + 2]], other = cross(t, side);
+      const run = (yarn.across[4 * j + 3] + (yarn.across[4 * j + 7] - yarn.across[4 * j + 3]) * f) / s.thick;
+      // Three plies wind around the strand. `turns` counts them past this spot.
+      const turns = angle(dot(n, side), dot(n, other)) * 3 + run * 0.24, ply = turns - Math.floor(turns), bulge = 2 * ply - 1, round = 1 - bulge * bulge;
+      const w = Math.floor(turns), fibre = grain(ply * 7 + 0.9 * run + 13 * (w % 3), run * 0.8 - ply * 2) * 0.6 + grain(ply * 15 - run, run * 2.2 + 31) * 0.4;
+      tone = (0.5 + 0.56 * Math.sqrt(round)) * (0.84 + 0.34 * fibre);
+      const lean = 0.62 * bulge * Math.abs(bulge) + 0.24 * (fibre - 0.5), b = cross(t, n), m = unit(add(n, scale(add(scale(b, 0.93), scale(t, 0.36)), lean)));
+      nx = dot(m, right); ny = dot(m, up); nz = dot(m, eye);
+      edge = 1 - Math.max(0, dot(n, eye));
     }
     // Yarn that stands higher all around leaves less sky to see.
     let dark = 0;

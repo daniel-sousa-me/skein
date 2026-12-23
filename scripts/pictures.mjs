@@ -21,8 +21,8 @@ for (const key of Object.keys(EXAMPLES)) {
   await page.reload();
   await page.locator(`.card:has(img[src="./examples/${key}.webp"])`).first().click();
   await page.locator(".size b").waitFor();
-  await page.waitForTimeout(300);
-  const url = await page.evaluate(() => window.skeinPicture());
+  // There is no picture until the yarn is laid through the shape.
+  const url = await (await page.waitForFunction(() => window.skeinPicture())).jsonValue();
   writeFileSync(new URL(`${key}.webp`, out), Buffer.from(url.split(",")[1], "base64"));
   console.log(key);
 }

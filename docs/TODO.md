@@ -19,6 +19,8 @@ Skein is an interface for patterns that exist. People and assistants write the p
 ## Written pattern and tools
 
 - The signs of symbol charts follow published descriptions. They have not been compared with the drawings of the Craft Yarn Council.
+- The symbol chart in Read has its own thin lettering, small on a laptop, and a white page in dark mode. Its notes and key should be text of the app.
+- Stuffing is a step just before a piece closes, when the opening may already be too small for it. It should come while a hand still fits, with a second one to top up.
 - Text and symbol chart together on a wide screen.
 - Stitch counts of all sizes side by side.
 - Stitch counts beside the lines of the file.
@@ -40,6 +42,7 @@ Good enough to work with. Improve it when a real pattern needs it, with a genera
 - Petals on long chain loops can fold over the middle.
 - Rounds that begin in the middle of a joined piece stretch the yarn.
 - Parts pass through each other, and nothing rests on the ground: the octopus stands on tiptoe.
+- In crowded places, such as the middle of a cluster, 1 to 3% of the yarn still lies inside other yarn. Pieces of about 9,000 stitches or more only press it flat, and do not move the loops first.
 - Loops (`blo`, `flo`) make no ridge in the shape or the yarn. Only their symbol shows them.
 - A turning chain that counts as a stitch is drawn as that stitch, and not as chains.
 - The model view of a very large piece (8,000 stitches) is a 13 MB SVG.

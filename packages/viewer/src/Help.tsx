@@ -1,6 +1,6 @@
+import { Icon } from "./ui.js";
 import { REFERENCE } from "@skein/core";
 import { useMemo, useRef, type ReactNode } from "react";
-import { Icon } from "./ui.js";
 
 /** The reference of the pattern format, beside the text that is being edited. */
 export function Help({ onClose }: { onClose(): void }) {
@@ -13,7 +13,7 @@ export function Help({ onClose }: { onClose(): void }) {
           <option value="" disabled>Go to…</option>
           {heads.map((h, i) => <option key={i} value={i}>{h.text.replace(/`/g, "")}</option>)}
         </select>
-        <button type="button" onClick={onClose}><Icon name="close" />Close help</button>
+        <button type="button" className="square" aria-label="Close help" title="Close help" onClick={onClose}><Icon name="close" /></button>
       </div>
       <div className="help-body" ref={body}>{blocks.map((b, i) => <Block key={i} b={b} />)}</div>
     </aside>

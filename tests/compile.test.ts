@@ -1,6 +1,6 @@
 import { crc32, inflateSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
-import { type Pattern, cameraFor, compile, spoken, tubes, excerpt, missingText, simulateOp, renderOp, salvage, exportWritten, pageOp, workSteps, workView, yarnNeeds, simulate, accessories, renderSvg } from "@skein/core";
+import { type Pattern, cameraFor, compile, spoken, tubes, excerpt, missingText, simulateOp, renderOp, salvage, exportWritten, pageOp, workSteps, workView, inHand, yarnNeeds, simulate, accessories, renderSvg } from "@skein/core";
 import { codes, HEAD, into, names, problems, read, rows } from "./util.js";
 
 describe("examples", () => {
@@ -345,6 +345,45 @@ describe("holding the work", () => {
       expect(height(id), `${r.number} of ${last}`).toBeGreaterThan(mean);
     }
   });
+  describe("a row taken apart", () => {
+    type Phrase = NonNullable<ReturnType<typeof workSteps>[number]["phrases"]>[number];
+    type Path = NonNullable<ReturnType<typeof workSteps>[number]["moves"][number]["path"]>;
+    const said = (all: Phrase[]): string => all.map((p) => (!p.phrases ? p.text : `${p.text && !p.place ? p.text : said(p.phrases)}${p.place ? ` ${p.text}` : ""}${p.times === undefined ? "" : " x"}`)).join(", ");
+    const find = (all: Phrase[], [a, ...rest]: Path): Phrase | undefined => { const p = all.find((q) => !q.edge && q.item === a.item); return p && rest.length ? find(p.phrases!, rest) : p; };
+    const nested = HEAD + "def shell = skip 2, (dc 5) in next, skip 2\npart p (rows):\n  R0: ch 37 (37)\n  R1: skip 1, sc 36 (36)\n  R2: tch 1, [[sc, hdc] x2, sc 2] x6 (36)\n  R3: tch 1, [sc, skip 2, (dc 2, ch 1, dc 2) in next, skip 2] x6 (36)\n  R4: tch 1, [sc, shell] x6 (36)\n  R5: tch 1, [sc 3, skip 1, (sc, [ch 1, sc] x1) in next, sc] x6 (42)\n  fasten off\n";
+    it("says what its text says, and gives every move its phrase", () => {
+      for (const [n, source] of [["nested", nested], ...names("examples").map((n) => [n, read(`examples/${n}.skein`)])]) for (const s of workSteps(compile(source), { terms: "us" })) {
+        if (!s.phrases) continue;
+        expect(said(s.phrases).replace(/[()]/g, ""), `${n} ${s.id}`).toBe(s.text.replace(/^[^:]*: /, "").replace(/ \(\d+\)$/, "").replace(/[[\]()]/g, "").replace(/ x\d+| (?:around|across)/g, " x"));
+        for (const m of s.moves) expect(find(s.phrases, m.path!), `${n} ${s.id} ${m.text}`).toBeDefined();
+      }
+    });
+    it("goes as deep as the pattern does", () => {
+      const row = (n: number) => workSteps(compile(nested), { terms: "us" }).find((s) => s.id === `p.R${n}`)!;
+      expect(row(2).phrases![1]).toMatchObject({ times: 6, phrases: [{ times: 2, phrases: [{ text: "sc" }, { text: "hdc" }] }, { text: "sc 2" }] });
+      expect(row(2).moves[4].path).toEqual([{ item: 1, at: 1, of: 6 }, { item: 0, at: 2, of: 2 }, { item: 1 }]);
+      expect(row(3).phrases![1].phrases).toEqual([
+        { text: "sc", item: 0 }, { text: "skip 2", skip: 2, item: 2, edge: "first" },
+        { text: "in next st", item: 2, place: true, phrases: [{ text: "dc 2", item: 0 }, { text: "ch 1", item: 1 }, { text: "dc 2", item: 2 }] },
+        { text: "skip 2", skip: 2, item: 2, edge: "last" },
+      ]);
+      expect(row(5).phrases![1].phrases![2]).toMatchObject({ place: true, phrases: [{ text: "sc" }, { times: 1, phrases: [{ text: "ch 1" }, { text: "sc" }] }] });
+    });
+  });
+  it("does not flip a flat piece over at a row of fans, or tip it at the ends of a row", () => {
+    const whole = compile(HEAD + "part p (rows):\n  R0: ch 37 (37)\n  R1: skip 1, sc 36 (36)\n  R2-R8: tch 1, sc 36 (36)\n  R9: tch 1, [sc, skip 2, (dc 7) in next, skip 2] x6 (48)\n  R10: tch 1, sc 48 (48)\n  R11: tch 2, [dc3tog in next, ch 1, skip 1] x24 (48)\n  R12: tch 1, sc 48 (48)\n  fasten off\n");
+    expect(whole.diagnostics).toEqual([]);
+    for (const step of workSteps(whole, { terms: "us" }).filter((s) => s.moves.length && s.id !== "p.R0")) {
+      const hand = inHand(whole, step)!, p = hand.result.pattern!, x = simulate(p).positions, line = step.stitches.map((i) => hand.id(i)!);
+      const middle = (ids: number[], v: readonly number[]) => ids.reduce((n, i) => n + dot([x[3 * i], x[3 * i + 1], x[3 * i + 2]], [...v]), 0) / ids.length;
+      const under = p.stitches.filter((s) => s.row < p.stitches[line[0]].row).map((s) => s.id), views = step.moves.filter((m) => m.stitches.length).map((m) => workView(p, x, hand.id(m.stitches[0])!));
+      for (const [i, v] of views.entries()) {
+        expect(middle(line, v.up), `${step.id} ${i}`).toBeGreaterThan(middle(under, v.up));
+        // At most 45 degrees from how the row is held at its start.
+        expect(dot([...v.up], [...views[0].up]), `${step.id} ${i}`).toBeGreaterThan(0.7);
+      }
+    }
+  });
   it("looks at a wall from above, never from below", () => {
     for (const [n, part, from] of [["cup", "cup", 6], ["bear", "head", 7], ["cat", "body", 1], ["cat", "tail", 2], ["ball", "ball", 6]] as const) {
       const p = compile(read(`examples/${n}.skein`)).pattern!, x = simulate(p).positions, at = (i: number) => [x[3 * i], x[3 * i + 1], x[3 * i + 2]];
@@ -355,6 +394,36 @@ describe("holding the work", () => {
           const { up } = workView(p, x, id), far = line[(i + Math.floor(line.length / 2)) % line.length];
           expect(dot(at(far), up), `${n} ${part} ${r.number}.${i + 1}`).toBeGreaterThan(dot(at(id), up));
         }
+      }
+    }
+  });
+  it("has in hand only what is made, each stitch in its place", () => {
+    for (const n of names("examples")) {
+      const whole = compile(read(`examples/${n}.skein`)), p = whole.pattern!;
+      for (const step of workSteps(whole, { terms: "us" })) {
+        const hand = inHand(whole, step);
+        expect(!hand, `${n} ${step.id}`).toBe(!step.parts);
+        if (!hand) continue;
+        const q = hand.result.pattern!, taken = new Set<number>();
+        for (const s of p.stitches) {
+          const id = hand.id(s.id);
+          if (id === undefined) { expect(step.stitches, `${n} ${step.id}`).not.toContain(s.id); continue; }
+          expect([q.stitches[id].kind, q.stitches[id].row, q.stitches[id].indexInRow]).toEqual([s.kind, s.row, s.indexInRow]);
+          taken.add(id);
+        }
+        if (step.moves.length) expect(taken.size, `${n} ${step.id}`).toBe(q.stitches.length);
+      }
+    }
+  });
+  it("never has the stitch in hand at the bottom, not even in a shallow bowl", () => {
+    for (const [n, part] of [["bear", "head"], ["ball", "ball"], ["cup", "cup"], ["beanie", "hat"]]) {
+      const whole = compile(read(`examples/${n}.skein`));
+      for (const step of workSteps(whole, { terms: "us" }).filter((s) => s.id.startsWith(`${part}.R`) && s.moves.length > 5)) {
+        const hand = inHand(whole, step)!, p = hand.result.pattern!, x = simulate(p).positions, at = (i: number) => [x[3 * i], x[3 * i + 1], x[3 * i + 2]];
+        const id = hand.id(step.moves[3].stitches[0])!, { up } = workView(p, x, id), mean = [0, 1, 2].map((k) => p.stitches.reduce((sum, s) => sum + x[3 * s.id + k], 0) / p.stitches.length);
+        const height = dot(at(id).map((v, k) => v - mean[k]), up);
+        const low = Math.min(...p.stitches.map((s) => dot(at(s.id).map((v, k) => v - mean[k]), up)));
+        expect(height, `${n} ${step.id}`).toBeGreaterThan(0.5 * low);
       }
     }
   });
@@ -409,11 +478,11 @@ describe("patterns with errors", () => {
 });
 
 describe("the yarn and the symbols", () => {
-  const at = (source: string, look: "yarn" | "symbols") => { const p = compile(source).pattern!, x = simulate(p).positions; return { p, x, t: tubes(p, look)(x) }; };
+  const at = (source: string, look: "yarn" | "clear" | "symbols") => { const p = compile(source).pattern!, x = simulate(p).positions; return { p, x, t: tubes(p, look)(x) }; };
   const all = names("examples").map((n) => read(`examples/${n}.skein`));
   const odd = `${HEAD}part p (rows):\nR0: ch 13\nR1: skip 1, sc 12\nR2: tch 1, hdc 12\nR3: tch 2, [fpdc, bpdc] x6\nR4: tch 1, blo sc 12\nR5: tch 1, [sc 2, bobble] x4\nR6: tch 3, tr 10, dc2tog\nR7: tch 1, slst, dc3tog in next, sc 9\n`;
   it("are smooth tubes of finite size, for every stitch", () => {
-    for (const source of [...all, odd]) for (const look of ["yarn", "symbols"] as const) {
+    for (const source of [...all, odd]) for (const look of ["yarn", "clear", "symbols"] as const) {
       const { p, x, t } = at(source, look);
       expect(t.at.every(Number.isFinite) && t.across.every(Number.isFinite)).toBe(true);
       const drawn = new Set(t.stitch);
@@ -436,6 +505,25 @@ describe("the yarn and the symbols", () => {
     const flat = f(new Float32Array(x.length)), stitches = [...flat.stitch];
     expect([...f(x).stitch]).toEqual(stitches);
     expect(flat.at.every(Number.isFinite)).toBe(true);
+  });
+  it("press yarn flat where it touches, and do not let it run through itself", () => {
+    const { p, x } = at(read("examples/swatch-dc.skein"), "yarn"), { at: a, across, room, joined, count } = tubes(p, "yarn")(x), reach = room!.pressed;
+    const v = (i: number, from: Float32Array) => [from[4 * i], from[4 * i + 1], from[4 * i + 2]], minus = (q: number[], r: number[]) => q.map((c, k) => c - r[k]);
+    const loose = Array.from({ length: count }, (_, i) => i).filter((i) => reach.subarray(8 * i, 8 * i + 8).some((r) => r > 0.99)).length;
+    expect(loose).toBeGreaterThan(0.5 * count);          // full on the side where nothing is
+    let inside = 0, points = 0;
+    for (let i = 5; i < count - 1; i += 41) {
+      const t = minus(v(i + 1, a), v(i - 1, a)), l = Math.hypot(...t), [tx, ty, tz] = t.map((c) => c / l), s = v(i, across), b = [ty * s[2] - tz * s[1], tz * s[0] - tx * s[2], tx * s[1] - ty * s[0]];
+      if (!joined[i] || !joined[i - 1] || a[4 * i + 3] < 0.8 * a[4 * 20 + 3]) continue;
+      for (let k = 0; k < 8; k++) {
+        const out = reach[8 * i + k] * a[4 * i + 3], spot = v(i, a).map((c, q) => c + out * (Math.cos((k * Math.PI) / 4) * s[q] + Math.sin((k * Math.PI) / 4) * b[q]));
+        points++;
+        // Nearer to the middle of other yarn than to its own means that it went through.
+        for (let j = 0; j < count; j++) if (Math.abs(across[4 * j + 3] - across[4 * i + 3]) > 4 * a[4 * i + 3] && Math.hypot(...minus(v(j, a), spot)) < 0.85 * out) { inside++; break; }
+      }
+    }
+    expect(points).toBeGreaterThan(1000);
+    expect(inside / points).toBeLessThan(0.05);
   });
   it("wind once around the post for each yarn over", () => {
     const row = (k: string, tch: number) => `${HEAD}part p (rows):\nR0: ch 12\nR1: skip 1, sc 11\nR2: tch ${tch}, ${k} 11\n`;

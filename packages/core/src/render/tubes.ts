@@ -2,12 +2,23 @@ import { cos, sin, TAU } from "../math/trig.js";
 import { findJoints } from "../sim/joints.js";
 import { postSide } from "../sim/model.js";
 import type { Pattern, Stitch } from "../types.js";
+import { segments } from "./segments.js";
+import { press, settle, SIDES } from "./settle.js";
 
 /**
- * `yarn` follows the yarn through every loop. `symbols` stands the sign of each stitch from crochet
+ * `yarn` follows the yarn through every loop. `clear` draws one straight piece for the post of each stitch
+ * and one along its top, with the gaps between them open, so that single stitches are easy to count. `symbols` stands the sign of each stitch from crochet
  * charts in its place: a cross for sc, a T for hdc, a T with a slash for each yarn over beyond that.
  */
-export type Look = "yarn" | "symbols";
+export type Look = "yarn" | "clear" | "symbols";
+
+/** Where yarn gives way to the yarn beside it. It takes a while to work out, so it can be done once for a shape and kept. */
+export interface Room {
+  /** How far each point of the loops is moved, in the frame of its stitch and in stitch widths. */
+  moved: Float32Array;
+  /** How far each sample reaches in eight directions around it, from the one in `across` on, as a part of its radius. */
+  pressed: Float32Array;
+}
 
 /** Smooth tubes through the model. Which samples there are depends on the pattern alone, and only their places on the shape. */
 export interface Tubes {
@@ -21,6 +32,8 @@ export interface Tubes {
   stitch: Int32Array;
   /** 0 at the last sample of a tube, which does not go on to the next. */
   joined: Uint8Array;
+  /** How yarn makes room for itself. */
+  room?: Room;
 }
 
 /**
@@ -30,11 +43,14 @@ export interface Tubes {
 interface Knot { u: number; n: number; t: number; v: number; r: number; open: number; stitch: number; top: number; foot: number; under: number }
 interface Run { knots: Knot[]; closed: boolean; smooth: boolean }
 
-/** Prepares the tubes of a pattern once. The function it returns places them on a shape. */
-export function tubes(pattern: Pattern, look: Look): (x: ArrayLike<number>) => Tubes {
+/**
+ * Prepares the tubes of a pattern once. The function it returns places them on a shape. It works out
+ * how the yarn makes room for itself, unless that is known, or is to stay as it was last because the shape still moves.
+ */
+export function tubes(pattern: Pattern, look: Look): (x: ArrayLike<number>, room?: Room | "last") => Tubes {
   const { stitches } = pattern, n = stitches.length;
   const w = Float64Array.from(stitches, (s) => pattern.contexts[s.context].stitchMm);
-  const runs = look === "yarn" ? yarnRuns(pattern) : symbolRuns(pattern);
+  const runs = look === "yarn" ? yarnRuns(pattern) : look === "clear" ? clearRuns(pattern) : symbolRuns(pattern);
 
   // Neighbours along the yarn say which way the row goes, and the foot which way is up.
   const before = new Int32Array(n).fill(-1), after = new Int32Array(n).fill(-1), foot = new Int32Array(n).fill(-1), foot2 = new Int32Array(n).fill(-1), sign = new Float64Array(n).fill(1);
@@ -56,6 +72,7 @@ export function tubes(pattern: Pattern, look: Look): (x: ArrayLike<number>) => T
   const samplesOf = (r: Run) => (r.smooth ? (r.knots.length - (r.closed ? 0 : 1)) * per + 1 : r.knots.length) + (r.closed ? 0 : 4);
   const count = runs.reduce((m, r) => m + samplesOf(r), 0);
   const out: Tubes = { count, at: new Float32Array(4 * count), across: new Float32Array(4 * count), open: new Float32Array(count), stitch: new Int32Array(count), joined: new Uint8Array(count).fill(1) };
+  const runOf = new Int32Array(count);
   const frame = new Float64Array(9 * n);
   let fresh = true;
 
@@ -87,27 +104,65 @@ export function tubes(pattern: Pattern, look: Look): (x: ArrayLike<number>) => T
     }
   }
 
-  return (x) => {
+  const starts: number[] = [];
+  const all = runs.reduce((m, r) => { starts.push(m); return m + r.knots.length + (r.closed ? 1 : 0); }, 0);
+  const room = (out.room = look === "yarn" ? { moved: new Float32Array(3 * all), pressed: new Float32Array(SIDES * count).fill(1) } : undefined), moved = room?.moved;
+  const rounds = all < 40000 ? 16 : all < 200000 ? 4 : 0;
+
+  /** Where the knots of a run lie. */
+  function lay(run: Run, first: number, x: ArrayLike<number>, p: Float64Array, to: number): void {
+    run.knots.forEach((q, i) => {
+      const f = 9 * q.stitch, size = w[q.stitch], m = 3 * (first + i);
+      const u = q.u + (moved?.[m] ?? 0), v = q.v + (moved?.[m + 1] ?? 0), n = q.n + (moved?.[m + 2] ?? 0);
+      for (let c = 0; c < 3; c++) {
+        const low = q.under < 0 ? x[3 * q.foot + c] : (x[3 * q.foot + c] + x[3 * q.under + c]) / 2;
+        p[3 * (to + i) + c] = low + (x[3 * q.top + c] - low) * q.t + size * (u * frame[f + c] + v * frame[f + 3 + c] + n * frame[f + 6 + c]);
+      }
+    });
+  }
+  function rest(x: ArrayLike<number>): void {
+    if (!moved || !rounds) return;
+    moved.fill(0);
+    const p = new Float64Array(3 * all), r = new Float64Array(all), joined = new Uint8Array(all).fill(1);
+    runs.forEach((run, k) => {
+      const a = starts[k], n = run.knots.length;
+      lay(run, a, x, p, a);
+      run.knots.forEach((q, i) => { r[a + i] = q.r * w[q.stitch]; });
+      // A ring ends where it began.
+      if (run.closed) { p.copyWithin(3 * (a + n), 3 * a, 3 * a + 3); r[a + n] = r[a]; }
+      joined[a + n - (run.closed ? 0 : 1)] = 0;
+    });
+    const p0 = p.slice();
+    settle({ p, r, joined }, rounds);
+    runs.forEach((run, k) => run.knots.forEach((q, i) => {
+      const m = starts[k] + i, f = 9 * q.stitch;
+      for (let c = 0; c < 3; c++) moved[3 * m + c] = ((p[3 * m] - p0[3 * m]) * frame[f + 3 * c] + (p[3 * m + 1] - p0[3 * m + 1]) * frame[f + 3 * c + 1] + (p[3 * m + 2] - p0[3 * m + 2]) * frame[f + 3 * c + 2]) / w[q.stitch];
+    }));
+  }
+
+  return (x, wanted) => {
+    // A shape that has not been worked out yet is a single point, where there is no room to make.
+    let somewhere = false;
+    for (let i = 3; i < 3 * n && !somewhere; i++) somewhere = x[i] !== x[i % 3];
+    const known = somewhere ? wanted : "last";
     frames(x);
+    if (known && known !== "last") { room?.moved.set(known.moved); room?.pressed.set(known.pressed); }
+    if (!known) rest(x);
     const { at, across } = out;
-    let m = 0;
+    let m = 0, turn = 0;
     const emit = (px: number, py: number, pz: number, r: number, open: number, stitch: number) => {
       at[4 * m] = px; at[4 * m + 1] = py; at[4 * m + 2] = pz; at[4 * m + 3] = r;
-      if (fresh) { out.open[m] = open; out.stitch[m] = stitch; }
+      if (fresh) { out.open[m] = open; out.stitch[m] = stitch; runOf[m] = turn; }
       m++;
     };
-    for (const run of runs) {
-      const k = run.knots.length, p = new Float64Array(3 * k), start = m;
-      run.knots.forEach((q, i) => {
-        const f = 9 * q.stitch, size = w[q.stitch];
-        for (let c = 0; c < 3; c++) {
-          const low = q.under < 0 ? x[3 * q.foot + c] : (x[3 * q.foot + c] + x[3 * q.under + c]) / 2;
-          p[3 * i + c] = low + (x[3 * q.top + c] - low) * q.t + size * (q.u * frame[f + c] + q.v * frame[f + 3 + c] + q.n * frame[f + 6 + c]);
-        }
-      });
+    runs.forEach((run, which) => {
+      const k = run.knots.length, p = new Float64Array(3 * k), start = m, first = starts[which];
+      turn = which;
+      const width = (i: number) => run.knots[i].r * w[run.knots[i].stitch];
+      lay(run, first, x, p, 0);
       const cap = (end: number, next: number, first: boolean) => {
         // A tube that ends is rounded off.
-        const q = run.knots[end], r = q.r * w[q.stitch];
+        const q = run.knots[end], r = width(end);
         let a = p[3 * end] - p[3 * next], b = p[3 * end + 1] - p[3 * next + 1], c = p[3 * end + 2] - p[3 * next + 2];
         const l = Math.sqrt(a * a + b * b + c * c) || 1;
         a *= r / l; b *= r / l; c *= r / l;
@@ -122,16 +177,17 @@ export function tubes(pattern: Pattern, look: Look): (x: ArrayLike<number>) => T
           const t = j / steps, t2 = t * t, t3 = t2 * t;
           const A = -0.5 * t + t2 - 0.5 * t3, B = 1 - 2.5 * t2 + 1.5 * t3, C = 0.5 * t + 2 * t2 - 1.5 * t3, D = -0.5 * t2 + 0.5 * t3;
           emit(A * p[3 * a] + B * p[3 * b] + C * p[3 * c] + D * p[3 * d], A * p[3 * a + 1] + B * p[3 * b + 1] + C * p[3 * c + 1] + D * p[3 * d + 1], A * p[3 * a + 2] + B * p[3 * b + 2] + C * p[3 * c + 2] + D * p[3 * d + 2],
-            q0.r * w[q0.stitch] * (1 - t) + q1.r * w[q1.stitch] * t, q0.open * (1 - t) + q1.open * t, t < 0.5 ? q0.stitch : q1.stitch);
+            width(b) * (1 - t) + width(c) * t, q0.open * (1 - t) + q1.open * t, t < 0.5 ? q0.stitch : q1.stitch);
         }
       }
       const e = run.knots[knot(last)];
-      emit(p[3 * knot(last)], p[3 * knot(last) + 1], p[3 * knot(last) + 2], e.r * w[e.stitch], e.open, e.stitch);
+      emit(p[3 * knot(last)], p[3 * knot(last) + 1], p[3 * knot(last) + 2], width(knot(last)), e.open, e.stitch);
       if (!run.closed) cap(k - 1, k - 2, false);
       if (fresh) out.joined[m - 1] = 0;
       carry(at, across, start, m);
-    }
+    });
     fresh = false;
+    if (room && !known) press(at, across, out.joined, runOf, room.pressed);
     return out;
   };
 }
@@ -188,7 +244,7 @@ function footing(pattern: Pattern, s: Stitch): number {
 function stitchAt(pattern: Pattern, id: number | undefined): Stitch | undefined { return id === undefined ? undefined : pattern.stitches[id]; }
 
 function yarnRuns(pattern: Pattern): Run[] {
-  const { stitches } = pattern, runs: Run[] = [], R = 0.225;
+  const { stitches } = pattern, runs: Run[] = [], R = 0.21;
   for (const { stitches: y } of pattern.strands) {
     const knots: Knot[] = [];
     for (const id of y) {
@@ -276,6 +332,11 @@ function hoop(pattern: Pattern, s: Stitch, r: number, runs: Run[]): void {
 function bridges(pattern: Pattern, r: number, runs: Run[]): void {
   for (const [a, b] of findJoints(pattern).links)
     runs.push({ knots: [0, 1].map((t) => ({ u: 0, v: 0, n: 0, t, r, open: 0.7, stitch: a, top: b, foot: a, under: -1 })), closed: false, smooth: false });
+}
+
+function clearRuns(pattern: Pattern): Run[] {
+  // Posts are a little darker than the tops, which `open` says.
+  return segments(pattern).map(({ a, b, kind, bulk }) => ({ knots: [a, b].map((top) => ({ u: 0, v: 0, n: 0, t: 1, r: 0.28 * bulk, open: kind === "post" ? 0.8 : 1, stitch: a, top, foot: top, under: -1 })), closed: false, smooth: false }));
 }
 
 function symbolRuns(pattern: Pattern): Run[] {
