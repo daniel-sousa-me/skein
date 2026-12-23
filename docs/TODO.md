@@ -28,12 +28,26 @@ Skein is an interface for patterns that exist. People and assistants write the p
 - Portuguese terms reviewed by a native speaker, and Brazilian terms.
 - glTF export of the model.
 
+## Library
+
+Ideas from the brainstorm of the library, not yet chosen between:
+
+- Projects apart from patterns: the same pattern made twice, each with its progress, notes, photos and dates, and the finished ones as a gallery.
+- Shelves by state (in progress, next, finished), and tags once there are many patterns.
+- All patterns, notes and progress in one file, to move to another device or to keep safe.
+- The larger store of the browser in place of the small one, so that photos have room.
+- A newer file in place of an older one, keeping progress and notes.
+- A pattern opened from an address (`?url=`), and collections: a list of patterns that anybody can publish.
+- The app without a connection, as an installed web app that opens `.skein` files.
+- A shopping list across patterns.
+- Author, licence and source changed from the Overview, without the pattern file.
+- `Save as a file` on a library card does not yet ask about changes, as `More` does.
+- The documentation pages use the fonts of the device, and not the one of the app.
+
 ## Viewer
 
 - See-through patches in the yarn on a phone, close up: the likely cause is fixed, but it could only be tried without a graphics card.
 - `export --format html` still makes the older plain page, without the designs of the viewer.
-- The app without a connection, as an installed web app.
-- All patterns, notes and progress in one file, to move to another device.
 - Panels that can be made wider.
 - The app itself in Portuguese. Only patterns and the stitch guide are translated.
 
