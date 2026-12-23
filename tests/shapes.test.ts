@@ -222,3 +222,12 @@ describe("solver", () => {
     expect(reach("")).toBeGreaterThan(reach("strength 0.3") + 0.5);
   });
 });
+
+describe("a round that stops early", () => {
+  it("stays open over the stitches it leaves", () => {
+    const p = compile(`${HEAD}part p (rounds spiral):\nR1: mr 6\nR2: inc x6\nR3-R6: sc 12\nR7: sc 6, leave\n`).pattern!, { positions: x } = simulate(p);
+    const line = p.stitches.filter((s) => s.row === 7).map((s) => s.id), gap = Math.hypot(...[0, 1, 2].map((k) => x[3 * line[0] + k] - x[3 * line[5] + k]));
+    // Half of a round of twelve is about 19 mm across. Pulled shut, its ends would be one stitch apart.
+    expect(gap).toBeGreaterThan(12);
+  });
+});

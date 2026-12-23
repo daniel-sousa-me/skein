@@ -70,13 +70,26 @@ shape:
   stuff body firm
   sew flipper[1].R0 to body.R10[20..23]
   sew flipper[2].R0 to body.R11[11..14]
-  sew foot[1].R1 to body.R22[2]
-  sew foot[2].R1 to body.R22[5]
-  tie foot[1].R8[3] to body.R19[4] 2cm strength 0.5
-  tie foot[2].R8[3] to body.R19[9] 2cm strength 0.5
-  tie flipper[1].R9[1] to body.R18[32] 0.5cm strength 0.5
-  tie flipper[2].R9[1] to body.R18[17] 0.5cm strength 0.5
-  eye 4mm on body.R5[2]
-  eye 4mm on body.R5[4]
+  sew foot[1].R1[1] to body.R20[2] turn 270
+  sew foot[2].R1[1] to body.R20[7] turn 270
+  tie foot[1].R7[1] to foot[1].R7[14] 0.4cm strength 0.7
+  tie foot[1].R7[4] to foot[1].R7[11] 0.4cm strength 0.7
+  tie foot[1].R7[7] to foot[1].R7[8] 0.4cm strength 0.7
+  tie foot[2].R7[1] to foot[2].R7[14] 0.4cm strength 0.7
+  tie foot[2].R7[4] to foot[2].R7[11] 0.4cm strength 0.7
+  tie foot[2].R7[7] to foot[2].R7[8] 0.4cm strength 0.7
+  # He sits, with his feet up in front of him, the toes folded flat, and his flippers held out.
+  pin foot[1].R7[7] at 4.4cm -6.4cm 0.8cm strength 0.15
+  pin foot[1].R7[1] at 3.3cm -5.4cm -0.7cm strength 0.15
+  pin foot[1].R2[4] at 2.4cm -7.2cm -0.5cm strength 0.15
+  pin foot[2].R7[1] at -0.2cm -6.4cm -4.8cm strength 0.15
+  pin foot[2].R7[7] at 1.1cm -5.4cm -3.4cm strength 0.15
+  pin foot[2].R2[4] at 0.7cm -7.2cm -2.5cm strength 0.15
+  pin flipper[1].R7[1] at 1.8cm -5.5cm 3.6cm strength 0.3
+  pin flipper[1].R7[4] at 2.4cm -6.3cm 2.2cm strength 0.3
+  pin flipper[2].R7[4] at -3.5cm -5.5cm -2.7cm strength 0.3
+  pin flipper[2].R7[1] at -1.9cm -6.3cm -3.1cm strength 0.3
+  eye 5mm on body.R5[2]
+  eye 5mm on body.R5[4]
   up body.R24 to body.R1
   view 130 10

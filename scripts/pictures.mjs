@@ -1,4 +1,4 @@
-// Takes the pictures of the examples that the list of patterns shows. Run it after `pnpm build` when an example or the look of the model changes.
+// Takes the pictures of the examples that the list of patterns shows. Run it after `pnpm build` when an example or the look of the model changes. Names of examples after it take only those.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
@@ -15,7 +15,9 @@ await new Promise((done) => server.once("listening", done));
 mkdirSync(out, { recursive: true });
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
 const page = await browser.newPage({ viewport: { width: 1100, height: 800 } });
+const only = process.argv.slice(2);
 for (const key of Object.keys(EXAMPLES)) {
+  if (only.length && !only.includes(key)) continue;
   await page.goto(`http://127.0.0.1:${server.address().port}/`);
   await page.evaluate(() => { history.replaceState(null, ""); localStorage.clear(); localStorage.setItem("skein.shelf", "all"); });
   await page.reload();

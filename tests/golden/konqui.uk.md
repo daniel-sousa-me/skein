@@ -7,11 +7,11 @@
 
 ## Materials
 
-- Yarn: green, sport, green (#3fb53f), about 45 m (49 yd)
+- Yarn: green, sport, green (#4dbb4b), about 45 m (49 yd)
 - Yarn: yellow, sport, yellow (#f0c419), about 1 m (1 yd)
 - Yarn: red, sport, red (#d8322a), a little, to embroider with
 - Hook: 2.5 mm
-- Googly eyes: 2 x 10 mm
+- Googly eyes: 2 x 14 mm
 - Felt or foam for the antler: 2 x, 2 mm thick, yellow (#f7d21e)
 - Stuffing
 - Blunt yarn needle, to sew and to hide the ends
@@ -106,15 +106,15 @@ Fasten off.
 - Leg 1: stuff firmly.
 - Leg 2: stuff firmly.
 - Tail: stuff.
-- Sew body to round 9 of the head at stitch 16.
+- Sew body to round 15 of the head at stitch 14.
 - Sew tail to round 3 of the body at stitch 26.
 - Sew spine to round 7 of the body at stitch 18.
 - Sew spine to round 9 of the tail at stitch 4.
 - Sew spine to round 3 of the tail at stitch 2.
 - Sew arm 1 to round 9 of the body at stitch 5.
 - Sew arm 2 to round 9 of the body at stitch 11.
-- Fix one 10 mm eye to round 10 of the head at stitch 7.
-- Fix one 10 mm eye to round 10 of the head at stitch 25.
-- Glue the antler to round 14 of the head at stitch 4.
-- Glue the antler to round 14 of the head at stitch 22.
-- Embroider with red: round 5 of the head at stitch 11 → round 4 of the head at stitch 12 → round 4 of the head at stitch 14 → round 5 of the head at stitch 21.
+- Fix one 14 mm eye to round 11 of the head at stitch 8.
+- Fix one 14 mm eye to round 11 of the head at stitch 24.
+- Glue the antler to round 14 of the head at stitch 3.
+- Glue the antler to round 14 of the head at stitch 23.
+- Embroider with red: round 6 of the head at stitch 11 → round 7 of the head at stitch 14 → round 7 of the head at stitch 18 → round 6 of the head at stitch 21.

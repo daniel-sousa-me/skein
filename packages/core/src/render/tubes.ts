@@ -234,6 +234,26 @@ const plain = (kind: string) => kind === "sc" || kind === "esc" || kind === "rsc
 /** Stitches into a row further down lie in front of what they cover. */
 const lapOf = (s: Stitch) => s.lap ?? (s.below ? 0.9 : 0);
 
+/**
+ * A bobble or popcorn is a ball: its legs are longer than the row is high, so they bow out over the rows above
+ * and below. Gives the way across, the way up and the way out for a point `t` of the way up the leg on `side`.
+ */
+function ball(t: number, side: number, lifts: number, off: number): [number, number, number] {
+  const size = Math.min(0.8, 0.42 + 0.13 * lifts), end = Math.sqrt(1 - Math.min(1, 0.25 / (size * size)));
+  // From one end of the row to the other, the long way round.
+  const turn = (2 * t - 1) * BALL_END, out = size * (cos(turn) + end), a = side + off;
+  return [out * sin(a), 0.5 + size * sin(turn), out * cos(a)];
+}
+/** How far around the ball its legs reach on each side of the middle. */
+const BALL_END = 2.2;
+/** A bobble made between those of the round before has no room beside them, and comes to lie in front. */
+function crowded(pattern: Pattern, s: Stitch): number {
+  const base = s.anchors[0]?.stitch;
+  return base !== undefined && [base - 1, base, base + 1].some((id) => stitchAt(pattern, id)?.pops && pattern.stitches[id].part === s.part) ? 0.45 : 0;
+}
+/** How far the outside of a bobble stands out of the fabric, in stitch widths. */
+export const ballTop = (pattern: Pattern, s: Stitch): number => ball(0.5, 0, lifts(s.kind), 0)[2] + crowded(pattern, s) + 0.2;
+
 /** Stitches in a ring start at the ring and not in the middle of it. */
 function footing(pattern: Pattern, s: Stitch): number {
   const base = stitchAt(pattern, s.anchors[0]?.stitch);
@@ -296,6 +316,16 @@ function yarnRuns(pattern: Pattern): Run[] {
           for (let o = 0; o < overs(s.kind); o++) wrap(at, 0.45 + 0.2 * o, () => [0, (post < 0 ? -0.25 : 0) + bow]);
           continue;
         }
+        if (s.pops) {
+          // The loop goes up on one side of its leg and down on the other, over the ball that all the legs make.
+          const path = [0, 0.16, 0.33, 0.5, 0.67, 0.84, 1], half = 0.5 / Math.max(1, count - 1), front = crowded(pattern, s);
+          at(-0.2, 0.1, 0, -0.26 * s.pops, 0.5);
+          for (const [way, line] of [[-1, path], [1, path.slice().reverse()]] as const) for (const t of line) {
+            const [u, along, n] = ball(t, side, k, way * half * (0.6 + 1.6 * t * (1 - t)));
+            at(u, along, 0, s.pops * (n + front * 4 * t * (1 - t)), 0.35 + 2.6 * t * (1 - t));
+          }
+          continue;
+        }
         at(-0.3, 0.5, 0, -0.26, 0.7);
         const parts = legs ? 1 : k;
         for (let j = 0; j < parts; j++) {
@@ -336,7 +366,12 @@ function bridges(pattern: Pattern, r: number, runs: Run[]): void {
 
 function clearRuns(pattern: Pattern): Run[] {
   // Posts are a little darker than the tops, which `open` says.
-  return segments(pattern).map(({ a, b, kind, bulk }) => ({ knots: [a, b].map((top) => ({ u: 0, v: 0, n: 0, t: 1, r: 0.28 * bulk, open: kind === "post" ? 0.8 : 1, stitch: a, top, foot: top, under: -1 })), closed: false, smooth: false }));
+  return segments(pattern).map(({ a, b, kind, bulk }) => {
+    const s = pattern.stitches[a], r = 0.28 * bulk, knot = (top: number, n = 0): Knot => ({ u: 0, v: 0, n, t: 1, r, open: kind === "post" ? 0.8 : 1, stitch: a, top, foot: top, under: -1 });
+    if (kind !== "post" || !s.pops) return { knots: [knot(a), knot(b)], closed: false, smooth: false };
+    // A bobble bends out of the fabric between its two ends.
+    return { knots: [knot(a), { ...knot(a, s.pops * (ballTop(pattern, s) - r)), t: 0.5, foot: b }, knot(b)], closed: false, smooth: true };
+  });
 }
 
 function symbolRuns(pattern: Pattern): Run[] {

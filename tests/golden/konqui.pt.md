@@ -7,11 +7,11 @@
 
 ## Materiais
 
-- Fio: green, sport, verde (#3fb53f), cerca de 45 m
+- Fio: green, sport, verde (#4dbb4b), cerca de 45 m
 - Fio: yellow, sport, amarelo (#f0c419), cerca de 1 m
 - Fio: red, sport, vermelho (#d8322a), um pouco, para bordar
 - Agulha: 2.5 mm
-- Olhos móveis: 2 x 10 mm
+- Olhos móveis: 2 x 14 mm
 - Feltro ou espuma para antler: 2 x, 2 mm de espessura, amarelo (#f7d21e)
 - Enchimento
 - Agulha de lã sem bico, para coser e esconder as pontas
@@ -106,15 +106,15 @@ Rematar.
 - Leg 1: encher com firmeza.
 - Leg 2: encher com firmeza.
 - Tail: encher.
-- Coser body a: head, volta 9, ponto 16.
+- Coser body a: head, volta 15, ponto 14.
 - Coser tail a: body, volta 3, ponto 26.
 - Coser spine a: body, volta 7, ponto 18.
 - Coser spine a: tail, volta 9, ponto 4.
 - Coser spine a: tail, volta 3, ponto 2.
 - Coser arm 1 a: body, volta 9, ponto 5.
 - Coser arm 2 a: body, volta 9, ponto 11.
-- Fixar um olho de 10 mm em: head, volta 10, ponto 7.
-- Fixar um olho de 10 mm em: head, volta 10, ponto 25.
-- Colar antler em: head, volta 14, ponto 4.
-- Colar antler em: head, volta 14, ponto 22.
-- Bordar com red: head, volta 5, ponto 11 → head, volta 4, ponto 12 → head, volta 4, ponto 14 → head, volta 5, ponto 21.
+- Fixar um olho de 14 mm em: head, volta 11, ponto 8.
+- Fixar um olho de 14 mm em: head, volta 11, ponto 24.
+- Colar antler em: head, volta 14, ponto 3.
+- Colar antler em: head, volta 14, ponto 23.
+- Bordar com red: head, volta 6, ponto 11 → head, volta 7, ponto 14 → head, volta 7, ponto 18 → head, volta 6, ponto 21.

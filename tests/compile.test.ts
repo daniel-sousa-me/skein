@@ -752,6 +752,20 @@ describe("bobbles", () => {
   });
 });
 
+describe("bobbles in pictures", () => {
+  it("are a ball, with an eye on top of it and not inside", () => {
+    const p = compile(`${HEAD}part p (rounds spiral):\nR1: mr 6\nR2: inc x6\nR3: [sc, inc] x6\nR4-R5: sc 18\nR6: sc 8, dc4bobble, sc 9\nR7-R8: sc 18\nshape:\nstuff p firm\neye 4mm on p.R6[9]\n`).pattern!, x = simulate(p).positions;
+    const id = p.stitches.find((s) => s.legs)!.id, sc = p.stitches.find((s) => s.row === 6 && s.indexInRow === 1)!.id;
+    const out = (a: ArrayLike<number>, i: number, step: number) => Math.hypot(a[step * i], a[step * i + 2]);
+    const eye = accessories(p, x, [0, 1, 0]).positions, far = Math.max(...eye.filter((_, i) => i % 3 === 0).map((_, i) => out(eye, i, 3)));
+    for (const look of ["yarn", "clear"] as const) {
+      const t = tubes(p, look)(x), reach = (stitch: number) => Math.max(...Array.from(t.stitch).flatMap((s, i) => (s === stitch ? [out(t.at, i, 4) + t.at[4 * i + 3]] : [])));
+      expect(reach(id)).toBeGreaterThan(reach(sc) + 2);
+      expect(far).toBeGreaterThan(reach(id));
+    }
+  });
+});
+
 describe("clusters", () => {
   it("are one stitch with several legs in one place", () => {
     const r = compile(`${HEAD}part p (rounds spiral):\nR1: mr 6\nR2: [dc3tog in next, ch 1] x5, (dc2tog, ch 2, dc2tog) in next\n`), p = r.pattern!;

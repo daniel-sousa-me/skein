@@ -1,4 +1,4 @@
-import type { Pattern } from "../types.js";
+import type { Part, PartRow, Pattern } from "../types.js";
 
 export type Floor = { stitch: number; site: string }[];
 
@@ -62,4 +62,15 @@ export function findJoints(pattern: Pattern): Joints {
     });
   });
   return { floors, links, strandOf };
+}
+
+/** The stitches that the last round of a part leaves unworked. It stops before them, and is open there. */
+export function leftOpen(pattern: Pattern, part: Part): number[] {
+  const { stitches } = pattern, counted = (row: PartRow | undefined) => row?.stitches.filter((id) => stitches[id].counted) ?? [];
+  const last = part.rows[part.rows.length - 1];
+  if (part.mode === "rows" || part.ending === "close" || !last || last.stitches.some((id) => !stitches[id].counted && stitches[id].anchors.length)) return [];
+  const line = counted(last), before = counted(part.rows[part.rows.length - 2]), end = stitches[line[line.length - 1]]?.anchors ?? [];
+  const stop = end.length ? before.indexOf(end[end.length - 1].stitch) : -1;
+  // One stitch may be passed over at the end of a round that closes.
+  return stop < 0 || before.length - stop < 3 ? [] : before.slice(stop + 1);
 }

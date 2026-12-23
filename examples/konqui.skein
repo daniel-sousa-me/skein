@@ -5,7 +5,7 @@ studio "La Fábrica de Miritich"
 license CC BY-SA 3.0
 source "https://kde.org/fundraisers/yearend2025/thanks_paypal/konqipattern.pdf"
 # The pattern gives no gauge, and says little about where the parts are sewn.
-yarn green: sport #3fb53f
+yarn green: sport #4dbb4b
 yarn yellow: sport #f0c419
 yarn red: sport #d8322a
 hook 2.5mm
@@ -71,7 +71,7 @@ shape:
   stuff leg[1] firm
   stuff leg[2] firm
   stuff tail medium
-  sew body.R13 to head.R9[16] turn 90
+  sew body.R13 to head.R15[14] turn 110
   sew tail.R11 to body.R3[26]
   sew spine.R0[1] to body.R7[18]
   sew spine.R0[9] to tail.R9[4]
@@ -79,10 +79,10 @@ shape:
   sew arm[1].R5 to body.R9[5]
   sew arm[2].R5 to body.R9[11]
   up body.R0 to body.R13
-  view 8 12
-  eye 10mm googly on head.R10[7]
-  eye 10mm googly on head.R10[25]
-  cut antler #f7d21e 2mm: -3 0, 3 0, 4 10, 12 6, 14 12, 6 16, 8 27, 1 28, -1 19, -7 26, -11 21, -4 13
-  glue antler to head.R14[4] standing turn 90
-  glue antler to head.R14[22] standing turn 90 mirrored
-  embroider red head.R5[11] to head.R4[12] to head.R4[14] to head.R5[21]
+  view 325 14
+  eye 14mm googly on head.R11[8]
+  eye 14mm googly on head.R11[24]
+  cut antler #f7d21e 2mm: -4 0, 4 0, 4 10, 12 1, 17 9, 9 17, 13 27, 6 32, 2 23, 2 33, -5 33
+  glue antler to head.R14[3] standing turn 90 lean 10
+  glue antler to head.R14[23] standing turn 90 lean 10 mirrored
+  embroider red head.R6[11] to head.R7[14] to head.R7[18] to head.R6[21]
