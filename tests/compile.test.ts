@@ -495,7 +495,8 @@ describe("the yarn and the symbols", () => {
         expect(Math.min(...near.map((q) => Math.hypot(...[0, 1, 2].map((k) => t.at[4 * i + k] - x[3 * q + k])))), `${source.slice(0, 60)} ${look} ${s.part} R${s.row} ${s.kind}`).toBeLessThan(3.5 * w);
       }
     }
-  });
+    // Every example in three looks: the time grows with the shelf.
+  }, 120_000);
   it("follow one unbroken strand through each piece", () => {
     const { p, t } = at(read("examples/ball.skein"), "yarn");
     // The strand, the magic ring, and the end that closes the last round.
