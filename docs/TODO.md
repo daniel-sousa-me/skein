@@ -55,6 +55,8 @@ Ideas from the brainstorm of the library, not yet chosen between:
 
 Good enough to work with. Improve it when a real pattern needs it, with a general rule.
 
+- Patterns in the public domain that were written down but do not show well yet: a tam-o'-shanter of 1918, whose crown ruffles where 224 stitches are gathered into 112 and whose band needs 16 ties; a scalloped edging of 1883 (in the examples as a test pattern), whose 11 stitches on a loop of 5 chains come out as lumps; and Dillmont's close shell stitch, which is worked one way with the thread cut after each row, which the format cannot say.
+- Not in the language yet, found while writing down published patterns: stitches into the free loops that `blo` or `flo` leave (flippers, legs), a slip stitch into a finished piece, a row through two layers at once, a puff whose first leg has no yarn over, and a decrease whose legs go into chains just made.
 - Petals on long chain loops can fold over the middle.
 - Rounds that begin in the middle of a joined piece stretch the yarn.
 - Parts pass through each other, and nothing rests on the ground: the octopus stands on tiptoe.

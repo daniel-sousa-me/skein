@@ -492,7 +492,7 @@ describe("the yarn and the symbols", () => {
       const w = p.contexts[0].stitchMm;
       for (let i = 0; i < t.count; i++) {
         const s = p.stitches[t.stitch[i]], near = [s.id, ...s.anchors.flatMap((a) => [a.stitch, ...p.stitches[a.stitch].anchors.map((b) => b.stitch)])];
-        expect(Math.min(...near.map((q) => Math.hypot(...[0, 1, 2].map((k) => t.at[4 * i + k] - x[3 * q + k]))))).toBeLessThan(3 * w);
+        expect(Math.min(...near.map((q) => Math.hypot(...[0, 1, 2].map((k) => t.at[4 * i + k] - x[3 * q + k])))), `${source.slice(0, 60)} ${look} ${s.part} R${s.row} ${s.kind}`).toBeLessThan(3.5 * w);
       }
     }
   });

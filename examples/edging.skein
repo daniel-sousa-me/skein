@@ -1,0 +1,46 @@
+# A narrow lace edging: a heading of open spaces along one side, and a row of small round scallops along the other.
+pattern "Scallop lace edging"
+author "Marie Louise Kerzman"
+license public domain
+source "Crochet Series No. 4: Fine Designs for Lace Edgings, Insertions, 1883, No. 16. https://archive.org/details/crochetseriesno101kerz"
+yarn rose: thread #d4838f
+hook 1.5mm
+gauge 40 sc x 44 rows = 10cm
+
+part edging (rows):
+  R0: ch 9 (9)
+  # 1 dc in the 5th of the 9 chains, 5 ch, 1 sc in the 1st chain.
+  R1: skip 4, dc, ch 5, skip 3, sc (7)
+  # 11 sc around the 5 chains, 2 ch, 1 dc around the chains that come after the dc: here, the 4 chains skipped in row 1.
+  R2: (sc 11) in sp, ch 2, skip 1, dc in edging.R0[8] (14)
+  # 4 ch (a dc and 1 chain), 1 dc around the chains after the dc of the last row, 5 ch, 1 sc in the 4th sc. The other 7 sc stay free.
+  R3: tch 3 as dc, ch 1, dc in sp, ch 5, skip 3, sc, leave (9)
+  R4: (sc 11) in sp, ch 2, dc in sp, skip 1 (14)
+  note "Repeat rows 2 and 3 alternately for the length you want. Here there are 8 scallops."
+  R5: tch 3 as dc, ch 1, dc in sp, ch 5, skip 3, sc, leave (9)
+  R6: (sc 11) in sp, ch 2, dc in sp, skip 1 (14)
+  R7: tch 3 as dc, ch 1, dc in sp, ch 5, skip 3, sc, leave (9)
+  R8: (sc 11) in sp, ch 2, dc in sp, skip 1 (14)
+  R9: tch 3 as dc, ch 1, dc in sp, ch 5, skip 3, sc, leave (9)
+  R10: (sc 11) in sp, ch 2, dc in sp, skip 1 (14)
+  R11: tch 3 as dc, ch 1, dc in sp, ch 5, skip 3, sc, leave (9)
+  R12: (sc 11) in sp, ch 2, dc in sp, skip 1 (14)
+  R13: tch 3 as dc, ch 1, dc in sp, ch 5, skip 3, sc, leave (9)
+  R14: (sc 11) in sp, ch 2, dc in sp, skip 1 (14)
+  R15: tch 3 as dc, ch 1, dc in sp, ch 5, skip 3, sc, leave (9)
+  R16: (sc 11) in sp, ch 2, dc in sp, skip 1 (14)
+  fasten off
+
+shape:
+  lay edging
+  # Blocked: each scallop is drawn out from the heading, and the heading is held straight.
+  tie edging.R2[4] to edging.R2[14] 1.6cm
+  tie edging.R4[4] to edging.R4[14] 1.6cm
+  tie edging.R6[4] to edging.R6[14] 1.6cm
+  tie edging.R8[4] to edging.R8[14] 1.6cm
+  tie edging.R10[4] to edging.R10[14] 1.6cm
+  tie edging.R12[4] to edging.R12[14] 1.6cm
+  tie edging.R14[4] to edging.R14[14] 1.6cm
+  tie edging.R16[4] to edging.R16[14] 1.6cm
+  tie edging.R2[14] to edging.R16[14] 7.3cm
+  view 0 0

@@ -24,6 +24,8 @@ export function spoken(text: string, terms: Terms): string {
     .replace(/\bRnds\b/g, "Rnd")
     .replace(/([\p{L}]+)(\d+)tog\b/gu, (_, st: string, n: string) => `${st} ${n} together`)
     .replace(/(^|[^\p{L}\p{N}])x(\d+)/gu, (_, before: string, n: string) => `${before.trim() ? before : ""}, ${n} x`)
+    // `5-dc popcorn` is said as 5 double crochet.
+    .replace(new RegExp(`(\\d)-(?=(?:${known})(?![\\p{L}\\p{N}-]))`, "gu"), "$1 ")
     .replace(new RegExp(`(?<![\\p{L}\\p{N}-])(?:${known})(?![\\p{L}\\p{N}-])`, "gu"), (w) => words.get(w)!)
     .replace(/[[\]()]/g, ",").replace(/\s+,/g, ",").replace(/,(\s*,)+/g, ",").replace(/([:.]) ?,/g, "$1 ").replace(/^,\s*|,\s*$/g, "").replace(/\s+/g, " ").replace(/,(?=\S)/g, ", ").trim();
 }

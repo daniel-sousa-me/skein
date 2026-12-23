@@ -1,0 +1,38 @@
+# A band of filet crochet, nine meshes wide, with a small figure of solid meshes that steps across the open net.
+pattern "Filet insertion"
+author "Hugo W. Kirchmaier"
+license public domain
+source "The New Filet Crochet Book, 1912, insertion No. 16 (Fig. 2). https://archive.org/details/newfiletcrochetb00kirc"
+yarn ecru: thread #e9dcc0
+hook 1.25mm
+gauge 48 sc x 32 rows = 10cm
+
+part insertion (rows):
+  note "An open mesh is 2 chains and a double crochet, and a solid mesh is 2 double crochet in their place and a double crochet. The 5 chains to turn are the first double crochet and the 2 chains of the first mesh."
+  R0: ch 28 (28)
+  # Row 1: 6 open, 2 solid, 1 open.
+  R1: tch 3 as dc, [ch 2, skip 2, dc] x6, dc 6, ch 2, skip 2, dc (28)
+  # Row 2: 2 open, 1 solid, 1 open, 3 solid, 2 open.
+  R2: tch 3 as dc, [ch 2, skip 2, dc] x2, dc 3, ch 2, skip 2, dc, [(dc 2) in sp, dc] x3, [ch 2, skip 2, dc] x2 (28)
+  # Row 3: the same as row 2.
+  R3: tch 3 as dc, [ch 2, skip 2, dc] x2, dc 3, ch 2, skip 2, dc, dc 3, (dc 2) in sp, dc, dc 3, [ch 2, skip 2, dc] x2 (28)
+  # Row 4: 6 open, 2 solid, 1 open.
+  R4: tch 3 as dc, [ch 2, skip 2, dc] x6, dc 3, (dc 2) in sp, dc, ch 2, skip 2, dc (28)
+  note "Repeat from row 2 until you have the length desired. Here the three rows are worked four times."
+  R5: tch 3 as dc, [ch 2, skip 2, dc] x2, dc 3, ch 2, skip 2, dc, [(dc 2) in sp, dc] x3, [ch 2, skip 2, dc] x2 (28)
+  R6: tch 3 as dc, [ch 2, skip 2, dc] x2, dc 3, ch 2, skip 2, dc, dc 3, (dc 2) in sp, dc, dc 3, [ch 2, skip 2, dc] x2 (28)
+  R7: tch 3 as dc, [ch 2, skip 2, dc] x6, dc 3, (dc 2) in sp, dc, ch 2, skip 2, dc (28)
+  R8: tch 3 as dc, [ch 2, skip 2, dc] x2, dc 3, ch 2, skip 2, dc, [(dc 2) in sp, dc] x3, [ch 2, skip 2, dc] x2 (28)
+  R9: tch 3 as dc, [ch 2, skip 2, dc] x2, dc 3, ch 2, skip 2, dc, dc 3, (dc 2) in sp, dc, dc 3, [ch 2, skip 2, dc] x2 (28)
+  R10: tch 3 as dc, [ch 2, skip 2, dc] x6, dc 3, (dc 2) in sp, dc, ch 2, skip 2, dc (28)
+  R11: tch 3 as dc, [ch 2, skip 2, dc] x2, dc 3, ch 2, skip 2, dc, [(dc 2) in sp, dc] x3, [ch 2, skip 2, dc] x2 (28)
+  R12: tch 3 as dc, [ch 2, skip 2, dc] x2, dc 3, ch 2, skip 2, dc, dc 3, (dc 2) in sp, dc, dc 3, [ch 2, skip 2, dc] x2 (28)
+  R13: tch 3 as dc, [ch 2, skip 2, dc] x6, dc 3, (dc 2) in sp, dc, ch 2, skip 2, dc (28)
+  fasten off
+
+shape:
+  lay insertion
+  # Blocked square: both ends of the foundation chain and of row 1 are held at the width of 9 meshes.
+  tie insertion.R0[1] to insertion.R0[28] 5.6cm
+  tie insertion.R1[1] to insertion.R1[28] 5.6cm
+  view 0 0

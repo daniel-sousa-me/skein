@@ -1,0 +1,70 @@
+# A small green Android robot, worked in one piece from the feet up to the domed head, with two arms sewn on.
+pattern "Bugdroid"
+author "Joseph Engelhardt"
+license CC BY 4.0
+source "https://github.com/jgengelhardt/crochet-FOSS-mascots"
+credit "Adapted from the Android robot (Bugdroid), created and shared by Google and used according to terms described in the Creative Commons 3.0 Attribution License."
+yarn green: worsted #3ddc84
+yarn black: worsted #1a1a1a
+hook 3.5mm
+gauge 20 sc x 22 rows = 10cm
+
+part leg x2 (rounds spiral):
+  R1: mr 8 (8)
+  R2: blo sc 8 (8)
+  R3-R5: sc 8 (8)
+  note "Make the first leg and cut the yarn. Make the second leg, and do not cut the yarn."
+
+part body (rounds spiral):
+  note "Join the legs into a figure eight: chain 2 from the second leg and work into the first leg. Count 7 stitches around each leg and the 2 chains from both sides, 18 in all."
+  R0: on leg[1].R5[1..7], ch 2, on leg[2].R5[1..7] (18)
+  note "Rounds 1 and 2 here are rounds 6 and 7 of the original, and so on up to the head. Work into the chain from both sides. It is tight, so move an increase by one stitch if it would fall in the chain."
+  R1: [flo sc 2, flo inc] x6 (24)
+  R2: [sc 3, inc] x6 (30)
+  note "Stuff the legs."
+  R3: blo sc 30 (30)
+  R4-R13: sc 30 (30)
+  note "Stuff the body. The neck comes next: a valley that folds in, then out again."
+  R14: [blo sc 3, blo dec] x6 (24)
+  R15: [blo sc 2, blo dec] x6 (18)
+  R16: [flo sc 2, flo inc] x6 (24)
+  R17: [flo sc 3, flo inc] x6 (30)
+  note "The head curves up into a dome."
+  R18: blo sc 30 (30)
+  R19: sc 30 (30)
+  R20: [sc 3, dec] x6 (24)
+  R21: [sc 2, dec] x6 (18)
+  note "Stuff the head."
+  R22: [sc, dec] x6 (12)
+  R23: dec x6 (6)
+  note "Stuff the head again, then sew closed. Look along the folds by the legs and the neck for a visible seam, and place the arms, eyes and antennae so that it is on the back."
+  close
+
+part arm x2 (rounds spiral):
+  R1: mr 4 (4)
+  R2: inc x4 (8)
+  R3-R9: sc 8 (8)
+  note "Stuff."
+  R10: dec x4 (4)
+  note "Sew closed, then sew to the body."
+  close
+
+part antenna x2 (rows):
+  note "The original does not make the antennae apart: slip stitch into the head where you want one, chain 2, slip stitch into the second chain from the hook, and slip stitch back into the head. This file cannot write stitches into a finished surface, so each antenna stands here as a piece of its own that is sewn on."
+  R0: ch 2 (2)
+  R1: skip 1, slst (1)
+
+shape:
+  stuff leg firm
+  stuff body firm
+  stuff arm medium
+  sew arm[1].R10 to body.R12[3]
+  sew arm[2].R10 to body.R12[18]
+  tie arm[1].R1[1] to body.R5[3] 1cm strength 0.5
+  tie arm[2].R1[1] to body.R5[18] 1cm strength 0.5
+  sew antenna[1].R0 to body.R21[4]
+  sew antenna[2].R0 to body.R21[9]
+  eye 6mm on body.R19[8]
+  eye 6mm on body.R19[13]
+  up body.R1 to body.R20
+  view 0 10

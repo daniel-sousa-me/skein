@@ -9,9 +9,9 @@ import { mainYarn, stageOf } from "./stage.js";
 import { Icon, Mark, Menu, MenuItem, Sheet } from "./ui.js";
 
 /** The order of the examples. */
-const ORDER = ["ball", "bear", "cat", "granny", "beanie", "cup", "swatch-sc", "swatch-dc", "disc", "ruffle"];
+const ORDER = ["konqui", "tux", "cat", "bugdroid", "granny", "filet", "belt", "beanie", "bear", "ball", "edging", "cup", "swatch-sc", "swatch-dc", "disc", "ruffle"];
 /** Patterns that try the program more than they please a crocheter. They show where the program is being worked on. */
-const TESTS = new Set(["cup", "swatch-sc", "swatch-dc", "disc", "ruffle"]);
+const TESTS = new Set(["edging", "cup", "swatch-sc", "swatch-dc", "disc", "ruffle"]);
 const WORKSHOP = import.meta.env.DEV || import.meta.env.VITE_SHELF === "all";
 export const START = `# A new pattern. Say here what it is.
 pattern "My pattern"

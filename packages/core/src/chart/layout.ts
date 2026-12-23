@@ -242,7 +242,9 @@ export function layChart(pattern: Pattern, part: Part): Chart {
       add(join, row.number, loop ? [f.at, topOf(f) + 0.06] : [nodes[nodes.length - 1].at + 0.6 + CHAIN * trailing.length, topOf(nodes[nodes.length - 1])], [], [1, 0]);
     }
     const f = nodes[0], v = (base(f) + topOf(f)) / 2;
-    chart.starts.push({ row: row.number, at: spot([f.at - forward * (1.15 + (!turning.length ? 0 : turning.length * CHAIN > topOf(f) - base(f) + 1 ? 2.2 : 0.8)) * unit(v), v]) });
+    // The number stands clear of the legs of a decrease that the row begins with.
+    const out = loop ? f.at : f.feet.reduce((x, p) => (forward > 0 ? Math.min(x, p[0]) : Math.max(x, p[0])), f.at);
+    chart.starts.push({ row: row.number, at: spot([out - forward * (1.15 + (!turning.length ? 0 : turning.length * CHAIN > topOf(f) - base(f) + 1 ? 2.2 : 0.8)) * unit(v), v]) });
     before = row;
   });
 

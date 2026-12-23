@@ -1,4 +1,4 @@
-// Takes the pictures of the examples that the list of patterns shows. Run it after `pnpm build` when an example or the look of the model changes.
+// Takes the pictures of the examples that the list of patterns shows. Run it after `VITE_SHELF=all pnpm build`, which also shows the test patterns, when an example or the look of the model changes.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
