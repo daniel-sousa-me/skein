@@ -1,8 +1,11 @@
-import { compile, EXAMPLES, EXTENSION, REFERENCE, TITLE } from "@skein/core";
+import { compile, EXAMPLES, EXTENSION, REFERENCE, TITLE, workSteps } from "@skein/core";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { about, forget, library, nameOf, type Saved } from "./store.js";
 import { saveFile } from "./share.js";
-import { Menu, MenuItem, Sheet } from "./ui.js";
+import { readPlace } from "./progress.js";
+import { piecesOf, Shape } from "./score.js";
+import { mainYarn, stageOf } from "./stage.js";
+import { Icon, Mark, Menu, MenuItem, Sheet } from "./ui.js";
 
 /** The order of the examples. */
 const ORDER = ["ball", "bear", "cat", "granny", "beanie", "cup", "swatch-sc", "swatch-dc", "disc", "ruffle"];
@@ -25,7 +28,7 @@ export function Home({ onSaved, onExample, onText, onGuide }: Props) {
   const [mine, setMine] = useState(library), [gone, setGone] = useState<{ name: string; undo(): void }>(), [adding, setAdding] = useState(false), [over, setOver] = useState(false);
   const examples = useMemo(() => ORDER.filter((k) => EXAMPLES[k]).concat(Object.keys(EXAMPLES).filter((k) => !ORDER.includes(k))).map((key) => {
     const source = EXAMPLES[key], { pattern } = compile(source);
-    return { key, name: nameOf(source), about: about(source), stitches: pattern!.stitches.filter((s) => s.counted).length };
+    return { key, name: nameOf(source), about: about(source), stitches: pattern!.stitches.filter((s) => s.counted).length, colors: stageOf(mainYarn(pattern!)) };
   }), []);
   const [problem, setProblem] = useState<string>();
   /** Takes a pattern in, or says why not, so that nobody lands on an empty page. */
@@ -44,39 +47,50 @@ export function Home({ onSaved, onExample, onText, onGuide }: Props) {
     return () => { removeEventListener("dragover", on); removeEventListener("dragleave", off); removeEventListener("drop", drop); };
   }, [read]);
   const remove = (s: Saved) => { setGone({ name: nameOf(s.source), undo: forget(s.id) }); setMine(library()); };
-  const broken = useMemo(() => new Set(mine.filter((s) => !compile(s.source).ok).map((s) => s.id)), [mine]);
+  /** What each pattern looks like as a small shape, with the rows that are made. */
+  const looks = useMemo(() => new Map(mine.map((s) => {
+    const result = compile(s.source), { pattern } = result;
+    if (!result.ok || !pattern) return [s.id, undefined];
+    const steps = workSteps(result, { terms: "us" }), place = readPlace(s.id), at = place?.step === "finished" ? steps.length : place ? steps.findIndex((q) => q.id === place.step) : -1;
+    const pieces = piecesOf(pattern, steps, at), largest = pieces.reduce((best, p) => (p.counts.length > best.counts.length ? p : best), pieces[0]);
+    return [s.id, { colors: stageOf(mainYarn(pattern)), piece: pieces.find((p) => p.now) ?? largest }];
+  })), [mine]);
   // What somebody has begun is among their own patterns.
   const fresh = examples.filter((e) => !mine.some((s) => s.from === e.key));
   return (
     <div className="home" data-over={over || undefined}>
       <header>
-        <strong className="brand">{TITLE}</strong><span className="title" />
+        <strong className="brand"><Mark />{TITLE}</strong><span className="title" />
         <button type="button" onClick={() => onGuide("all")}>How to crochet</button>
       </header>
       <main>
-        <div className="shelf"><h1>Your patterns</h1><button type="button" className={mine.length ? undefined : "primary"} onClick={() => setAdding(true)}>Add a pattern</button></div>
+        <div className="shelf"><h1>Your patterns</h1>{mine.length > 0 && <button type="button" className="primary" onClick={() => setAdding(true)}><Icon name="plus" /><span>Add<i> a pattern</i></span></button>}</div>
         {mine.length ? (
-          <ul className="cards mine">{mine.map((s) => (
-            <li key={s.id}>
-              <button type="button" className="card" onClick={() => onSaved(s)}>
-                {s.picture || s.from ? <img src={s.picture ?? `./examples/${s.from}.webp`} alt="" width="320" height="320" /> : <i className="no-picture" />}
-                <b>{nameOf(s.source)}</b>
-                <span>{broken.has(s.id) ? "The file has an error" : s.share === undefined || s.share === 0 ? "Not started" : s.share >= 1 ? "Finished" : s.where}</span>
-                <progress value={s.share ?? 0} aria-label={`${Math.floor((s.share ?? 0) * 100)}% done`} />
-              </button>
-              <Menu label={`More for ${nameOf(s.source)}`} icon="more" side="right">{(close) => <>
-                <MenuItem title="Save as a file" onClick={() => { close(); saveFile(s.source); }} />
-                <MenuItem title="Remove" onClick={() => { close(); remove(s); }} />
-              </>}</Menu>
-            </li>
-          ))}</ul>
-        ) : <p className="welcome">Skein shows a crochet pattern as a model, lists what it takes, and counts every stitch with you. Patterns you add or begin are kept here, with how far you are. Add one of your own, or begin with an example.</p>}
+          <ul className="blanket mine">{mine.map((s) => {
+            const look = looks.get(s.id), share = Math.floor((s.share ?? 0) * 100);
+            return (
+              <li key={s.id} className="staged" style={look?.colors}>
+                <button type="button" className="card" onClick={() => onSaved(s)}>
+                  {(s.picture || s.from) && <img src={s.picture ?? `./examples/${s.from}.webp`} alt="" width="320" height="320" />}
+                  <span className="card-text"><b>{nameOf(s.source)}</b>
+                    <span>{!look ? "The file has an error" : !s.share ? "Not started" : s.share >= 1 ? "Finished" : s.where}</span>
+                    {share > 0 && share < 100 && <span>{share}% done</span>}</span>
+                  {look?.piece && <Shape piece={{ ...look.piece, colors: look.piece.colors.map(() => "currentColor") }} wide={56} high={64} />}
+                </button>
+                <Menu label={`More for ${nameOf(s.source)}`} icon="more" side="right">{(close) => <>
+                  <MenuItem title="Save as a file" onClick={() => { close(); saveFile(s.source); }} />
+                  <MenuItem title="Remove" onClick={() => { close(); remove(s); }} />
+                </>}</Menu>
+              </li>
+            );
+          })}</ul>
+        ) : <div className="welcome"><p>Skein shows a crochet pattern as a model, lists what it takes, and counts every stitch with you. Add a pattern of your own, or begin with an example.</p><p><button type="button" className="primary" onClick={() => setAdding(true)}><Icon name="plus" />Add a pattern</button></p></div>}
         {fresh.length > 0 && <>
           <h2>Examples</h2>
-          <ul className="cards">{fresh.map((e) => (
-            <li key={e.key}><button type="button" className="card" onClick={() => onExample(e.key)}>
+          <ul className="blanket">{fresh.map((e) => (
+            <li key={e.key} className="staged" style={e.colors}><button type="button" className="card" title={e.about} onClick={() => onExample(e.key)}>
               <img src={`./examples/${e.key}.webp`} alt="" loading="lazy" width="320" height="320" />
-              <b>{e.name}</b><span>{e.about}</span><small>{e.stitches.toLocaleString("en")} stitches</small>
+              <span className="card-text"><b>{e.name}</b><span>{e.stitches.toLocaleString("en")} stitches</span></span>
             </button></li>
           ))}</ul>
         </>}

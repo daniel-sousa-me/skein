@@ -1,4 +1,7 @@
+import type { Look } from "@skein/core";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { vee } from "./score.js";
+import { change, useSettings } from "./store.js";
 
 interface SegmentedProps<T extends string> { label: string; value: T; options: { value: NoInfer<T>; label: string; title?: string }[]; onChange(v: NoInfer<T>): void }
 
@@ -11,12 +14,18 @@ export function Segmented<T extends string>({ label, value, options, onChange }:
 }
 
 const PATHS: Record<string, string> = {
-  back: "M15 5l-7 7 7 7", search: "M10.5 4a6.5 6.5 0 1 0 0 13a6.5 6.5 0 1 0 0 -13M15.5 15.5L20 20", more: "M5 12h.01M12 12h.01M19 12h.01", close: "M6 6l12 12M18 6L6 18",
-  overview: "M4 5h16v14H4zM4 10h16M9 10v9", make: "M5 19L16 8M16 8a2.5 2.5 0 1 1 3 -3.5q.5 2 -1.5 3l-2 1", read: "M12 6q-4 -3 -8 -1v13q4 -2 8 1q4 -3 8 -1V5q-4 -2 -8 1v13", edit: "M8 7l-5 5 5 5M16 7l5 5-5 5",
-  large: "M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5", small: "M4 9h5V4M20 9h-5V4M4 15h5v5M20 15h-5v5", eye: "M2 12q4 -6 10 -6t10 6q-4 6 -10 6t-10 -6M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0 -6", centre: "M12 3v4M12 17v4M3 12h4M17 12h4M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0 -6",
+  back: "M15 4 7 12l8 8", more: "M5 12h.01M12 12h.01M19 12h.01", close: "M6 6l12 12M18 6 6 18", plus: "M12 5v14M5 12h14",
+  left: "M20 12H4M10 6l-6 6 6 6", right: "M4 12h16M14 6l6 6-6 6", up: "M12 20V4M6 10l6-6 6 6", down: "M12 4v16M6 14l6 6 6-6",
+  large: "M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5", small: "M4 9h5V4M20 9h-5V4M4 15h5v5M20 15h-5v5", centre: "M4 11a8 8 0 1 1 1.500 5.500M4 5v6h6",
+  view: "M4 7h9M19 7h1M16 4.500a2.500 2.500 0 1 0 0 5a2.500 2.500 0 1 0 0-5M4 17h1M11 17h9M8 14.500a2.500 2.500 0 1 0 0 5a2.500 2.500 0 1 0 0-5",
+  speak: "M4 9.500v5h3.500L12 18V6L7.500 9.500ZM15.500 9a4 4 0 0 1 0 6M18.300 6.500a8 8 0 0 1 0 11", note: "M4 20l1-4.500L16.500 4 20 7.500 8.500 19ZM14 6.500 17.500 10",
+  help: "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M9.500 9.500a2.500 2.500 0 1 1 3.500 2.300c-.8.4-1 .9-1 1.700M12 16.700v.01",
+  stuff: "M6 15a4 4 0 0 1 0-7 5 5 0 0 1 9-1.500A4.500 4.500 0 0 1 18.500 15 4 4 0 0 1 12 18a4 4 0 0 1-6-3Z",
+  needle: "M4 20 17 7M17 7c-1-2 1-4 3-3s1 4-1 4c-1 0-2-1-2-1ZM19 5c-6-3-9 1-11 0S4 2 3 5", hook: "M5 20 17 7.500c1.500-1.700 0-4-2-3.200L13.500 5.500",
+  cut: "M6 4.500a2.500 2.500 0 1 0 0 5a2.500 2.500 0 1 0 0-5M6 14.500a2.500 2.500 0 1 0 0 5a2.500 2.500 0 1 0 0-5M8 8.500 20 17M8 15.500 20 7",
 };
 export function Icon({ name }: { name: string }) {
-  return <svg className="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={name === "more" ? 3 : 1.9} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={PATHS[name]} /></svg>;
+  return <svg className="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={name === "more" ? 4 : 2.3} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={PATHS[name]} /></svg>;
 }
 
 /** A button that opens a small panel. It closes on a choice, on Escape, and on a tap outside. */
@@ -31,13 +40,25 @@ export function Menu({ label, icon, text, side = "left", children }: { label: st
   }, [open]);
   return (
     <div className="menu" ref={box}>
-      <button type="button" aria-expanded={open} aria-label={text ? undefined : label} title={label} className={text ? undefined : "square"} onClick={() => setOpen(!open)}><Icon name={icon} />{text}</button>
+      <button type="button" aria-expanded={open} aria-label={text ?? label} title={label} className={text ? undefined : "square"} onClick={() => setOpen(!open)}><Icon name={icon} />{text && <span>{text}</span>}</button>
       {open && <div className="menu-panel" data-side={side} role="group" aria-label={label}>{children(() => setOpen(false))}</div>}
     </div>
   );
 }
 export function MenuItem({ title, detail, disabled, onClick }: { title: string; detail?: string; disabled?: boolean; onClick(): void }) {
   return <button type="button" className="menu-item" disabled={disabled} onClick={onClick}><b>{title}</b>{detail && <small>{detail}</small>}</button>;
+}
+
+/** Where the model is above the words, and not beside them. */
+export const NARROW = "(max-width: 820px) and (orientation: portrait), (max-width: 560px)";
+/** One finished stitch. */
+export function Mark() { return <svg className="logo" viewBox="0 0 24 24" aria-hidden="true"><path d={vee(1, 1, 22)} /></svg>; }
+
+const LOOKS: Record<Look, [label: string, detail: string]> = { yarn: ["Yarn", "As the finished piece will look"], clear: ["Clear", "One plain bar for each stitch, easy to count"], symbols: ["Symbols", "A sign for each stitch, as in crochet charts"] };
+/** How the model is drawn. While making it is remembered by itself, as single stitches count there. */
+export function Looks({ making }: { making: boolean }) {
+  const settings = useSettings(), look = making ? settings.makeLook : settings.look;
+  return <div className="looks" role="group" aria-label="Look">{(Object.keys(LOOKS) as Look[]).map((l) => <button key={l} type="button" title={LOOKS[l][1]} aria-pressed={l === look} onClick={() => change(making ? { makeLook: l } : { look: l })}><i />{LOOKS[l][0]}</button>)}</div>;
 }
 
 /** A window over the app. */

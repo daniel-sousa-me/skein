@@ -15,6 +15,7 @@ export { colorName } from "./data/colors.js";
 export { exportWritten, extras, sizeText, workSteps, writtenLines, type Move, type Terms, type WorkStep, type WrittenLine } from "./export/written.js";
 export { charts, type PartChart } from "./chart/chart.js";
 export { layChart, type Chart, type Sign } from "./chart/layout.js";
+export { strokes, type Stroke } from "./chart/signs.js";
 export { exportPage } from "./export/page.js";
 export { yarnNeeds, type YarnNeed } from "./export/yarn.js";
 export { inspect, type InspectResult } from "./inspect/inspect.js";

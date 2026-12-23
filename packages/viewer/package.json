@@ -32,6 +32,7 @@
     "vite": "^8.4.5"
   },
   "dependencies": {
-    "@codemirror/autocomplete": "^6.20.4"
+    "@codemirror/autocomplete": "^6.20.4",
+    "@fontsource/m-plus-rounded-1c": "^5.3.1"
   }
 }

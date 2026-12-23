@@ -8,11 +8,12 @@ import { saveFile } from "./share.js";
 import { Workspace } from "./Workspace.js";
 
 export function App({ opened: first, syncKey, notice: said }: Start) {
-  const [opened, setOpened] = useState(first), [guided, setGuided] = useState<string>(), [notice, setNotice] = useState(said), { terms } = useSettings();
+  const [opened, setOpened] = useState(first), [guided, setGuided] = useState<{ id: string; also?: string[] }>(), [notice, setNotice] = useState(said), { terms } = useSettings();
   const open = useCallback((o: Opened) => {
     history.pushState({ id: o.id, from: o.from, tab: o.tab } satisfies Page, "");
     setOpened(o);
   }, []);
+  const onGuide = useCallback((id: string, also?: string[]) => setGuided({ id, also }), []);
   const home = useCallback(() => { history.pushState(null, ""); setOpened(undefined); }, []);
   useEffect(() => {
     // A shared link opens on top of the list, so that the way back leads there.
@@ -27,10 +28,10 @@ export function App({ opened: first, syncKey, notice: said }: Start) {
     <>
       {opened || syncKey ? (
         <Guard key={opened?.id ?? "file"} source={opened?.source} onHome={syncKey ? undefined : home}>
-          <Workspace opened={opened} syncKey={syncKey} onHome={home} onGuide={setGuided} />
+          <Workspace opened={opened} syncKey={syncKey} onHome={home} onGuide={onGuide} />
         </Guard>
-      ) : <Home onSaved={(s) => open(openSaved(s))} onExample={(k) => open(openExample(k))} onText={(t, edit) => open(openText(t, edit ? "edit" : "overview"))} onGuide={setGuided} />}
-      {guided !== undefined && <GuideSheet key={guided} id={guided} terms={terms} onOpen={setGuided} onClose={() => setGuided(undefined)} />}
+      ) : <Home onSaved={(s) => open(openSaved(s))} onExample={(k) => open(openExample(k))} onText={(t, edit) => open(openText(t, edit ? "edit" : "overview"))} onGuide={onGuide} />}
+      {guided !== undefined && <GuideSheet key={guided.id} id={guided.id} also={guided.also} terms={terms} onOpen={onGuide} onClose={() => setGuided(undefined)} />}
       {notice && <div className="toast" role="alert">{notice}</div>}
     </>
   );

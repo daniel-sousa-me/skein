@@ -16,13 +16,14 @@ import { saveFile, shareUrl } from "./share.js";
 import { cueRef, pinEdit, sizeEdit, stitchesOfLine } from "./source.js";
 import { keep, nameOf, readNotes, useSettings, writeNotes, type Notes } from "./store.js";
 import { Sync, type SyncStatus } from "./sync.js";
-import { Icon, Menu, MenuItem } from "./ui.js";
+import { mainYarn, stageOf } from "./stage.js";
+import { Icon, Looks, Mark, Menu, MenuItem, NARROW } from "./ui.js";
 import { RowSlider, ViewMenu, type Only } from "./ViewMenu.js";
 
 const NONE: ReadonlySet<number> = new Set();
 const TABS: [Tab, string][] = [["overview", "Overview"], ["make", "Make"], ["read", "Read"]];
 
-interface Props { opened: Opened | undefined; syncKey: string | undefined; onHome(): void; onGuide(id: string): void }
+interface Props { opened: Opened | undefined; syncKey: string | undefined; onHome(): void; onGuide(id: string, also?: string[]): void }
 
 /** One pattern: what it is, how to make it, how to read it and how it is written, always with the model. */
 export function Workspace({ opened, syncKey, onHome, onGuide }: Props) {
@@ -37,6 +38,7 @@ export function Workspace({ opened, syncKey, onHome, onGuide }: Props) {
   const [pull, setPull] = useState<Pull>();
   const [fit, setFit] = useState(0);
   const [large, setLarge] = useState(false);
+  const [turned, setTurned] = useState(false), [stage, setStage] = useState<HTMLElement | null>(null);
   const [help, setHelp] = useState(false);
   const [telling, setTelling] = useState(false);
   const [finished, setFinished] = useState(false);
@@ -130,7 +132,7 @@ export function Workspace({ opened, syncKey, onHome, onGuide }: Props) {
     if (to !== "edit") { setHelp(false); setTool("turn"); setPull((p) => { if (p) engine.release(); return undefined; }); }
     setLarge(false); setFinished(false); setTab(to);
     // On a phone, the model has another size in each view.
-    if (matchMedia("(max-width: 820px)").matches) setFit((n) => n + 1);
+    if (matchMedia(NARROW).matches) setFit((n) => n + 1);
     const page = history.state as Page | null;
     if (page) history.replaceState({ ...page, tab: to } satisfies Page, "");
   }, [engine]);
@@ -222,13 +224,17 @@ export function Workspace({ opened, syncKey, onHome, onGuide }: Props) {
   const wholeSize = useRef<Frame["result"]>(undefined);
   if (of === undefined) wholeSize.current = result;
   const jump = (i: number) => { setFinished(false); goTo(i); go("make"); };
+  const colors = useMemo(() => (shown?.pattern ? stageOf(mainYarn(shown.pattern)) : undefined), [shown]);
   const panel = shown && steps.length ? shown : undefined;
   const empty = <p className="empty">{syncKey && status === "connecting" ? "Connecting…" : <>There is no pattern to show yet. <button type="button" className="link" onClick={() => go("edit")}>Look at the text</button></>}</p>;
   return (
-    <div className="app" data-tab={tab} data-large={large || undefined} data-following={step ? true : undefined}>
+    <div className="app staged" data-tab={tab} data-large={large || undefined} style={colors}>
       <header>
-        {syncKey ? <strong className="brand">{TITLE}</strong> : <button type="button" className="home-button" onClick={onHome}><Icon name="back" /><span>Patterns</span></button>}
+        {syncKey ? <strong className="brand"><Mark />{TITLE}</strong> : <button type="button" className="home-button" aria-label="Your patterns" title="Your patterns" onClick={onHome}><Icon name="back" /></button>}
         <span className="title">{name}</span>
+        <nav aria-label="Views">
+          {TABS.map(([t, label]) => <button key={t} type="button" aria-current={tab === t ? "page" : undefined} onClick={() => go(t)}>{label}</button>)}
+        </nav>
         {syncKey && <span className="sync" role="status">{statusText(status, fileName)}</span>}
         <Menu label="More" icon="more" text="More" side="right">{(close) => <>
           <MenuItem title="Share a link" detail="It holds the whole pattern." onClick={() => { close(); void shareLink(); }} />
@@ -241,22 +247,16 @@ export function Workspace({ opened, syncKey, onHome, onGuide }: Props) {
       </header>
       <input ref={photoInput} type="file" accept="image/*" hidden aria-label="Photo of the original" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) { void photo.choose(f); store({}); } }} />
 
-      <nav aria-label="Views">
-        {TABS.map(([t, label]) => (
-          <button key={t} type="button" aria-current={tab === t ? "page" : undefined} onClick={() => go(t)}><Icon name={t} />{label}</button>
-        ))}
-      </nav>
-
       <div className="panel">
         <section className="pane" hidden={tab !== "overview"} aria-label="Overview">
-          {tab === "overview" && (panel ? <Overview id={id} source={source} result={panel} size={wholeSize.current} sound={compiled.ok} share={share} where={where} notes={notes} onEdit={(e) => e && editor.current!.edit(e)} onMake={() => go("make")} onRestart={restart} changed={original !== undefined && source !== original} onOriginal={toOriginal} steps={steps} onJump={jump} onGuide={onGuide} onNote={note} /> : empty)}
+          {tab === "overview" && (panel ? <Overview id={id} source={source} result={panel} size={wholeSize.current} sound={compiled.ok} share={share} where={where} notes={notes} onEdit={(e) => e && editor.current!.edit(e)} onMake={() => go("make")} onRestart={restart} changed={original !== undefined && source !== original} onOriginal={toOriginal} steps={steps} at={over ? steps.length : share > 0 ? at : -1} only={only?.part} onOnly={showOnly} onJump={jump} onGuide={onGuide} onNote={note} /> : empty)}
         </section>
         <section className="pane" hidden={!making} aria-label="Make">
           {making && (finished || (over && !finished) ? (
             <div className="finished"><h1>{name} is finished!</h1><p>That was {shown?.pattern?.stitches.filter((s) => s.counted).length.toLocaleString("en")} stitches in all.</p>
               <p><button type="button" className="primary" onClick={syncKey ? () => go("overview") : onHome}>{syncKey ? "Back to the overview" : "Back to your patterns"}</button> <button type="button" onClick={() => photoInput.current?.click()}>Add a photo of it</button></p>
               <p><button type="button" className="link" onClick={() => { setFinished(false); goTo(steps.length - 1); }}>Back to the last step</button></p></div>
-          ) : step && shown ? <Make id={id} pattern={shown.pattern!} steps={steps} index={at} done={done} terms={terms} notes={notes} onGo={goTo} onNote={note} onGuide={onGuide} onFinish={() => { put({ step: "finished", done: 0 }); setFinished(true); }} /> : empty)}
+          ) : step && shown ? <Make id={id} pattern={shown.pattern!} steps={steps} index={at} done={done} terms={terms} notes={notes} stage={stage} onGo={goTo} onNote={note} onGuide={onGuide} onFinish={() => { put({ step: "finished", done: 0 }); setFinished(true); }} /> : empty)}
         </section>
         <section className="pane" hidden={tab !== "read"} aria-label="Read">
           {tab === "read" && (panel ? <Read result={panel} form={form} line={line} steps={steps} notes={notes} sizes={shown!.ast?.sizes} size={shown!.ast?.size} onSize={compiled.ok ? (s) => editor.current!.edit(sizeEdit(source, s)) : undefined} onForm={setForm} onPrint={print} onGuide={onGuide}
@@ -277,13 +277,18 @@ export function Workspace({ opened, syncKey, onHome, onGuide }: Props) {
       </div>
 
       <section className="model" aria-label="Model">
-        <Scene engine={engine} label={`3D model of ${name ?? "the pattern"}${size && !making ? `, ${size.x.toFixed(0)} by ${size.y.toFixed(0)} by ${size.z.toFixed(0)} cm` : ""}`} tool={tool} paint={paint} look={making ? makeLook : look} lit={progress?.lit ?? lit} progress={progress} picked={picked} pull={pull} fit={fit} onPick={step ? ignore : pick} onPull={drag} />
+        <Scene engine={engine} label={`3D model of ${name ?? "the pattern"}${size && !making ? `, ${size.x.toFixed(0)} by ${size.y.toFixed(0)} by ${size.z.toFixed(0)} cm` : ""}`} tool={tool} paint={paint} look={making ? makeLook : look} lit={progress?.lit ?? lit} progress={progress} picked={picked} pull={pull} fit={fit} onPick={step ? ignore : pick} onPull={drag} onTurned={setTurned} />
+        {step ? <div className="over-stage" ref={setStage} /> : <>
+          <Looks making={false} />
+          <div className="stage-tools">
+            {tab === "edit" && of === undefined && <button type="button" aria-pressed={tool === "pull"} title="Drag a stitch to pull the fabric into shape" onClick={() => setTool(tool === "pull" ? "turn" : "pull")}>Pull into shape</button>}
+            <ViewMenu parts={whole?.ast?.parts} paint={paint} only={of === undefined ? undefined : only?.part} photo={!!photo.url} onPaint={setPaint} onOnly={showOnly} onPhoto={() => photoInput.current?.click()} onRemovePhoto={photo.remove} />
+          </div>
+        </>}
+        <button type="button" className="square narrow-only size-button" aria-label={large ? "Make the model smaller" : "Make the model larger"} onClick={() => { setLarge(!large); setFit(fit + 1); }}><Icon name={large ? "small" : "large"} /></button>
         <div className="tools">
-          <ViewMenu making={making} parts={whole?.ast?.parts} paint={paint} only={of === undefined ? undefined : only?.part} photo={!!photo.url} onPaint={setPaint} onOnly={showOnly} onPhoto={() => photoInput.current?.click()} onRemovePhoto={photo.remove} />
-          <button type="button" className="square" aria-label="Centre the model" title="Centre the model" onClick={() => setFit(fit + 1)}><Icon name="centre" /></button>
-          {tab === "edit" && of === undefined && <button type="button" aria-pressed={tool === "pull"} title="Drag a stitch to pull the fabric into shape" onClick={() => setTool(tool === "pull" ? "turn" : "pull")}>Pull into shape</button>}
-          <button type="button" className="square narrow-only" aria-label={large ? "Make the model smaller" : "Make the model larger"} onClick={() => { setLarge(!large); setFit(fit + 1); }}><Icon name={large ? "small" : "large"} /></button>
-          {of !== undefined && onlyPart && <RowSlider part={onlyPart} only={only!} onChange={showOnly} />}
+          {turned && <button type="button" className="turn-back" onClick={() => setFit(fit + 1)}><Icon name="centre" /><span>Turn back</span></button>}
+          {of !== undefined && onlyPart && !step && <RowSlider part={onlyPart} only={only!} onChange={showOnly} />}
           {paint === "stitch" && engine.pattern && !step && <Legend pattern={engine.pattern} terms={terms} />}
           {paint === "strain" && !step && <div className="scale"><span>0%</span><i /><span>15% stretch</span>{worst !== undefined && engine.pattern && <button type="button" onClick={() => { pick(worst); engine.turnTo?.(worst); }}>Show the tightest stitch, {Math.round(engine.frame!.strain[worst] * 100)}%</button>}</div>}
         </div>

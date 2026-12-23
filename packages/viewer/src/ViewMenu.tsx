@@ -1,7 +1,6 @@
-import type { CompileResult, Look } from "@skein/core";
+import type { CompileResult } from "@skein/core";
 import type { Paint } from "./Scene.js";
-import { change, useSettings } from "./store.js";
-import { Menu, Segmented } from "./ui.js";
+import { Menu } from "./ui.js";
 
 /** One part by itself, and the row after which it is shown. */
 export interface Only { part: string; row?: number }
@@ -12,19 +11,14 @@ const PAINTS: Record<Paint, [label: string, detail: string]> = {
   strain: ["Stretch", "Red where the yarn is pulled tight."],
 };
 
-const LOOKS: Record<Look, string> = { yarn: "As the finished piece will look.", clear: "One plain bar for each stitch, easy to count.", symbols: "A sign for each stitch, as in crochet charts." };
-
-interface Props { making: boolean; parts: NonNullable<CompileResult["ast"]>["parts"] | undefined; paint: Paint; only: string | undefined; photo: boolean; onPaint(p: Paint): void; onOnly(o: Only | undefined): void; onPhoto(): void; onRemovePhoto(): void }
+interface Props { parts: NonNullable<CompileResult["ast"]>["parts"] | undefined; paint: Paint; only: string | undefined; photo: boolean; onPaint(p: Paint): void; onOnly(o: Only | undefined): void; onPhoto(): void; onRemovePhoto(): void }
 
 /** Ways to look at the model, each with a line that says what it is for. */
-export function ViewMenu({ making, parts, paint, only, photo, onPaint, onOnly, onPhoto, onRemovePhoto }: Props) {
-  const settings = useSettings(), look = making ? settings.makeLook : settings.look;
+export function ViewMenu({ parts, paint, only, photo, onPaint, onOnly, onPhoto, onRemovePhoto }: Props) {
   return (
-    <Menu label="View options" icon="eye" text="View">{(close) => <div className="view-menu">
-      <div><b>Look</b><Segmented label="Look" value={look} onChange={(v) => change(making ? { makeLook: v } : { look: v })} options={[{ value: "yarn", label: "Yarn" }, { value: "clear", label: "Clear" }, { value: "symbols", label: "Symbols" }]} />
-        <small>{LOOKS[look]}</small></div>
-      {!making && <div><b>Colours</b>{(Object.keys(PAINTS) as Paint[]).map((p) => <button key={p} type="button" className="menu-item" aria-pressed={paint === p} onClick={() => onPaint(p)}><b>{PAINTS[p][0]}</b><small>{PAINTS[p][1]}</small></button>)}</div>}
-      {!making && parts && <div><b>Show</b><select aria-label="Parts to show" value={only ?? ""} onChange={(e) => onOnly(e.target.value ? { part: e.target.value } : undefined)}>
+    <Menu label="View options" icon="view" text="View" side="right">{(close) => <div className="view-menu">
+      <div><b>Colours</b>{(Object.keys(PAINTS) as Paint[]).map((p) => <button key={p} type="button" className="menu-item" aria-pressed={paint === p} onClick={() => onPaint(p)}><b>{PAINTS[p][0]}</b><small>{PAINTS[p][1]}</small></button>)}</div>
+      {parts && <div><b>Show</b><select aria-label="Parts to show" value={only ?? ""} onChange={(e) => onOnly(e.target.value ? { part: e.target.value } : undefined)}>
         <option value="">Whole piece</option>
         {parts.map((p) => <option key={p.id} value={p.id}>Only the {p.id.replace(/_/g, " ")}</option>)}
       </select><small>One part by itself. A slider then takes it back to any row.</small></div>}

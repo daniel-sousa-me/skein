@@ -21,7 +21,7 @@ const REST = GUIDE_IDS.filter((g) => !FIRST.includes(g) && !GROUPS.some(([, ids]
 const TERMS: Record<Terms, string> = { us: "as in the US", uk: "as in the UK", pt: "em português" };
 
 /** How to make one stitch, in steps, or the list of all of them. */
-export function GuideSheet({ id, terms, onOpen, onClose }: { id: string; terms: Terms; onOpen(id: string): void; onClose(): void }) {
+export function GuideSheet({ id, also = [], terms, onOpen, onClose }: { id: string; /** Other things that the same stitch needs. */ also?: string[]; terms: Terms; onOpen(id: string): void; onClose(): void }) {
   const lang = terms === "pt" ? "pt" : "en";
   if (id === "all") return (
     <Sheet label="How to crochet" onClose={onClose}>
@@ -46,6 +46,7 @@ export function GuideSheet({ id, terms, onOpen, onClose }: { id: string; terms: 
         <ol className="guide-steps">{g.steps.map((s, i) => <li key={s}><span>{linked(s, id, onOpen)}</span>{moments?.[i] && <figure>{moments[i]!.map((m, k) => <HookPicture key={k} m={m} label={say(m)} />)}</figure>}</li>)}</ol>
         {g.note && <p className="guide-note">{g.note}</p>}
       </div>
+      {also.length > 0 && <p className="chips"><span>Also in this stitch:</span>{also.map((a) => <button key={a} type="button" lang={lang} onClick={() => onOpen(a)}>{guide(a, terms).title}</button>)}</p>}
       <p className="guide-links">
         {/* Only the name of the stitch goes to the other site, and only on a tap. */}
         <a className="button" target="_blank" rel="noreferrer" href={`https://www.youtube.com/results?search_query=${encodeURIComponent(`${lang === "pt" ? "croché como fazer" : "crochet how to"} ${g.title}${terms === "uk" ? " UK terms" : ""}`)}`}>Find a video on YouTube</a>

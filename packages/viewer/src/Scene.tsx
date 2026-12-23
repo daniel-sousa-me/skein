@@ -36,6 +36,8 @@ interface Props {
   fit: number;
   onPick(stitch: number | undefined): void;
   onPull(pull: Pull): void;
+  /** Somebody turned the model away from how it is shown, or it came back. */
+  onTurned(turned: boolean): void;
 }
 
 export function Scene(props: Props) {
@@ -51,7 +53,7 @@ interface Hold { turn: THREE.Quaternion; middle: THREE.Vector3; away: number }
 /** Of a large piece, this many stitches to either side of the one in hand fill the picture. */
 const NEAR = 15;
 
-const MARK = [new THREE.Color("#ffb300"), new THREE.Color("#2f8fff")], PICKED = [new THREE.Color("#ff3d6e"), new THREE.Color("#00a86b")];
+const MARK = [new THREE.Color("#ffb300"), new THREE.Color("#7a35e0")], PICKED = [new THREE.Color("#ff3d6e"), new THREE.Color("#00a86b")];
 /** The first colour, unless the yarn is too much like it to tell them apart. */
 function against(yarn: THREE.Color, [first, second]: THREE.Color[]): THREE.Color {
   const off = (c: THREE.Color) => Math.hypot(c.r - yarn.r, c.g - yarn.g, c.b - yarn.b);
@@ -59,12 +61,12 @@ function against(yarn: THREE.Color, [first, second]: THREE.Color[]): THREE.Color
 }
 
 /** The colours of the stitch to make now and of the others in its row, on some yarn. */
-export function markColors(yarn: readonly number[]): { now: string; row: string } {
+export function markColors(yarn: readonly number[]): { now: string; row: string; /** The usual colour of the stitch in hand would not show on this yarn. */ other: boolean } {
   const c = new THREE.Color().setRGB(yarn[0] / 255, yarn[1] / 255, yarn[2] / 255, THREE.SRGBColorSpace);
-  return { now: `#${against(c, PICKED).getHexString()}`, row: `#${against(c, MARK).getHexString()}` };
+  return { now: `#${against(c, PICKED).getHexString()}`, row: `#${against(c, MARK).getHexString()}`, other: against(c, PICKED) !== PICKED[0] };
 }
 
-function Model({ engine, tool, paint, look: look_, lit, progress, picked, pull, fit, onPick, onPull }: Props) {
+function Model({ engine, tool, paint, look: look_, lit, progress, picked, pull, fit, onPick, onPull, onTurned }: Props) {
   const { gl, camera, scene, invalidate } = useThree();
   const yarn = useMemo(() => new YarnMesh(), []);
   const handle = useMemo(() => new PullHandle(), []);
@@ -79,8 +81,8 @@ function Model({ engine, tool, paint, look: look_, lit, progress, picked, pull, 
   const zoomed = useRef(1);
   const drawn = useRef<Progress>(undefined);
   const turning = useRef<{ frame: number; finish(): void }>(undefined);
-  const now = useRef({ tool, paint, look: look_, lit, progress, picked, pull, onPick, onPull });
-  now.current = { tool, paint, look: look_, lit, progress, picked, pull, onPick, onPull };
+  const now = useRef({ tool, paint, look: look_, lit, progress, picked, pull, onPick, onPull, onTurned });
+  now.current = { tool, paint, look: look_, lit, progress, picked, pull, onPick, onPull, onTurned };
 
   useEffect(() => {
     const fill = new THREE.DirectionalLight("#ffffff", 0.45);
@@ -99,7 +101,7 @@ function Model({ engine, tool, paint, look: look_, lit, progress, picked, pull, 
     controls.current?.dispose();
     const c = (controls.current = new OrbitControls(camera, gl.domElement));
     c.enableDamping = false;
-    c.addEventListener("start", () => { follow.current = false; });
+    c.addEventListener("start", () => { follow.current = false; now.current.onTurned(true); });
     c.addEventListener("change", () => {
       if (!follow.current && held.current) zoomed.current = Math.max(0.2, Math.min(2.5, camera.position.distanceTo(c.target) / held.current.base));
       invalidate();
@@ -228,10 +230,10 @@ function Model({ engine, tool, paint, look: look_, lit, progress, picked, pull, 
   }, [engine, yarn, handle, stage, extras, camera, gl, scene, invalidate]);
 
   useEffect(() => { engine.onFrame?.(); }, [engine, paint, look_, lit, progress, picked, pull]);
-  useEffect(() => { follow.current = true; zoomed.current = 1; engine.onFrame?.(); }, [engine, fit]);
+  useEffect(() => { follow.current = true; now.current.onTurned(false); zoomed.current = 1; engine.onFrame?.(); }, [engine, fit]);
   // The next stitch picks the work up again, also after somebody has turned it to look at the back.
   const row = progress?.hold, following = progress !== undefined;
-  useEffect(() => { if (!following) held.current = undefined; follow.current = true; engine.onFrame?.(); }, [engine, row, following]);
+  useEffect(() => { if (!following) held.current = undefined; follow.current = true; now.current.onTurned(false); engine.onFrame?.(); }, [engine, row, following]);
 
   useEffect(() => {
     const el = gl.domElement, host = el.parentElement!;

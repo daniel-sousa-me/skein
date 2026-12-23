@@ -1,8 +1,11 @@
 import { colorName, extras, guide, techniques, yarnNeeds, type CompileResult, type WorkStep } from "@skein/core";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { Frame } from "./protocol.js";
 import { duration, readTime, stepName } from "./progress.js";
+import { piecesOf } from "./score.js";
+import { Pieces } from "./Make.js";
 import { ballEdit, colorEdit, gaugeEdit, hookEdit, sizeEdit } from "./source.js";
+import { Icon } from "./ui.js";
 import { about, change, useSettings, type Notes } from "./store.js";
 
 /** The number and name that yarn labels have for a thickness. */
@@ -16,13 +19,18 @@ interface Props {
   sound: boolean; share: number; where: string | undefined; notes: Notes;
   /** Something was changed since the pattern was added. */
   changed: boolean; steps: WorkStep[];
+  /** The step in hand, or -1 before the first stitch. */
+  at: number;
+  /** The piece that the model shows by itself. */
+  only: string | undefined; onOnly(o: { part: string } | undefined): void;
   onOriginal(): void; onJump(step: number): void;
   onEdit(edit: Edit): void; onMake(): void; onRestart(): void; onGuide(id: string): void; onNote(step: string, text: string): void;
 }
 
 /** What it is, what it takes, and where the work stands. */
-export function Overview({ id, source, result, size, sound, share, where, notes, changed, steps, onOriginal, onJump, onEdit, onMake, onRestart, onGuide, onNote }: Props) {
+export function Overview({ id, source, result, size, sound, share, where, notes, changed, steps, at, only, onOnly, onOriginal, onJump, onEdit, onMake, onRestart, onGuide, onNote }: Props) {
   const { terms, full } = useSettings(), pattern = result.pattern!, ast = result.ast!, lang = terms === "pt" ? "pt" : "en";
+  const pieces = useMemo(() => piecesOf(pattern, steps, at), [pattern, steps, at]), base = (part: string) => part.replace(/\[\d+\]$/, "");
   const needs = new Map(yarnNeeds(pattern).map((n) => [n.yarn, n])), stitches = pattern.stitches.filter((s) => s.counted).length;
   const text = about(source), cm = size?.measurements.boundsCm, spent = readTime(id), finished = share >= 1;
   const sides = cm && [cm.x, cm.y, cm.z], thick = sides?.filter((n) => n >= 0.5), flat = thick?.length === 2, shown = flat ? thick : sides;
@@ -37,8 +45,8 @@ export function Overview({ id, source, result, size, sound, share, where, notes,
       {text && <p className="about">{text}</p>}
       <p className="facts"><span>{stitches.toLocaleString("en")} stitches</span>{ast.parts.length > 1 && <span>{ast.parts.length} pieces</span>}</p>
       <div className="start">
-        <button type="button" className="primary" onClick={onMake}>{finished ? "Look at the steps" : share > 0 ? "Continue" : "Start making"}</button>
-        {share > 0 && <div><progress value={share} aria-label="Progress" /><small>{finished ? "Finished" : `${where}, ${Math.floor(share * 100)}% done`}{spent >= 60e3 && `, ${duration(spent)} so far`}</small></div>}
+        <button type="button" className="primary" onClick={onMake}>{finished ? "Look at the steps" : share > 0 ? "Continue" : "Start making"}<Icon name="right" /></button>
+        {share > 0 && <div><small>{finished ? "Finished" : `${where}, ${Math.floor(share * 100)}% done`}{spent >= 60e3 && `, ${duration(spent)} so far`}</small></div>}
         {share > 0 && <button type="button" className="link" onClick={onRestart}>Start again</button>}
       </div>
 
@@ -69,6 +77,10 @@ export function Overview({ id, source, result, size, sound, share, where, notes,
         {ast.yarns.filter((y) => needs.has(y.id)).map((y) => <Ball key={`${y.id} ${y.yarn.ball?.g} ${y.yarn.ball?.m}`} name={ast.yarns.length > 1 ? y.id.replace(/_/g, " ") : undefined} ball={y.yarn.ball} disabled={!sound} onBall={(g, m) => onEdit(ballEdit(source, y.span.line, g, m))} />)}
       </details>
       {!sound && <p className="soft-text">The pattern file has an error, so it can only be changed there.</p>}
+
+      {pieces.length > 0 && <><h2>{pieces.length > 1 ? "The pieces" : "The piece"}</h2>
+      <p className="soft-text">A bar for each row, as wide as its stitches.{pieces.length > 1 && " Tap a piece to see it by itself."}</p>
+      <Pieces pieces={pieces} chosen={pieces.length > 1 ? only : undefined} onPick={(p) => pieces.length > 1 && onOnly(only === base(p.part) ? undefined : { part: base(p.part) })} /></>}
 
       <h2>What you will do</h2>
       <p className="soft-text">Tap one to see how it goes, or see <button type="button" className="link" onClick={() => onGuide("all")}>how to crochet</button> from the start.</p>
