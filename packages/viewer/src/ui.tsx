@@ -14,6 +14,7 @@ export function Segmented<T extends string>({ label, value, options, onChange }:
 }
 
 const PATHS: Record<string, string> = {
+  home: "M4 11.500 12 4.500l8 7M6.500 9.500V20h11V9.500M10.200 20v-5.500h3.600V20",
   back: "M15 4 7 12l8 8", more: "M5 12h.01M12 12h.01M19 12h.01", close: "M6 6l12 12M18 6 6 18", plus: "M12 5v14M5 12h14",
   left: "M20 12H4M10 6l-6 6 6 6", right: "M4 12h16M14 6l6 6-6 6", up: "M12 20V4M6 10l6-6 6 6", down: "M12 4v16M6 14l6 6 6-6",
   large: "M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5", small: "M4 9h5V4M20 9h-5V4M4 15h5v5M20 15h-5v5", centre: "M4 11a8 8 0 1 1 1.500 5.500M4 5v6h6",
@@ -47,8 +48,8 @@ export function Menu({ label, icon, side = "left", children }: { label: string; 
     </div>
   );
 }
-export function MenuItem({ title, detail, disabled, onClick }: { title: string; detail?: string; disabled?: boolean; onClick(): void }) {
-  return <button type="button" className="menu-item" disabled={disabled} onClick={onClick}><b>{title}</b>{detail && <small>{detail}</small>}</button>;
+export function MenuItem({ title, detail, disabled, pressed, onClick }: { title: string; detail?: string; disabled?: boolean; /** Of something that is on or off. */ pressed?: boolean; onClick(): void }) {
+  return <button type="button" className="menu-item" disabled={disabled} aria-pressed={pressed} onClick={onClick}><b>{title}</b>{detail && <small>{detail}</small>}</button>;
 }
 
 /** Where the model is above the words, and not beside them. */

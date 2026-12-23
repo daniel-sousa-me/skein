@@ -44,6 +44,12 @@ export function stageOf(yarn: string): CSSProperties {
   return { "--day": toRgb(day), "--night": toRgb(night), "--on-day": pale ? "#fff" : "#14265c", "--on-night": "#fff" } as CSSProperties;
 }
 
+/** Colours for paper: the stage of the pattern, its yarn, and a dark and a warm one that go with any. */
+export function paperColors(yarn: string): { name: string; main: string; on: string }[] {
+  const [L, C, H] = toLch(rgbOf(yarn)), stage = stageOf(yarn) as Record<string, string>, own: Lch = [Math.max(0.42, Math.min(0.88, L)), C, H];
+  return [{ name: "Opposite of the yarn", main: stage["--day"], on: stage["--on-day"] }, { name: "Like the yarn", main: toRgb(own), on: own[0] > 0.66 ? "#14265c" : "#fff" }, { name: "Midnight", main: "#1b2f66", on: "#fff" }, { name: "Cream", main: "#f3dfb8", on: "#4a2c14" }];
+}
+
 /** Yarn that hardly shows on the page needs an edge: by day, or by night. */
 export function faint(yarn: string): "day" | "night" | undefined {
   const [L] = toLch(yarn.startsWith("rgb") ? yarn.match(/\d+/g)!.map(Number) : rgbOf(yarn));

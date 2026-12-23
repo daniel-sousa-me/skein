@@ -68,7 +68,7 @@ export function inkOf(pattern: Pattern, part: Part, chart: Chart): Ink {
     const o = l.points[i - 1] ?? p, n = Math.floor(10 * Math.sqrt((p[0] - o[0]) * (p[0] - o[0]) + (p[1] - o[1]) * (p[1] - o[1]))) + 1;
     return Array.from({ length: n }, (_, k): Spot => [p[0] + ((o[0] - p[0]) * k) / n, p[1] + ((o[1] - p[1]) * k) / n]);
   })));
-  samples.push(...chart.borrowed.map((b) => b.at));
+  samples.push(...chart.borrowed.map((b) => b.at), ...(chart.link ?? []));
   const numbers = placeNumbers(chart, samples, part.rows[0].number === 0 && part.rows[0].offers === undefined ? 0 : undefined);
   const all = [...samples, ...numbers.flatMap((n): Spot[] => [[n.at[0] - n.wide, n.at[1] - 0.5], [n.at[0] + n.wide, n.at[1] + 0.5]])];
   if (chart.ring) all.push([-chart.ring, -chart.ring], [chart.ring, chart.ring]);
@@ -97,6 +97,7 @@ function draw(pattern: Pattern, part: Part, chart: Chart, title: string, opts: {
     out.push(`<path d="M${at(from)}L${at(to)}" stroke="${color}" stroke-width="${f2((foot ? 0.94 : 0.5) * U)}" stroke-linecap="butt"/>`);
   }
   for (const b of chart.borrowed) out.push(`<path d="${path(oval(b.at, b.along, 0.39, 0.19))}" stroke="${GREY}" stroke-width="1.4"/>`);
+  if (chart.link) out.push(`<path d="M${chart.link.map(at).join("L")}" stroke="${GREY}" stroke-width="1.7" stroke-dasharray="0.1 6"/>`);
   if (chart.ring) out.push(`<path d="${path(oval([0, 0], [1, 0], chart.ring, chart.ring))}" stroke="${toHex(INKS[0])}" stroke-width="1.7"/>`);
   const ink = (s: Sign) => toHex(INKS[rowIndex.get(s.row)! % 2]);
   const pen = (l: Stroke, color: string) => `<path d="${path(l)}"${l.filled ? ` fill="${color}"` : ""} stroke="${color}" stroke-width="${f2(1.7 * (l.bold ?? 1))}"/>`;

@@ -14,6 +14,8 @@ export class Engine {
   onResult: ((result: Frame["result"]) => void) | undefined;
   /** Takes a small picture of the model as it stands. */
   capture: (() => string | undefined) | undefined;
+  /** The whole model as it is turned now, large and on nothing, for paper. Nothing until its yarn is laid. */
+  picture: ((side: number) => string | undefined) | undefined;
   turnTo: ((stitch: number) => void) | undefined;
   private id = 0;
   private shape: string | undefined;

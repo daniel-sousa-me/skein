@@ -2,17 +2,29 @@ import type { Pattern, WorkStep } from "@skein/core";
 import { useEffect, useRef, useState } from "react";
 
 const KEY = "skein.place.";
-/** The step, and how many of its moves are done. */
-export interface Place { step: string; done: number }
+/** The step, and how many of its stitches are done. */
+export interface Place { step: string; done: number; /** Saved when an increase or a few chains still counted as one. */ coarse?: true }
 
 export function readPlace(id: string): Place | undefined {
   try {
-    const p = JSON.parse(localStorage.getItem(KEY + id) ?? "null") as Partial<Place> | null;
-    return typeof p?.step === "string" && Number.isInteger(p.done) && p.done! >= 0 ? { step: p.step, done: p.done! } : undefined;
+    const p = JSON.parse(localStorage.getItem(KEY + id) ?? "null") as { step?: string; done?: number; stitches?: number } | null, done = p?.stitches ?? p?.done;
+    return typeof p?.step === "string" && Number.isInteger(done) && done! >= 0 ? { step: p.step, done: done!, ...(p.stitches === undefined && done! > 0 && { coarse: true as const }) } : undefined;
   } catch { return undefined; }
 }
 export function writePlace(id: string, place: Place): void {
-  try { localStorage.setItem(KEY + id, JSON.stringify(place)); } catch { /* private browsing, or full */ }
+  try { localStorage.setItem(KEY + id, JSON.stringify(place.coarse ? { step: place.step, done: place.done } : { step: place.step, stitches: place.done })); } catch { /* private browsing, or full */ }
+}
+/** How many stitches of a step are done. */
+export function doneIn(pattern: Pattern, step: WorkStep | undefined, place: Place | undefined): number {
+  const moves = step?.moves ?? [], done = place?.done ?? 0;
+  if (!place?.coarse) return Math.min(done, moves.length);
+  let n = 0;
+  for (const [i, m] of moves.entries()) {
+    const chain = pattern.stitches[m.stitches[0]]?.kind === "ch" && m.run && m.run.of <= 5;
+    if ((m.within && m.within.at > 1) || (!m.within && chain && m.run!.at > 1)) continue;
+    if (n++ === done) return i;
+  }
+  return moves.length;
 }
 /** Forgets where the work stands, and returns the way back. */
 export function clearPlace(id: string): () => void {

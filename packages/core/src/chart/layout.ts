@@ -31,6 +31,8 @@ export interface Chart {
   ring?: number;
   /** The first round that is drawn as a row, because the piece no longer widens as a circle does. */
   unrolled?: number;
+  /** The way from the last stitch of the circle to the rows below it, for the eye to follow. */
+  link?: Spot[];
   /** In rows: whether the first row after the foundation goes from right to left. */
   leftward?: boolean;
 }
@@ -41,6 +43,8 @@ const TALL: Record<string, number> = { slst: 0.4, sc: 1, hdc: 1.5, dc: 2.1, tr: 
 const TIGHT = 0.5, CHAIN = 0.86;
 /** Room before the start of a round, for its number. */
 const SLOT = 1.3;
+/** Sides that are no taller than this stay around the circle. */
+const SHORT = 4;
 /** Pieces larger than this are not simulated to find their outline. */
 const MOST = 4000;
 /** Flat pieces with corners are drawn this much larger than their signs, which leaves room for turning chains and numbers. */
@@ -82,7 +86,7 @@ export function layChart(pattern: Pattern, part: Part): Chart {
     if (row.offers !== undefined) { before = row; return; }
     const made = row.stitches.filter((id) => stitches[id].counted).length;
     if (loop && before?.offers !== undefined && made <= before.offers * 1.05) { loop = false; chart.unrolled = row.number; }
-    if (loop && !motif && before && index > 1 && sparse(row, before)) {
+    if (loop && !motif && before && index > 1 && part.rows.length - index > SHORT && sparse(row, before)) {
       loop = false;
       circle = { signs: chart.signs.length, starts: chart.starts.length };
       chart.unrolled = row.number;
@@ -293,6 +297,10 @@ export function layChart(pattern: Pattern, part: Part): Chart {
     for (const s of side) { s.top = move(s.top); s.feet = s.feet.map(move); }
     for (const s of chart.starts.slice(starts)) s.at = move(s.at);
     for (const b of chart.borrowed.slice(-part.rows[part.rows.findIndex((r) => r.number === chart.unrolled) - 1].stitches.filter((id) => stitches[id].counted).length)) b.at = move(b.at);
+    // It leaves the circle where the round ends, and comes in where the number of the next one stands.
+    const last = round.filter((s) => s.stitch.counted).pop()!.top, r = length(...last), from: Spot = [last[0] * (1 + 0.8 / r), last[1] * (1 + 0.8 / r)], start = chart.starts[starts].at, to: Spot = [start[0] + 1.3, start[1]];
+    const bend: Spot = [Math.max(from[0], to[0], r) + 2.2, (from[1] + to[1]) / 2];
+    chart.link = Array.from({ length: 33 }, (_, i): Spot => { const t = i / 32, u = 1 - t; return [u * u * from[0] + 2 * u * t * bend[0] + t * t * to[0], u * u * from[1] + 2 * u * t * bend[1] + t * t * to[1]]; });
   }
   if (motif) settle(chart, pattern);
   if (!rounds) chart.leftward = mirror * (part.rows[1] ?? part.rows[0]).direction < 0;

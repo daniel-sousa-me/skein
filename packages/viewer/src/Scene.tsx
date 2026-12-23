@@ -17,6 +17,10 @@ export interface Progress {
   now: ReadonlySet<number>;
   /** The stitch to hold the work by. Missing in the finishing, which looks at the whole model. */
   hold: number | undefined;
+  /** Where something is fastened in this step. The model turns to show it. */
+  spots: number[];
+  /** Changes with each step, and when somebody asks to see it again. */
+  step: string;
 }
 
 interface Props {
@@ -111,9 +115,24 @@ function Model({ engine, tool, paint, look: look_, lit, progress, picked, pull, 
     c.enableDamping = false;
     c.addEventListener("start", () => { follow.current = false; now.current.onTurned(true); });
     c.addEventListener("change", () => {
+      if (!follow.current) stayOut(c);
       if (!follow.current && held.current) zoomed.current = Math.max(0.2, Math.min(2.5, camera.position.distanceTo(c.target) / held.current.base));
       invalidate();
     });
+  }
+
+  /** Keeps the camera a few stitches away from the fabric, so that nobody ends up inside the yarn. */
+  function stayOut(c: OrbitControls): void {
+    const { pattern, frame } = engine, x = frame?.positions, shown = now.current.progress;
+    if (!pattern || !x) return;
+    const p = camera.position, free = 3.5 * pattern.contexts[0].stitchMm;
+    let near = Infinity;
+    for (const s of pattern.stitches) if (3 * s.id + 2 < x.length && made(shown, s.id)) near = Math.min(near, Math.hypot(x[3 * s.id] - p.x, x[3 * s.id + 1] - p.y, x[3 * s.id + 2] - p.z));
+    if (near === Infinity) return;
+    const away = p.distanceTo(c.target);
+    if (near < free) p.sub(c.target).multiplyScalar((away + free - near) / Math.max(away, 1e-3)).add(c.target);
+    // One step of the wheel goes no further than to the fabric.
+    c.minDistance = Math.max(1, away + free - near);
   }
 
   useEffect(() => {
@@ -121,6 +140,7 @@ function Model({ engine, tool, paint, look: look_, lit, progress, picked, pull, 
       const box = yarn.bounds();
       if (!box || !controls.current) return;
       const progress = drawn.current;
+      if (progress?.spots.length) { face(progress.spots); return; }
       if (progress?.hold !== undefined) { holdUp(progress, progress.hold); return; }
       cancelAnimationFrame(turning.current?.frame ?? 0); turning.current = undefined; held.current = undefined;
       const ball = box.getBoundingSphere(new THREE.Sphere());
@@ -163,8 +183,41 @@ function Model({ engine, tool, paint, look: look_, lit, progress, picked, pull, 
         invalidate();
       };
       cancelAnimationFrame(turning.current?.frame ?? 0);
-      const finish = () => { turning.current = undefined; place(goal); startControls(); controls.current!.target.copy(goal.middle); controls.current!.update(); };
-      // A model that is still settling, or somebody who does not want motion, gets there at once.
+      glide(from, goal, place, () => { startControls(); controls.current!.target.copy(goal.middle); controls.current!.update(); });
+    };
+    /** Turns the whole piece, right way up, until a place on it is in front. */
+    const face = (spots: number[]) => {
+      const pattern = engine.pattern!, x = engine.frame!.positions, box = yarn.bounds()!, ball = box.getBoundingSphere(new THREE.Sphere()), cam = camera as THREE.PerspectiveCamera;
+      const view = cameraFor(pattern, x, "model"), sky = new THREE.Vector3(...view.sky).normalize(), usual = new THREE.Vector3(...view.eye), out = new THREE.Vector3();
+      const seen = spots.filter((i) => i < pattern.stitches.length), at = (i: number) => new THREE.Vector3().fromArray(x, 3 * i);
+      // From the middle of its own part, as a tail on one side moves the middle of the whole.
+      const middle = (part: string) => { const own = pattern.stitches.filter((q) => q.part === part), m = new THREE.Vector3(); for (const q of own) m.add(at(q.id)); return m.divideScalar(own.length); };
+      if (!seen.length) return;
+      for (const i of seen) {
+        const s = pattern.stitches[i], mate = (k: number) => (pattern.stitches[k]?.part === s.part && pattern.stitches[k].row === s.row ? k : i), foot = s.anchors[0]?.stitch ?? i;
+        const normal = at(mate(i + 1)).sub(at(mate(i - 1))).cross(at(i).sub(at(foot))).normalize(), side = normal.dot(at(i).sub(middle(s.part)).normalize());
+        // On a flat piece nothing is outside, and the side that is usually seen is the right one.
+        out.addScaledVector(normal, (Math.abs(side) > 0.25 ? side : normal.dot(usual)) < 0 ? -1 : 1);
+      }
+      const up = out.dot(sky), flat = out.clone().addScaledVector(sky, -up);
+      // In the middle of the top there is no side to it, so the usual one stays.
+      if (flat.length() < 0.15 * out.length()) flat.copy(usual).addScaledVector(sky, -sky.dot(usual));
+      const rise = Math.max(0.12, Math.min(1.1, Math.atan2(up, flat.length())));
+      const eye = flat.normalize().multiplyScalar(Math.cos(rise)).addScaledVector(sky, Math.sin(rise)), right = new THREE.Vector3().crossVectors(sky, eye).normalize(), top = new THREE.Vector3().crossVectors(eye, right);
+      const half = Math.min((cam.fov * Math.PI) / 360, Math.atan(Math.tan((cam.fov * Math.PI) / 360) * cam.aspect)), away = (ball.radius * 1.02) / Math.sin(half);
+      const goal: Hold = { turn: new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(right, top, eye)), middle: ball.center.clone(), away: away * zoomed.current };
+      const place = (h: Hold) => {
+        held.current = { ...h, pattern, stitch: -1, base: h.away / zoomed.current };
+        cam.quaternion.copy(h.turn); cam.up.copy(sky);
+        cam.position.set(0, 0, h.away).applyQuaternion(h.turn).add(h.middle);
+        cam.updateMatrixWorld(); invalidate();
+      };
+      cancelAnimationFrame(turning.current?.frame ?? 0);
+      glide(held.current?.pattern === pattern && held.current.stitch === -1 ? held.current : undefined, goal, place, () => { startControls(); controls.current!.target.copy(goal.middle); controls.current!.update(); });
+    };
+    /** Goes from one way of holding the work to another, or there at once while the model settles, or for somebody who does not want motion. */
+    const glide = (from: Hold | undefined, goal: Hold, place: (h: Hold) => void, after: () => void) => {
+      const finish = () => { turning.current = undefined; place(goal); after(); };
       if (!from || !engine.frame!.result || matchMedia("(prefers-reduced-motion: reduce)").matches) { finish(); return; }
       const began = performance.now();
       const tick = () => {
@@ -199,12 +252,15 @@ function Model({ engine, tool, paint, look: look_, lit, progress, picked, pull, 
       const worn = s.progress ? { ...pattern, cues: pattern.cues.filter((c) => s.progress!.lines.has(c.line)) } : pattern;
       extras.show(accessories(worn, frame.positions, cameraFor(pattern, frame.positions, "model").sky), yarn.bounds());
       yarn.setColors(s.paint, frame.strain, s.lit, s.picked, s.progress, stageColor());
-      pointer.show(s.progress && s.look !== "symbols" ? [...s.progress.now].filter((i) => pattern.stitches[i]) : [], pattern, frame.positions);
+      const spots = s.progress?.spots.filter((i) => pattern.stitches[i]) ?? [];
+      if (spots.length) pointer.show(spots, pattern, frame.positions, cameraFor(pattern, frame.positions, "model").sky, 1.7);
+      else pointer.show(s.progress && s.look !== "symbols" ? [...s.progress.now].filter((i) => pattern.stitches[i]) : [], pattern, frame.positions);
       handle.show(s.pull, frame.positions, pattern.contexts[0].stitchMm);
       if (follow.current) look();
       const box = yarn.bounds();
-      stage.showGround(!s.progress || s.progress.hold === undefined);
-      if (box && s.progress?.hold === undefined) stage.set(cameraFor(pattern, frame.positions, "model"), frame.positions, box.getBoundingSphere(new THREE.Sphere()), pattern.contexts[0].stitchMm);
+      const free = !s.progress || s.progress.hold === undefined || s.progress.spots.length > 0;
+      stage.showGround(free);
+      if (box && free) stage.set(cameraFor(pattern, frame.positions, "model"), frame.positions, box.getBoundingSphere(new THREE.Sphere()), pattern.contexts[0].stitchMm);
       invalidate();
     };
     engine.onFrame = settle;
@@ -218,15 +274,30 @@ function Model({ engine, tool, paint, look: look_, lit, progress, picked, pull, 
     };
     /** Turns the model until a stitch is in front. */
     engine.turnTo = (stitch) => {
-      const box = yarn.bounds(), x = engine.frame?.positions, c = controls.current;
-      if (!box || !x || !c || 3 * stitch >= x.length) return;
-      const middle = box.getBoundingSphere(new THREE.Sphere()).center, out = new THREE.Vector3().fromArray(x, 3 * stitch).sub(middle);
-      if (out.length() < 1e-3) return;
+      if (!yarn.bounds() || !engine.frame || !controls.current) return;
       follow.current = false;
-      const away = camera.position.distanceTo(c.target);
-      // From a little to the side, as the controls cannot look straight down.
-      out.normalize().addScaledVector(camera.position.clone().sub(c.target).normalize(), 0.15).normalize();
-      c.target.copy(middle); camera.position.copy(middle).addScaledVector(out, away); c.update(); invalidate();
+      face([stitch]);
+      held.current = undefined;
+    };
+    engine.picture = (side) => {
+      const { pattern, frame } = engine, box = yarn.bounds(), s = now.current;
+      if (!pattern || !frame?.room || !box || s.progress) return undefined;
+      const cam = camera as THREE.PerspectiveCamera, was = { at: cam.position.clone(), turn: cam.quaternion.clone(), aspect: cam.aspect, ratio: gl.getPixelRatio(), size: gl.getSize(new THREE.Vector2()) }, ball = box.getBoundingSphere(new THREE.Sphere());
+      const out = new THREE.Vector3(0, 0, 1).applyQuaternion(cam.quaternion);
+      cam.aspect = 1; cam.position.copy(ball.center).addScaledVector(out, ball.radius / Math.sin((cam.fov * Math.PI) / 360)); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+      if (s.look !== "yarn") { yarn.setPattern(pattern, "yarn"); yarn.setShape(frame.positions, frame.room); }
+      yarn.setColors("yarn", frame.strain, new Set(), undefined);
+      gl.setPixelRatio(1); gl.setSize(side, side, false);
+      gl.render(scene, cam);
+      const to = document.createElement("canvas");
+      to.width = to.height = side;
+      to.getContext("2d")!.drawImage(gl.domElement, 0, 0);
+      cam.position.copy(was.at); cam.quaternion.copy(was.turn); cam.aspect = was.aspect; cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+      gl.setPixelRatio(was.ratio); gl.setSize(was.size.x, was.size.y, false);
+      if (s.look !== "yarn") { yarn.setPattern(pattern, s.look); yarn.setShape(frame.positions, frame.room); }
+      yarn.setColors(s.paint, frame.strain, s.lit, s.picked, undefined, stageColor());
+      invalidate();
+      return to.toDataURL("image/webp", 0.92);
     };
     engine.capture = () => {
       const from = gl.domElement, side = Math.min(from.width, from.height), to = document.createElement("canvas");
@@ -250,13 +321,13 @@ function Model({ engine, tool, paint, look: look_, lit, progress, picked, pull, 
     (window as unknown as { skeinPicture?: unknown }).skeinPicture = () => (engine.frame?.room ? engine.capture?.() : undefined);
     const seen = new ResizeObserver(() => { if (follow.current) requestAnimationFrame(() => { look(); invalidate(); }); });
     seen.observe(gl.domElement);
-    return () => { engine.onFrame = engine.onRoom = engine.capture = engine.turnTo = undefined; seen.disconnect(); };
+    return () => { engine.onFrame = engine.onRoom = engine.capture = engine.picture = engine.turnTo = undefined; seen.disconnect(); };
   }, [engine, yarn, handle, stage, extras, pointer, camera, gl, scene, invalidate]);
 
   useEffect(() => { engine.onFrame?.(); }, [engine, paint, look_, lit, progress, picked, pull]);
   useEffect(() => { follow.current = true; now.current.onTurned(false); zoomed.current = 1; engine.onFrame?.(); }, [engine, fit]);
   // The next stitch picks the work up again, also after somebody has turned it to look at the back.
-  const row = progress?.hold, following = progress !== undefined;
+  const row = `${progress?.hold} ${progress?.spots.join()} ${progress?.step}`, following = progress !== undefined;
   useEffect(() => { if (!following) held.current = undefined; follow.current = true; now.current.onTurned(false); engine.onFrame?.(); }, [engine, row, following]);
 
   useEffect(() => {
@@ -386,7 +457,9 @@ class YarnMesh {
           // Noise that closes around the strand: \`round\` steps lead back to where it began.
           float grain(vec2 p, float round) { vec2 i = floor(p), f = fract(p); f *= f * (3. - 2. * f); float a = mod(i.x, round), b = mod(i.x + 1., round);
             return mix(mix(speck(vec2(a, i.y)), speck(vec2(b, i.y)), f.x), mix(speck(vec2(a, i.y + 1.)), speck(vec2(b, i.y + 1.)), f.x), f.y); }`)
-        .replace("vec4 diffuseColor = vec4( diffuse, opacity );", `float turn = vAt.x * 3. + vAt.y * ${WIND}, ply = fract(turn / 6.2832) * 2. - 1.;
+        .replace("vec4 diffuseColor = vec4( diffuse, opacity );", `// Never true. A shader that may discard keeps phones from hiding yarn by a rough guess of its depth.
+          if (vAt.z < -1.) discard;
+          float turn = vAt.x * 3. + vAt.y * ${WIND}, ply = fract(turn / 6.2832) * 2. - 1.;
           // From far away the plies and the fibres are finer than a pixel, and only their mean is left.
           float near = soft * (1. - smoothstep(.9, 2.8, fwidth(turn)));
           float lay = (vAt.x + vAt.y * .3) / 6.2832, fine = soft * (1. - smoothstep(.012, .04, fwidth(lay)));
@@ -417,11 +490,14 @@ class YarnMesh {
     shader.uniforms.soft = this.soft; shader.uniforms.thick = this.thick;
     shader.vertexShader = shader.vertexShader
       .replace("#include <common>", `#include <common>
+        // Some phones work out every position twice, first to find what is hidden. Both must agree to the last bit, or the yarn hides itself.
+        invariant gl_Position;
         attribute vec4 aBefore; attribute vec4 aStart; attribute vec4 aEnd; attribute vec4 aAfter;
         attribute vec4 aAcross; attribute vec4 aAcrossEnd; attribute vec4 aPressA; attribute vec4 aPressB; attribute vec4 aPressC; attribute vec4 aPressD; attribute vec2 aOpen; attribute vec4 aColor;
         uniform float soft; uniform float thick; varying vec3 vYarn; varying vec3 vTangent; varying vec3 vAt;
         vec3 tubeTangent, tubeOut, tubeFace; vec4 tubeAt; float tubeReach;
-        float side8(vec4 a, vec4 b, float k) { int i = int(mod(k, 8.)); return i < 4 ? a[i] : b[i - 4]; }
+        // Without an index into a vector, which not every graphics card gets right.
+        float side8(vec4 a, vec4 b, float k) { float i = mod(k, 8.); vec4 at = vec4(0., 1., 2., 3.); return dot(a, step(abs(at - i), vec4(.5))) + dot(b, step(abs(at + 4. - i), vec4(.5))); }
         void bendTube() {
           bool end = position.y > .5;
           vec3 d = end ? aAfter.xyz - aStart.xyz : aEnd.xyz - aBefore.xyz;
@@ -665,13 +741,13 @@ class Pointer {
     g.lineJoin = "round"; g.lineWidth = 14; g.strokeStyle = "#fff"; g.stroke(); g.lineWidth = 5; g.fillStyle = g.strokeStyle = color; g.fill(); g.stroke();
     this.sprite.material.map!.needsUpdate = true;
   }
-  show(now: number[], pattern: Pattern, x: Float32Array): void {
+  show(now: number[], pattern: Pattern, x: Float32Array, above = now.length ? workView(pattern, x, now[0]).up : undefined, off = 0.6): void {
     this.sprite.visible = now.length > 0;
     if (!now.length) return;
     this.paint(markColors(yarnColor(pattern, now[0])).other ? "#00804f" : "#d11b50");
-    const at = new THREE.Vector3(), p = new THREE.Vector3(), up = new THREE.Vector3(...workView(pattern, x, now[0]).up);
+    const at = new THREE.Vector3(), p = new THREE.Vector3(), up = new THREE.Vector3(...above!);
     for (const i of now) at.addScaledVector(p.fromArray(x, 3 * i), 1 / now.length);
-    this.sprite.position.copy(at.addScaledVector(up, pattern.contexts[0].stitchMm * 0.6));
+    this.sprite.position.copy(at.addScaledVector(up, pattern.contexts[0].stitchMm * off));
   }
   dispose(): void { this.sprite.material.map!.dispose(); this.sprite.material.dispose(); }
 }

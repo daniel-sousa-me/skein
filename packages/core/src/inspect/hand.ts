@@ -15,7 +15,9 @@ export interface InHand {
 export function inHand(whole: CompileResult, step: WorkStep): InHand | undefined {
   if (!step.parts?.length) return undefined;
   const [own, ...under] = step.parts, name = own.replace(/\[\d+\]$/, ""), row = /\.R(\d+)(?:\.note\d+)?$/.exec(step.id)?.[1];
-  const of = row === undefined ? name : `${name}.R${row}`, result = excerpt(whole, of);
+  // Pieces that are being joined lie where the next row will hold them, as nothing holds them yet.
+  const rows = whole.pattern!.parts.find((p) => p.id === own)!.rows, at = rows.findIndex((r) => String(r.number) === row), shown = rows[at]?.offers !== undefined && rows[at + 1] ? rows[at + 1].number : row;
+  const of = row === undefined ? name : `${name}.R${shown}`, result = excerpt(whole, of);
   const from = whole.pattern!, to = result.pattern!, ids = new Map<number, number>();
   // Both have the stitches of a part in the same order, and here it may end sooner.
   const pair = (a: string, b: string) => { const there = to.stitches.filter((s) => s.part === b); from.stitches.filter((s) => s.part === a).slice(0, there.length).forEach((s, i) => ids.set(s.id, there[i].id)); };

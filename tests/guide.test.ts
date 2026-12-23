@@ -22,7 +22,7 @@ describe("the guide", () => {
     expect(techniques(cable)).toEqual(expect.arrayContaining(["cable", "frontPost", "bobble", "blo", "tr"]));
   });
   it("puts what is new in a move before the plain stitch", () => {
-    const r = compile(EXAMPLES.bear), steps = workSteps(r, { terms: "us" }), at = (row: number, move: number) => techniques(r.pattern!, steps.find((s) => s.id === `head.R${row}`)!.moves[move].stitches);
+    const r = compile(EXAMPLES.bear), steps = workSteps(r, { terms: "us" }), at = (row: number, move: number) => { const { moves } = steps.find((s) => s.id === `head.R${row}`)!; return techniques(r.pattern!, moves.slice(move, move + (moves[move].within?.of ?? 1)).flatMap((m) => m.stitches)); };
     expect(at(1, 0)).toEqual(["mr", "sc"]);
     expect(at(2, 0)).toEqual(["inc", "sc"]);
     expect(at(3, 0)).toEqual(["sc"]);

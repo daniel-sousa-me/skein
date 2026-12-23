@@ -167,8 +167,37 @@ try {
     await snap(phone, "phone-written");
     await phone.getByRole("button", { name: "More", exact: true }).click();
     await phone.getByRole("button", { name: "Print" }).click();
-    await phone.frameLocator("iframe.print").locator("li.do").first().waitFor({ state: "attached" });
-    assert.equal(await phone.frameLocator("iframe.print").locator("svg").count(), 1);
+    const paper = phone.frameLocator("iframe.print"), pages = paper.locator(".page"), choose = (row, what) => phone.getByLabel(row, { exact: true }).getByText(what, { exact: true }).click();
+    // The whole pattern is on the pages, and nothing is cut off, whatever the paper.
+    const whole = () => paper.locator("body").evaluate(() => {
+      const flow = document.querySelectorAll("#flow .p-row, #flow h2").length, made = document.querySelectorAll(".page .p-row, .page h2").length;
+      return flow > 20 && flow === made && [...document.querySelectorAll(".p-body")].every((b) => b.scrollHeight <= b.clientHeight + 1 && b.scrollWidth <= b.clientWidth + 1);
+    });
+    await phone.locator(".print-go:enabled").waitFor({ timeout: 40000 });
+    await paper.locator(".page.cover img").waitFor();
+    await snap(phone, "phone-print");
+    for (const [design, size] of [["Magazine", "A5"], ["Leaflet", "A4"], ["Plain", "A6"]]) {
+      await phone.getByRole("radio", { name: design, exact: true }).click();
+      await choose("Paper", size);
+      await phone.waitForTimeout(500);
+      assert.ok(await whole(), `${design} on ${size}`);
+    }
+    assert.ok(await pages.locator(".p-tick:visible").count() > 5);
+    await phone.getByRole("checkbox", { name: "Boxes to tick" }).uncheck();
+    await pages.locator(".p-tick").first().waitFor({ state: "detached" });
+    await choose("Chart", "With rows");
+    await pages.locator(".p-chart svg").first().waitFor();
+    assert.ok(await whole(), "with charts");
+    await choose("Chart", "Alone");
+    await pages.locator("h2").first().waitFor({ state: "detached" });
+    assert.ok(await pages.locator(".p-chart").count() > 1);
+    await choose("Chart", "None");
+    await pages.locator("h2").first().waitFor();
+    const all = await pages.locator("h2").count();
+    await phone.getByRole("checkbox", { name: /^ear$/i }).uncheck();
+    await pages.locator("h2", { hasText: "Ear" }).first().waitFor({ state: "detached" });
+    assert.ok(await pages.locator("h2").count() < all);
+    await phone.locator(".sheet").getByRole("button", { name: "Close" }).click();
     await tab(phone, "Overview");
   });
   await step("phone: dragging an ear tip and keeping the pin adds a `pin` line", async () => {
@@ -222,7 +251,7 @@ try {
     assert.equal(await now.locator(".open-words").count(), 0);
     assert.ok(await phone.locator(".row .signs").count() > 3);
     await phone.getByRole("button", { name: "Show words" }).click();
-    assert.equal(await phone.locator(".strip, .tape, .signs").count(), 0);
+    assert.equal(await phone.locator(".signs").count(), 0);
     for (let i = 0; i < 6; i++) await next.click();
     await phone.getByText("Count them, then go on").waitFor();
     assert.equal(await phone.getByText(/^Make the marked stitch/).count(), 0);
@@ -246,17 +275,21 @@ try {
     await phone.getByRole("button", { name: "Continue" }).click();
     await phone.getByRole("button", { name: /^The whole pattern, \d+% done/ }).click();
     await phone.getByText("1 h 5 min").waitFor();
-    // Looking at another piece keeps the place, and leads back to it.
+    // Another piece is a tap away, and so is the way back.
     await phone.locator(".sheet .pieces button", { hasText: "Ear 1" }).click();
-    await phone.getByRole("button", { name: "Back to round 8" }).click();
-    await phone.getByRole("button", { name: "Back to round 8" }).waitFor({ state: "detached" });
+    assert.match(await row(), /^1: /);
+    await phone.getByRole("button", { name: /^Go back to / }).click();
     assert.equal(await count(), "10 of 30");
     await phone.getByRole("button", { name: "Stitch back" }).click();
     assert.equal(await count(), "9 of 30");
     await phone.keyboard.press("PageDown");
     assert.equal(await count(), "10 of 30");
     // This browser has no voices, so one is put in its place.
+    const settings = phone.getByRole("button", { name: "Settings" });
+    await settings.click();
+    await phone.getByRole("button", { name: "Add a note" }).waitFor();
     assert.equal(await phone.getByRole("button", { name: "Read aloud" }).count(), 0);
+    await settings.click();
     await phone.evaluate(() => {
       window.said = [];
       window.SpeechSynthesisUtterance = class { constructor(text) { this.text = text; } };
@@ -264,11 +297,13 @@ try {
       speechSynthesis.speak = (u) => window.said.push(u.text);
       speechSynthesis.dispatchEvent(new Event("voiceschanged"));
     });
+    await settings.click();
     await phone.getByRole("button", { name: "Read aloud" }).click();
     await phone.keyboard.press("PageDown");
     await phone.waitForFunction(() => window.said.length === 2);
     assert.deepEqual(await phone.evaluate(() => window.said), ["10", "11"]);
     await phone.keyboard.press("PageUp");
+    await settings.click();
     await phone.getByRole("button", { name: "Add a note" }).click();
     await phone.getByRole("textbox", { name: "Your note" }).fill("with the small hook");
     // Any row can be the next one, from the list or from the written pattern, which shows the note.
@@ -430,7 +465,7 @@ try {
     await flat.locator(".card", { hasText: "Granny" }).click();
     await flat.getByRole("button", { name: "Start making" }).click();
     for (let i = 0; i < 2; i++) await flat.getByRole("button", { name: "Round done" }).click();
-    await flat.getByRole("button", { name: "Look of the model" }).click();
+    await flat.getByRole("button", { name: "Settings" }).click();
     await flat.getByRole("button", { name: /^Chart/ }).click();
     const canvas = flat.getByRole("img", { name: "Chart of Square" }), spot = async () => { await flat.waitForTimeout(400); return (await canvas.getAttribute("data-now")).split(" ").map(Number); }, count = () => flat.locator(".count").innerText(), next = flat.getByRole("button", { name: "Next stitch" });
     await flat.locator(".flat-chart canvas[data-now]").waitFor();
@@ -449,6 +484,27 @@ try {
     assert.deepEqual(await spot(), before);
     assert.equal(await count(), where);
     await snap(flat, "wide-chart");
+    // A corner is made one stitch at a time.
+    await flat.getByRole("button", { name: "Round back" }).click();
+    for (let i = 0; i < 9; i++) { assert.equal((await count()).split(/\s/)[0], `${i + 1}`); await next.click(); }
+  });
+  await step("wide: joining says so in both forms, and an eye turns the model to its place", async () => {
+    await flat.locator(".home-button").click();
+    await flat.locator(".card", { hasText: "Little cat" }).click();
+    await flat.getByRole("button", { name: "Start making" }).click();
+    await flat.locator(".row", { hasText: /round 5 of the leg 1/i }).click();
+    for (const other of ["Show words", "Show symbols"]) {
+      await flat.locator(".open", { hasText: /Join the pieces.*round 5 of the leg 1.*round 5 of the leg 2.*other side of the chain/is }).waitFor();
+      await flat.getByRole("button", { name: other }).click();
+    }
+    const middle = await flat.locator("canvas").first().evaluate((el) => { const r = el.getBoundingClientRect(); return r.left + r.width / 2; });
+    for (const [n, id] of [[26, 534], [4, 512]]) {
+      await flat.locator(".row", { hasText: `round 15 of the body at stitch ${n}.` }).click();
+      await flat.locator(".open", { hasText: `at stitch ${n}.` }).waitFor();
+      await flat.waitForTimeout(1500);
+      const { x } = await flat.evaluate((i) => window.skeinScreen(i), id);
+      assert.ok(Math.abs(x - middle) < 60, `stitch ${n} at ${x}, middle ${middle}`);
+    }
   });
   await flat.context().close();
   await step("wide: a shared link opens the same pattern", async () => {
@@ -482,7 +538,7 @@ try {
     for (let i = 0; i < 3; i++) await chart.getByRole("button", { name: "Next stitch" }).click();
     assert.match(await chart.locator(".what .unseen").textContent(), /^single crochet in red$/i);
     // Where a row changes colour, each sign has a band in the colour of its yarn.
-    assert.deepEqual(await chart.locator(".row[data-past] .signs").last().locator(".made").evaluateAll((all) => [...new Set(all.map((p) => p.getAttribute("fill")))].sort()), ["rgb(200 55 61)", "rgb(239 233 220)"]);
+    assert.deepEqual(await chart.locator(".row[data-past] .signs").last().locator("[data-made]").evaluateAll((all) => [...new Set(all.map((p) => p.style.background))].sort()), ["rgb(200, 55, 61)", "rgb(239, 233, 220)"]);
     assert.ok(await chart.locator(".open .signs rect[fill='rgb(200 55 61)']").count() > 0);
     await snap(chart, "phone-chart");
   });

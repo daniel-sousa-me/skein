@@ -111,6 +111,16 @@ describe("symbol charts", () => {
     expect(at("ball").unrolled).toBe(6);
     expect(at("disc").unrolled).toBeUndefined();
   });
+  it("keep short sides around the circle, and lead the eye to rows that are drawn below it", () => {
+    const at = (name: string) => all(compile(read(`examples/${name}.skein`)).pattern!)[0];
+    // The leg of the cat has three straight rounds.
+    const leg = at("cat"), ball = at("ball");
+    expect([leg.unrolled, leg.link]).toEqual([undefined, undefined]);
+    expect(at("disc").link).toBeUndefined();
+    const last = ball.signs.filter((s) => s.row === 5 && s.stitch.counted).pop()!, start = ball.starts.find((s) => s.row === 6)!.at, link = ball.link!;
+    expect(far(link[0], last.top)).toBeLessThan(1.2);
+    expect(far(link[link.length - 1], start)).toBeLessThan(1.5);
+  });
   it("draw a turning chain that counts as a stitch as chains", () => {
     const p = rows("rows", "R0: ch 5", "R1: tch 3 as dc, dc 4"), { charts } = chartOp(`${HEAD}part p (rows):\nR0: ch 5\nR1: tch 3 as dc, dc 4\n`);
     expect(p.stitches.filter((s) => s.chains === 3)).toHaveLength(1);

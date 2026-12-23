@@ -76,7 +76,7 @@ export function workView(pattern: Pattern, x: ArrayLike<number>, stitch: number)
   // Turning chains and joins stand beside the nearest counted stitch.
   let here = line.findIndex((i) => i >= stitch);
   if (here < 0) here = n - 1;
-  const loop = part.mode !== "rows", reach = loop ? Math.min(5, Math.max(1, Math.floor(n / 8))) : Math.max(1, Math.floor(n / 4));
+  const loop = part.mode !== "rows" && part.rows.find((r) => r.number === s.row)!.offers === undefined, reach = loop ? Math.min(5, Math.max(1, Math.floor(n / 8))) : Math.max(1, Math.floor(n / 4));
   const pick = (i: number) => line[loop ? (i + 2 * n) % n : Math.max(0, Math.min(n - 1, i))];
 
   // At its ends too, where the edge stitches lean out.
@@ -128,7 +128,9 @@ export function workView(pattern: Pattern, x: ArrayLike<number>, stitch: number)
     let grow: Vec = [0, 0, 0];
     for (let k = here - reach; k <= here + reach; k++) if (k >= 0 && k < n) grow = add(grow, scale(sub(at(pick(k)), middle(x, foot(pattern, pick(k)))), near(k)));
     // The foundation chain has nothing below it, and grows toward what is worked into it.
-    if (length(grow) < 1e-6) for (let k = here - reach; k <= here + reach; k++) grow = add(grow, growth(pattern, x, pick(k)));
+    // One between pieces is held as they are, with their open ends on top.
+    const between = part.rows.find((r) => r.number === s.row)!.offers !== undefined;
+    if (length(grow) < 1e-6 && !between) for (let k = here - reach; k <= here + reach; k++) grow = add(grow, growth(pattern, x, pick(k)));
     top = across(grow);
     // A chain that nothing is worked into yet lies on top of the pieces it joins, or anywhere.
     const edges = pattern.parts.filter((p) => p.id !== s.part && under.has(p.id)).flatMap((p) => p.rows[p.rows.length - 1].stitches.filter((i) => pattern.stitches[i].counted));
