@@ -32,8 +32,8 @@ export function Flow({ source, result, measured, notes, charts, picture, choice 
   const facts = <ul className="p-facts">{ast.yarns.map((y) => <li key={y.id}><i style={{ background: y.yarn.color }} />{y.id === "main" ? "" : `${y.id.replace(/_/g, " ")}, `}{y.yarn.weight}</li>)}<li>{phrases.hook.replace("{mm}", String(ast.hookMm))}</li><li>{size}</li></ul>;
   const image = picture && <div className="p-picture"><img src={picture} alt="" /></div>;
   const brand = <strong className="p-brand"><Mark />{TITLE}</strong>;
-  const out: ReactNode[] = [<div key="brand" data-page="brand">{brand}</div>, design === "magazine" ? <section key="cover" data-page="cover" className="p-cover">{brand}<h1>{ast.name}</h1>{text && <p>{text}</p>}<div className="p-art"><Doily />{image}</div>{facts}<Edging shells={Math.round(SIZES[choice.size][1] / 10)} /></section>
-    : <header key="band" className="p-band" data-page="band"><div><h1>{ast.name}</h1>{text && <p>{text}</p>}{design === "leaflet" ? facts : <p>{size}</p>}</div>{image && <div className="p-art">{design === "leaflet" && <Doily />}{image}</div>}{design === "leaflet" && <Edging shells={Math.round(SIZES[choice.size][1] / 8)} />}</header>];
+  const out: ReactNode[] = [<div key="brand" data-page="brand">{brand}</div>, design === "magazine" ? <section key="cover" data-page="cover" className="p-cover">{brand}<h1>{ast.name}</h1>{text && <p>{text}</p>}<div className="p-art">{image}</div>{facts}<Edging shells={Math.round(SIZES[choice.size][1] / 10)} /></section>
+    : <header key="band" className="p-band" data-page="band"><div><h1>{ast.name}</h1>{text && <p>{text}</p>}{design === "leaflet" ? facts : <p>{size}</p>}</div>{image && <div className="p-art">{image}</div>}{design === "leaflet" && <Edging shells={Math.round(SIZES[choice.size][1] / 8)} />}</header>];
   if (choice.notes && notes[""]) out.push(<p key="notes" className="p-note">{notes[""]}</p>);
 
   let skip = false, part: string | undefined;
@@ -77,16 +77,6 @@ export function Flow({ source, result, measured, notes, charts, picture, choice 
   return <>{out}</>;
 }
 
-const ray = (a: number, r: number) => `${(r * Math.cos(a)).toFixed(2)} ${(r * Math.sin(a)).toFixed(2)}`;
-/** A doily in chart symbols, for a model to stand in front of. Lines take little ink, and no page is soaked. */
-function Doily() {
-  const d: string[] = [], ovals: [number, number, number][] = [];
-  const posts = (n: number, from: number, to: number, bars: number) => { for (let i = 0; i < n; i++) { const a = (i * 2 * Math.PI) / n, w = 1.5; d.push(`M${ray(a, from)}L${ray(a, to)}M${ray(a - w / to, to)}L${ray(a + w / to, to)}`); for (let b = 0; b < bars; b++) { const r = from + (to - from) * (0.5 + 0.16 * b); d.push(`M${ray(a - 1.2 / r, r - 0.6)}L${ray(a + 1.2 / r, r + 0.6)}`); } } };
-  const chains = (n: number, r: number) => { for (let i = 0; i < n; i++) ovals.push([r, (i * 360) / n, 1.9]); };
-  const fans = (n: number, from: number, to: number) => { for (let i = 0; i < n; i++) { const a = (i * 2 * Math.PI) / n; for (let k = -3; k <= 3; k++) { const b = a + (k / 7) * ((2 * Math.PI) / n), top = to - 0.45 * k * k; d.push(`M${ray(a, from)}L${ray(b, top)}M${ray(b - 1.2 / top, top)}L${ray(b + 1.2 / top, top)}`); } } };
-  posts(16, 6, 17, 1); chains(32, 20); posts(32, 23, 36, 2); chains(56, 39.500); fans(16, 43, 57); chains(80, 61); posts(80, 64.500, 75, 1); chains(104, 78.500); fans(24, 82, 97);
-  return <svg className="p-doily" viewBox="-100 -100 200 200" aria-hidden="true"><circle r="4" /><path d={d.join("")} />{ovals.map(([r, a, w], i) => <ellipse key={i} cx={r} rx="0.85" ry={w} transform={`rotate(${a.toFixed(2)})`} />)}</svg>;
-}
 /** A border of shells. */
 function Edging({ shells }: { shells: number }) {
   const d = Array.from({ length: shells }, (_, i) => { const x = 20 * i + 10; return `M${x - 10} 13q5 3 10 0q5 3 10 0` + [-3, -2, -1, 0, 1, 2, 3].map((k) => { const a = -Math.PI / 2 + k * 0.42, c = Math.cos(a), s = Math.sin(a); return `M${x} 13L${(x + 9 * c).toFixed(2)} ${(13 + 10.5 * s).toFixed(2)}m${(1.2 * s).toFixed(2)} ${(-1.2 * c).toFixed(2)}l${(-2.4 * s).toFixed(2)} ${(2.4 * c).toFixed(2)}`; }).join(""); }).join("");
@@ -173,8 +163,8 @@ html, body { height: auto; } body { overflow: auto; margin: 0; background: #b9c1
 .page > footer b { justify-self: end; min-width: 2.1em; text-align: center; border: .35mm solid var(--main); border-radius: 1em; padding: .05em .4em; color: var(--ink); }
 .page h1 { font-size: ${small ? 2.2 : 2.9}em; line-height: 1.05; text-wrap: balance; }
 .page h2 { display: flex; align-items: center; gap: 3mm; margin: 6mm 0 1.5mm; font-size: 1.45em; break-after: avoid; break-inside: avoid; } .page h2:first-child { margin-top: 0; } .page h2 .shape { flex: none; color: var(--main); }
-.p-chain { flex: 1; min-width: 0; width: 0; height: 2.8mm; } .p-chain, .p-edging, .p-doily { fill: none; stroke: var(--main); stroke-linecap: round; } .p-chain { stroke-width: 1.3; } .p-edging { display: block; width: 100%; stroke-width: .75; } .p-doily { position: absolute; inset: 0; width: 100%; height: 100%; stroke-width: .5; opacity: .75; }
-.p-art { position: relative; } .p-art .p-picture { position: absolute; inset: 9%; }
+.p-chain { flex: 1; min-width: 0; width: 0; height: 2.8mm; } .p-chain, .p-edging { fill: none; stroke: var(--main); stroke-linecap: round; } .p-chain { stroke-width: 1.3; } .p-edging { display: block; width: 100%; stroke-width: .75; }
+.p-art { position: relative; } .p-art .p-picture { position: absolute; inset: 0; }
 .p-facts { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 1.5mm 5mm; } .p-facts li { display: flex; align-items: center; gap: 2mm; } .p-facts i, .p-need i { width: 1.25em; height: 1.25em; flex: none; border-radius: 50%; box-shadow: 0 0 0 .5mm #fff, 0 0 0 .7mm rgb(0 0 0 / .25); }
 .p-picture img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .cover .p-body { inset: 0; } .p-cover { height: 100%; padding: ${edge * 1.2}mm ${edge * 1.1}mm; display: flex; flex-direction: column; } .p-cover h1 { font-size: ${small ? 3.4 : 5.4}em; } .p-cover > p { font-size: 1.3em; line-height: 1.35; max-width: 32em; margin: 4mm 0 0; } .p-cover .p-art { flex: 1; min-height: 0; margin: 4mm 0; } .p-cover .p-edging { margin-top: 5mm; } .p-cover .p-facts { font-size: 1.1em; }
@@ -188,6 +178,6 @@ html, body { height: auto; } body { overflow: auto; margin: 0; background: #b9c1
 .p-chart { margin: 0; --u: .18mm; width: min(100%, var(--w) * var(--u), (${high - 0.2 - 2 * edge - 5}mm - 10mm) * var(--ratio) + 10mm); } .p-chart:only-child { --u: .3mm; } .p-chart svg { display: block; width: 100%; height: auto; }
 .wide .p-body { display: flex; flex-wrap: wrap; gap: 4mm; justify-content: space-evenly; align-content: space-evenly; align-items: center; }
 ${design !== "plain" ? "" : `:root { --main: #111; --deep: #333; --key: #ededed; --line: #ccc; --ink: #111; --ink-2: #444; }
-.page h2 { padding: 0 0 1mm; border-bottom: .5mm solid #111; } .page h2 .shape { display: none; } .p-band .p-art { width: 80%; justify-self: end; } .p-art .p-picture { inset: 0; } .signs [data-made] { background: none !important; color: inherit !important; }`}
+.page h2 { padding: 0 0 1mm; border-bottom: .5mm solid #111; } .page h2 .shape { display: none; } .p-band .p-art { width: 80%; justify-self: end; } .signs [data-made] { background: none !important; color: inherit !important; }`}
 `;
 }
