@@ -1,0 +1,37 @@
+# A counterpane square worked from the middle, with open corners and tufts in a second colour.
+pattern "Square with coloured tufts"
+author "Thérèse de Dillmont"
+license public domain
+source "Encyclopedia of Needlework, c. 1890, fig. 474. https://www.gutenberg.org/ebooks/20776"
+assumed "The original names no hook or gauge. Its colours are white and Turkey red, or other pairs."
+yarn white: worsted #efe6d3
+yarn red: worsted #b3262e
+hook 4mm
+gauge 20 sc x 22 rows = 10cm
+
+part square (rounds joined):
+  R0: ch 13, join (13)
+  note "The original has a fifth stitch on the 13th chain to close this round. It is a slip stitch here, because row 3 needs one stitch between the corner loops."
+  R1: tch 1, [sc, ch 5, skip 2] x3, sc, ch 5, skip 3, join (24)
+  note "Work each round one way, on the right side. The repeat of row 2 is printed without the stitch over the stitch below. It is worked here, since row 3 has 5 stitches on each side."
+  R2: tch 1, [sc 2, ch 5, skip 3, sc] x4, join (32)
+  R3: tch 1, [sc 3, ch 5, skip 3, sc 2] x4, join (40)
+  R4: tch 1, [sc 4, ch 5, skip 3, sc 3] x4, join (48)
+  R5: tch 1, [sc 5, ch 5, skip 3, sc 4] x4, join (56)
+  note "A tuft is 6 dc in the second colour, closed with the dropped loop and worked into the stitch three rows down. Carry the second colour along, and pass over the stitch behind each tuft."
+  R6: tch 1, [sc 2, color red, dc6popcorn in below 2, color white, sc 3, ch 5, skip 3, sc 3, color red, dc6popcorn in below 2, color white, sc] x4, join (64)
+  R7: tch 1, [sc 7, ch 5, skip 3, sc 6] x4, join (72)
+  R8: tch 1, [sc 8, ch 5, skip 3, sc 7] x4, join (80)
+  R9: tch 1, [sc 9, ch 5, skip 3, sc 8] x4, join (88)
+  R10: tch 1, [sc 2, color red, dc6popcorn in below 2, color white, sc 3, color red, dc6popcorn in below 2, color white, sc 3, ch 5, skip 3, sc 3, color red, dc6popcorn in below 2, color white, sc 3, color red, dc6popcorn in below 2, color white, sc] x4, join (96)
+  R11: tch 1, [sc 11, ch 5, skip 3, sc 10] x4, join (104)
+  R12: tch 1, [sc 12, ch 5, skip 3, sc 11] x4, join (112)
+  R13: tch 1, [sc 13, ch 5, skip 3, sc 12] x4, join (120)
+  R14: tch 1, [sc 2, color red, dc6popcorn in below 2, color white, sc 3, color red, dc6popcorn in below 2, color white, sc 3, color red, dc6popcorn in below 2, color white, sc 3, ch 5, skip 3, sc 3, color red, dc6popcorn in below 2, color white, sc 3, color red, dc6popcorn in below 2, color white, sc 3, color red, dc6popcorn in below 2, color white, sc] x4, join (128)
+  R15: tch 1, [sc 15, ch 5, skip 3, sc 14] x4, join (136)
+  fasten off
+  note "The square may be of any size. The original borders it with small picot scallops, which join the squares, and gives no stitches for them."
+
+shape:
+  lay square
+  view 20 55

@@ -1,0 +1,91 @@
+# A small pointed shawl in four striped bands, with one stitch left out in the middle of every row.
+pattern "Pointed striped shawl"
+author "Miss Lambert"
+license public domain
+source "My Crochet Sampler, 1847, A half square shawl. https://www.gutenberg.org/ebooks/57595"
+assumed "The original names eight-thread zephyr fleecy, but no hook or gauge. Its four mottled (chine) wools are not named: a plain colour stands for each here."
+yarn black: worsted #231f22
+yarn white: worsted #f6f0e3
+yarn green: worsted #2f7d4f
+yarn scarlet: worsted #d2332d
+yarn red: worsted #a3222c
+yarn orange_chine: worsted #d98a4b
+yarn blue_chine: worsted #5fa8c9
+yarn pink_chine: worsted #c65b8e
+yarn yellow_chine: worsted #e3bf4a
+hook 5mm
+gauge 14 sc x 14 rows = 10cm
+
+part shawl (rows):
+  note "The original starts with 900 chains and repeats the 60 rows. Here they are worked once, on as many stitches as they use up."
+  R0: ch 63 (63)
+  R1: skip 1, sc 62 (62)
+  note "Omit a stitch in the centre of each row, which brings the work to a point."
+  R2: tch 1, color white, sc 30, dec, sc 30 (61)
+  R3: tch 1, sc 29, dec, sc 30 (60)
+  note "Eleven rows, black and a mottled wool in turn. The original numbers the next row 14, which leaves room for only ten. Eleven are worked, as in the three other stripes, so every later row is one number higher here."
+  R4: tch 1, color black, sc 29, dec, sc 29 (59)
+  R5: tch 1, color orange_chine, sc 28, dec, sc 29 (58)
+  R6: tch 1, color black, sc 28, dec, sc 28 (57)
+  R7: tch 1, color orange_chine, sc 27, dec, sc 28 (56)
+  R8: tch 1, color black, sc 27, dec, sc 27 (55)
+  R9: tch 1, color orange_chine, sc 26, dec, sc 27 (54)
+  R10: tch 1, color black, sc 26, dec, sc 26 (53)
+  R11: tch 1, color orange_chine, sc 25, dec, sc 26 (52)
+  R12: tch 1, color black, sc 25, dec, sc 25 (51)
+  R13: tch 1, color orange_chine, sc 24, dec, sc 25 (50)
+  R14: tch 1, color black, sc 24, dec, sc 24 (49)
+  R15: tch 1, color white, sc 23, dec, sc 24 (48)
+  R16: tch 1, sc 23, dec, sc 23 (47)
+  R17: tch 1, color green, sc 22, dec, sc 23 (46)
+  R18: tch 1, sc 22, dec, sc 22 (45)
+  R19: tch 1, color scarlet, sc 21, dec, sc 22 (44)
+  R20: tch 1, color blue_chine, sc 21, dec, sc 21 (43)
+  R21: tch 1, color scarlet, sc 20, dec, sc 21 (42)
+  R22: tch 1, color blue_chine, sc 20, dec, sc 20 (41)
+  R23: tch 1, color scarlet, sc 19, dec, sc 20 (40)
+  R24: tch 1, color blue_chine, sc 19, dec, sc 19 (39)
+  R25: tch 1, color scarlet, sc 18, dec, sc 19 (38)
+  R26: tch 1, color blue_chine, sc 18, dec, sc 18 (37)
+  R27: tch 1, color scarlet, sc 17, dec, sc 18 (36)
+  R28: tch 1, color blue_chine, sc 17, dec, sc 17 (35)
+  R29: tch 1, color scarlet, sc 16, dec, sc 17 (34)
+  R30: tch 1, color green, sc 16, dec, sc 16 (33)
+  R31: tch 1, sc 15, dec, sc 16 (32)
+  R32: tch 1, color black, sc 15, dec, sc 15 (31)
+  R33: tch 1, sc 14, dec, sc 15 (30)
+  R34: tch 1, color white, sc 14, dec, sc 14 (29)
+  R35: tch 1, color pink_chine, sc 13, dec, sc 14 (28)
+  R36: tch 1, color white, sc 13, dec, sc 13 (27)
+  R37: tch 1, color pink_chine, sc 12, dec, sc 13 (26)
+  R38: tch 1, color white, sc 12, dec, sc 12 (25)
+  R39: tch 1, color pink_chine, sc 11, dec, sc 12 (24)
+  R40: tch 1, color white, sc 11, dec, sc 11 (23)
+  R41: tch 1, color pink_chine, sc 10, dec, sc 11 (22)
+  R42: tch 1, color white, sc 10, dec, sc 10 (21)
+  R43: tch 1, color pink_chine, sc 9, dec, sc 10 (20)
+  R44: tch 1, color white, sc 9, dec, sc 9 (19)
+  R45: tch 1, color black, sc 8, dec, sc 9 (18)
+  R46: tch 1, sc 8, dec, sc 8 (17)
+  R47: tch 1, color red, sc 7, dec, sc 8 (16)
+  R48: tch 1, sc 7, dec, sc 7 (15)
+  R49: tch 1, color green, sc 6, dec, sc 7 (14)
+  R50: tch 1, color yellow_chine, sc 6, dec, sc 6 (13)
+  R51: tch 1, color green, sc 5, dec, sc 6 (12)
+  R52: tch 1, color yellow_chine, sc 5, dec, sc 5 (11)
+  R53: tch 1, color green, sc 4, dec, sc 5 (10)
+  R54: tch 1, color yellow_chine, sc 4, dec, sc 4 (9)
+  R55: tch 1, color green, sc 3, dec, sc 4 (8)
+  R56: tch 1, color yellow_chine, sc 3, dec, sc 3 (7)
+  R57: tch 1, color green, sc 2, dec, sc 3 (6)
+  R58: tch 1, color yellow_chine, sc 2, dec, sc 2 (5)
+  R59: tch 1, color green, sc, dec, sc 2 (4)
+  R60: tch 1, color scarlet, sc, dec, sc (3)
+  R61: tch 1, dec, sc (2)
+  fasten off
+  note "It may be trimmed with a black fringe about four inches deep on the two sides."
+
+shape:
+  lay shawl
+  up shawl.R61 to shawl.R1
+  view 0 20

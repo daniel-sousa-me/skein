@@ -1,0 +1,36 @@
+# A round mat in two colours, with bands of open loops between solid rings, made as a cover for a wicker chair.
+pattern "Two-colour chair mat"
+author "Isabella Beeton"
+license public domain
+source "Beeton's Book of Needlework, 1870, No. 257. https://www.gutenberg.org/ebooks/15147"
+assumed "The original is in Berlin wool of two colours, a light and a dark one, and names no hook or gauge."
+yarn sand: worsted #e3c79a
+yarn teal: worsted #1f6f78
+hook 4mm
+gauge 18 sc x 15 rows = 10cm
+
+part mat (rounds joined):
+  R0: ch 6, join (6)
+  R1: tch 1, sc 12 in ring, join (12)
+  R2: tch 1, [sc, ch 3] x12, join (48)
+  R3: tch 1, [sc in sp, ch 4] x12, join (60)
+  R4: tch 1, [(sc 4) in sp] x12, join (48)
+  note "The dark slip stitches lie on the front loops, and the next round goes behind them into the back loops of the round before."
+  R5: color teal, flo slst 48, join (48)
+  R6: color sand, tch 1, blo sc 48 in below 1, join (48)
+  R7: tch 1, [sc, ch 2, skip 1] x24, join (72)
+  R8: tch 1, [sc in sp, ch 3] x24, join (96)
+  R9: tch 1, [(sc 3) in sp] x24, join (72)
+  R10: color teal, flo slst 72, join (72)
+  R11: color sand, tch 1, blo sc 72 in below 1, join (72)
+  R12: tch 1, [sc, ch 2, skip 1] x36, join (108)
+  R13: tch 1, [sc in sp, ch 3] x36, join (144)
+  R14: tch 1, [(sc 3) in sp] x36, join (108)
+  R15: color teal, flo slst 108, join (108)
+  R16: color sand, tch 1, blo sc 108 in below 1, join (108)
+  fasten off
+  note "The original goes on in the same way to 34 rounds, with two rounds of double crochet that change colour at every stitch, and a border of chain loops. It also begins each loop with its chains, and here with the stitch."
+
+shape:
+  lay mat
+  view 0 60

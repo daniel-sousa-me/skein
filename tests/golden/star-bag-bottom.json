@@ -1,0 +1,182 @@
+{
+  "steps": 101,
+  "measurements": {
+    "boundsCm": {
+      "x": 11.959,
+      "y": 0,
+      "z": 11.952
+    },
+    "parts": [
+      {
+        "id": "bottom",
+        "boundsCm": {
+          "x": 11.959,
+          "y": 0,
+          "z": 11.952
+        },
+        "stitches": 2322
+      }
+    ],
+    "rows": [
+      {
+        "part": "bottom",
+        "row": 0,
+        "stitches": 9,
+        "circumferenceCm": 1.446
+      },
+      {
+        "part": "bottom",
+        "row": 1,
+        "stitches": 18,
+        "circumferenceCm": 3.103
+      },
+      {
+        "part": "bottom",
+        "row": 2,
+        "stitches": 27,
+        "circumferenceCm": 4.682
+      },
+      {
+        "part": "bottom",
+        "row": 3,
+        "stitches": 27,
+        "circumferenceCm": 6.379
+      },
+      {
+        "part": "bottom",
+        "row": 4,
+        "stitches": 36,
+        "circumferenceCm": 8.09
+      },
+      {
+        "part": "bottom",
+        "row": 5,
+        "stitches": 45,
+        "circumferenceCm": 9.848
+      },
+      {
+        "part": "bottom",
+        "row": 6,
+        "stitches": 54,
+        "circumferenceCm": 11.613
+      },
+      {
+        "part": "bottom",
+        "row": 7,
+        "stitches": 63,
+        "circumferenceCm": 13.392
+      },
+      {
+        "part": "bottom",
+        "row": 8,
+        "stitches": 72,
+        "circumferenceCm": 15.15
+      },
+      {
+        "part": "bottom",
+        "row": 9,
+        "stitches": 81,
+        "circumferenceCm": 16.887
+      },
+      {
+        "part": "bottom",
+        "row": 10,
+        "stitches": 90,
+        "circumferenceCm": 18.596
+      },
+      {
+        "part": "bottom",
+        "row": 11,
+        "stitches": 99,
+        "circumferenceCm": 20.291
+      },
+      {
+        "part": "bottom",
+        "row": 12,
+        "stitches": 108,
+        "circumferenceCm": 21.996
+      },
+      {
+        "part": "bottom",
+        "row": 13,
+        "stitches": 108,
+        "circumferenceCm": 23.731
+      },
+      {
+        "part": "bottom",
+        "row": 14,
+        "stitches": 117,
+        "circumferenceCm": 25.43
+      },
+      {
+        "part": "bottom",
+        "row": 15,
+        "stitches": 126,
+        "circumferenceCm": 27.141
+      },
+      {
+        "part": "bottom",
+        "row": 16,
+        "stitches": 135,
+        "circumferenceCm": 28.861
+      },
+      {
+        "part": "bottom",
+        "row": 17,
+        "stitches": 144,
+        "circumferenceCm": 30.592
+      },
+      {
+        "part": "bottom",
+        "row": 18,
+        "stitches": 153,
+        "circumferenceCm": 32.325
+      },
+      {
+        "part": "bottom",
+        "row": 19,
+        "stitches": 162,
+        "circumferenceCm": 34.066
+      },
+      {
+        "part": "bottom",
+        "row": 20,
+        "stitches": 162,
+        "circumferenceCm": 35.812
+      },
+      {
+        "part": "bottom",
+        "row": 21,
+        "stitches": 162,
+        "circumferenceCm": 37.545
+      },
+      {
+        "part": "bottom",
+        "row": 22,
+        "stitches": 162,
+        "circumferenceCm": 35.802
+      },
+      {
+        "part": "bottom",
+        "row": 23,
+        "stitches": 162,
+        "circumferenceCm": 34.056
+      }
+    ],
+    "strainMax": 0.069,
+    "strainP95": 0.0192,
+    "hotSpots": []
+  },
+  "sha256": {
+    "positions": "987294f7f52a004c2c63030e45b2387f6bc552196b49796996e9370435c6b39e",
+    "strain": "f3a67698a9d5241479dea16fe62d8b6fe6d3fa6510354f01120c4806b22ae2bc",
+    "svg": {
+      "model": "b2356dd8af1e2000203745cc2f0c64348949c643f65479131ea89d74ed700866",
+      "preview": "bad35aa97d1b40c62139e14568f8c7d752a0fa4ad2617a6f0b0ace265876f9d7",
+      "front": "b414949bb91c6684071b7dd3db98b2696cdc35b06820240d9d8eada1e51d3eec",
+      "side": "192eee0eaf6ccff689e8c0764b816e02c5bb8e232288c785a75cb017c0218009",
+      "top": "0d36857be0eaca6f0634067df25d4adc0a6a80aa2ec38b3d930b5194bf310361",
+      "iso": "39ace38027046757bf03323d35822850f7780cf930d5595a60621873980d637b"
+    }
+  }
+}

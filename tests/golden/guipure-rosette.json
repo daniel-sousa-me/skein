@@ -1,0 +1,62 @@
+{
+  "steps": 101,
+  "measurements": {
+    "boundsCm": {
+      "x": 4.717,
+      "y": 0,
+      "z": 4.732
+    },
+    "parts": [
+      {
+        "id": "rosette",
+        "boundsCm": {
+          "x": 4.717,
+          "y": 0,
+          "z": 4.732
+        },
+        "stitches": 334
+      }
+    ],
+    "rows": [
+      {
+        "part": "rosette",
+        "row": 0,
+        "stitches": 6,
+        "circumferenceCm": 1.433
+      },
+      {
+        "part": "rosette",
+        "row": 1,
+        "stitches": 64,
+        "circumferenceCm": 15.99
+      },
+      {
+        "part": "rosette",
+        "row": 2,
+        "stitches": 56,
+        "circumferenceCm": 13.385
+      },
+      {
+        "part": "rosette",
+        "row": 3,
+        "stitches": 208,
+        "circumferenceCm": 51.999
+      }
+    ],
+    "strainMax": 0.0035,
+    "strainP95": 0.0009,
+    "hotSpots": []
+  },
+  "sha256": {
+    "positions": "4f2479b39a34047e015ef11ea31787780ae991652dc518c8bfc0114e69e2c669",
+    "strain": "59c5f02c1382eebcb5b46d0e082bcb3d31e01defc45f311c38f72605918fe7a8",
+    "svg": {
+      "model": "10fd1e3175005dfc3400d8f8163d981c2db1c1cb0874c2d245308d147c943b7a",
+      "preview": "d6cff8703fc903ef3b876db105a2e52e9893e422eee7063bef9c52e92a47b956",
+      "front": "5185a8bcb1f5846c075f0a10b262eb815559dcbcff74a0cac306060a44d42daf",
+      "side": "680cad3f33f3ce7273e4e03dbd088c45500435f4affcb3b3cf935a496d40d272",
+      "top": "1cbeb0434b30a89d49e68e3ee2a250fda1757e03ecd64722d49cd6d35987abe4",
+      "iso": "9275b20c128780a55f863faa02ddd473677dd1088feca8c27c944b74089201f4"
+    }
+  }
+}

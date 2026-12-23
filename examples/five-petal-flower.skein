@@ -1,0 +1,37 @@
+# A flower of five large open petals, each with three picots.
+pattern "Five-petal flower"
+author "Isabella Beeton"
+license public domain
+source "Beeton's Book of Needlework, 1870, D'Oyley No. 9, motif No. 3. https://www.gutenberg.org/ebooks/15147"
+assumed "The original names Boar's Head cotton No. 20 and no hook, gauge or colour: the hook, the gauge and the colour are chosen here."
+yarn lilac: thread #9a7bc8
+hook 1.5mm
+gauge 48 sc x 28 rows = 10cm
+
+part flower (rounds joined):
+  R0: ch 8, join (8)
+  R1: tch 3 as dc, ch 3, [dc in ring, ch 3] x9, join (40)
+  R2: tch 1, [(sc, ch 17, sc) in sp, ch 1, sc in sp, ch 1] x5, join (110)
+  R3: tch 1, [(sc 20) in sp, sc in sp, ch 1, sc in sp] x5, join (115)
+  R4: tch 1, [[sc 5, ch 5, slst in ch 5] x3, sc 5, sc in sp, skip 1] x5, join (195)
+  fasten off
+
+shape:
+  lay flower
+  # Blocked: each repeat is pinned out to the same measure, as lace is on a board.
+  pin flower.R4[19] at 3.38cm 0cm -1.23cm strength 0.1
+  pin flower.R4[58] at -0.13cm 0cm -3.60cm strength 0.1
+  pin flower.R4[97] at -3.46cm 0cm -0.99cm strength 0.1
+  pin flower.R4[136] at -2.01cm 0cm 2.98cm strength 0.1
+  pin flower.R4[175] at 2.22cm 0cm 2.84cm strength 0.1
+  pin flower.R4[8] at 2.77cm 0cm 0.39cm strength 0.1
+  pin flower.R4[47] at 1.23cm 0cm -2.52cm strength 0.1
+  pin flower.R4[86] at -2.01cm 0cm -1.95cm strength 0.1
+  pin flower.R4[125] at -2.47cm 0cm 1.31cm strength 0.1
+  pin flower.R4[164] at 0.49cm 0cm 2.76cm strength 0.1
+  pin flower.R4[30] at 1.87cm 0cm -2.08cm strength 0.1
+  pin flower.R4[69] at -1.40cm 0cm -2.42cm strength 0.1
+  pin flower.R4[108] at -2.74cm 0cm 0.58cm strength 0.1
+  pin flower.R4[147] at -0.29cm 0cm 2.78cm strength 0.1
+  pin flower.R4[186] at 2.56cm 0cm 1.14cm strength 0.1
+  view 0 60

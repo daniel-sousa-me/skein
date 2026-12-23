@@ -1,0 +1,31 @@
+# A round lace medallion with two rings of loops and sixteen edged points.
+pattern "Sixteen-point star"
+author "Isabella Beeton"
+license public domain
+source "Beeton's Book of Needlework, 1870, D'Oyley No. 6, motif No. 1. https://www.gutenberg.org/ebooks/15147"
+assumed "The original names Boar's Head cotton No. 20 and no hook, gauge or colour: the hook, the gauge and the colour are chosen here."
+yarn copper: thread #d08a5b
+hook 1.5mm
+gauge 40 sc x 44 rows = 10cm
+
+part star (rounds joined):
+  R0: ch 7, join (7)
+  R1: tch 1, inc x7, join (14)
+  R2: tch 1, [inc, sc] x7, join (21)
+  note "The original says: increase to 30. The nine increases are spread evenly here."
+  R3: tch 1, [inc, sc, inc, sc, inc, sc 2] x3, join (30)
+  R4: tch 1, [ch 4, slst in ch 4, sc 5] x6, join (60)
+  note "The bridges of chains go from the middle sc of each group to the next, behind the picots."
+  R5: tch 1, [skip 7, sc, ch 11, skip 2] x6, join (72)
+  R6: tch 1, sc 72, join (72)
+  R7: tch 1, [ch 5, slst in ch 5, sc 12] x6, join (108)
+  R8: tch 1, [skip 11, sc, ch 15, skip 6] x6, join (96)
+  R9: tch 1, sc 96, join (96)
+  note "Each point: make the chains, miss the one next to the hook, and work back along the others, one stitch into each, toward the round. The chain numbers count from the hook over the stitches just made as well, so 2, 4, 6 are the 2nd, 3rd and 4th chain."
+  R10: tch 1, [ch 7, sc in ch 2, dc in ch 4, dc in ch 6, tr in ch 8, tr in ch 10, tr in ch 12, skip 5, sc] x16, join (224)
+  R11: tch 1, [skip 1, sc, [ch 3, skip 1, sc] x5, skip 1, sc] x16, join (352)
+  fasten off
+
+shape:
+  lay star
+  view 0 60

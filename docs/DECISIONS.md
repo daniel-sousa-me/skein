@@ -115,6 +115,9 @@ Where iteration 1 departs from its spec or had to fill a gap, and why.
 - **The app can be installed**, and then opens without a connection and takes `.skein` files from the device. A worker keeps the files of the build: those with their content in their name are served from there, and all else is fetched first, so that a new version shows as soon as there is a connection.
 - **Patterns that test the program are not for the public shelf.** Among them are the bear head and the little cat. They show under their own heading in development, on the Pages site (`VITE_SHELF=all`), and in a browser where `skein.shelf` is set to `all`, as the checks do.
 - **Examples from other people carry their licence.** Only patterns in the public domain or under a licence that allows it are in the repository, each with its author, licence and source.
+- **The examples stand under headings of what they are**: toys, flowers, things to wear, bags and cushions, squares and blankets, lace and mats. With dozens of them one long list says little, and headings need no search and no tags. A pattern goes in only if its picture shows what the book describes.
+- **A round behind petals is drawn outside them in the chart**, and a line of text says so. On top of each other the rounds of a rose cannot be read.
+- **Holes in lace stay open in every picture.** Only stuffing fills the gaps between the loops, on the command line as in the app.
 - **No search.** The app is small enough to find things where they are.
 - **A stitch in the guide opens a search for videos** and not one video, since those come and go. Only the name of the stitch leaves the browser, and only on a tap.
 - **A mistake in the file never closes the app.** A test cuts and breaks every line of two examples, and a guard around the pattern leads back to the library. Text that is not in the format is refused when it is added, with the reason.

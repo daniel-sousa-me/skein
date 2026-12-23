@@ -1,0 +1,30 @@
+# A dahlia in raised petals of single crochet on an open centre.
+pattern "Raised dahlia"
+author "Isabella Beeton"
+license public domain
+source "Beeton's Book of Needlework, 1870, No. 242. https://www.gutenberg.org/ebooks/15147"
+assumed "The original names the cotton but no hook, gauge or colour."
+yarn plum: thread #a8436b
+hook 1.5mm
+gauge 40 sc x 44 rows = 10cm
+
+part dahlia (rounds joined):
+  R0: ch 20, join (20)
+  R1: tch 1, sc 30 in ring, join (30)
+  R2: tch 1, [sc 4, inc] x6, join (36)
+  R3: tch 1, [sc, ch 5, skip 1] x18, join (108)
+  R4: slst 4, [ch 5, skip 5, sc] x17, ch 5, skip 2, join (111)
+  note "Three stitches in the middle of every loop, and later in the middle of every petal, make 18 raised petals."
+  R5: tch 1, skip 3, [sc 3, (sc 3) in next, sc 2] x18, join (144)
+  R6: tch 1, [sc 4, (sc 3) in next, sc 3] x18, join (180)
+  R7: tch 1, [sc 5, (sc 3) in next, sc 4] x18, join (216)
+  R8: tch 1, [sc 6, (sc 3) in next, sc 5] x18, join (252)
+  R9: tch 1, [sc 7, (sc 3) in next, sc 6] x18, join (288)
+  R10: tch 1, [sc 8, (sc 3) in next, sc 7] x18, join (324)
+  R11: tch 1, [sc 9, (sc 3) in next, sc 8] x18, join (360)
+  R12: tch 1, [sc 10, (sc 3) in next, sc 9] x18, join (396)
+  fasten off
+  note "The original goes on with a net of chain loops around the back of the flower, which joins it to the next one: 5 rounds of 5 chains and 1 sc, begun between two petals, and a round of trefoils. The petals stand up in front of it. It is left out here."
+
+shape:
+  view 0 60

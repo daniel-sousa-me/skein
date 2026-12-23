@@ -1,0 +1,37 @@
+# A flat round with a dark six pointed star that turns a little, for a purse, a cap crown or a lamp mat.
+pattern "Star on a light ground"
+author "Thérèse de Dillmont"
+license public domain
+source "Encyclopedia of Needlework, c. 1890, fig. 443. https://www.gutenberg.org/ebooks/20776"
+assumed "The original names no hook or gauge. The two colours are only called dark and light."
+yarn light: worsted #e8c66a
+yarn dark: worsted #23405c
+hook 4mm
+gauge 20 sc x 22 rows = 10cm
+
+part star (rounds spiral):
+  R0: ch 3, join (3)
+  R1: [(sc 2) in next] x3 (6)
+  note "Carry the colour that is not in use inside the stitches."
+  R2: color dark, sc, color light, sc in star.R1[1], color dark, sc, color light, sc in star.R1[2], color dark, sc, color light, sc in star.R1[3], color dark, sc, color light, sc in star.R1[4], color dark, sc, color light, sc in star.R1[5], color dark, sc, color light, sc in star.R1[6] (12)
+  note "In every round one dark stitch more. The two stitches of the increase go into the last light stitch before the dark ones."
+  R3: color dark, sc, color light, sc, color dark, sc in star.R2[2], sc, color light, sc, color dark, sc in star.R2[4], sc, color light, sc, color dark, sc in star.R2[6], sc, color light, sc, color dark, sc in star.R2[8], sc, color light, sc, color dark, sc in star.R2[10], sc, color light, sc, color dark, sc in star.R2[12] (18)
+  R4: color dark, sc, color light, sc, color dark, sc in star.R3[2], sc 2, color light, sc, color dark, sc in star.R3[5], sc 2, color light, sc, color dark, sc in star.R3[8], sc 2, color light, sc, color dark, sc in star.R3[11], sc 2, color light, sc, color dark, sc in star.R3[14], sc 2, color light, sc, color dark, sc in star.R3[17], sc (24)
+  R5: color dark, sc, color light, sc, color dark, sc in star.R4[2], sc 3, color light, sc, color dark, sc in star.R4[6], sc 3, color light, sc, color dark, sc in star.R4[10], sc 3, color light, sc, color dark, sc in star.R4[14], sc 3, color light, sc, color dark, sc in star.R4[18], sc 3, color light, sc, color dark, sc in star.R4[22], sc 2 (30)
+  R6: color dark, sc, color light, sc, color dark, sc in star.R5[2], sc 4, color light, sc, color dark, sc in star.R5[7], sc 4, color light, sc, color dark, sc in star.R5[12], sc 4, color light, sc, color dark, sc in star.R5[17], sc 4, color light, sc, color dark, sc in star.R5[22], sc 4, color light, sc, color dark, sc in star.R5[27], sc 3 (36)
+  R7: color dark, sc, color light, sc, color dark, sc in star.R6[2], sc 5, color light, sc, color dark, sc in star.R6[8], sc 5, color light, sc, color dark, sc in star.R6[14], sc 5, color light, sc, color dark, sc in star.R6[20], sc 5, color light, sc, color dark, sc in star.R6[26], sc 5, color light, sc, color dark, sc in star.R6[32], sc 4 (42)
+  R8: color dark, sc, color light, sc, color dark, sc in star.R7[2], sc 6, color light, sc, color dark, sc in star.R7[9], sc 6, color light, sc, color dark, sc in star.R7[16], sc 6, color light, sc, color dark, sc in star.R7[23], sc 6, color light, sc, color dark, sc in star.R7[30], sc 6, color light, sc, color dark, sc in star.R7[37], sc 5 (48)
+  R9: color dark, sc, color light, sc, color dark, sc in star.R8[2], sc 7, color light, sc, color dark, sc in star.R8[10], sc 7, color light, sc, color dark, sc in star.R8[18], sc 7, color light, sc, color dark, sc in star.R8[26], sc 7, color light, sc, color dark, sc in star.R8[34], sc 7, color light, sc, color dark, sc in star.R8[42], sc 6 (54)
+  note "From 8 dark stitches on, one dark stitch fewer in every round. The original leaves the choice between 6 and 8."
+  R10: [color light, sc, inc, color dark, sc 7] x6 (60)
+  R11: [color light, sc 2, inc, color dark, sc 6, color light, sc] x6 (66)
+  R12: [color light, sc 3, inc, color dark, sc 5, color light, sc 2] x6 (72)
+  R13: [color light, sc 4, inc, color dark, sc 4, color light, sc 3] x6 (78)
+  R14: [color light, sc 5, inc, color dark, sc 3, color light, sc 4] x6 (84)
+  R15: [color light, sc 6, inc, color dark, sc 2, color light, sc 5] x6 (90)
+  R16: [color light, sc 7, inc, color dark, sc, color light, sc 6] x6 (96)
+  fasten off
+
+shape:
+  lay star
+  view 20 60

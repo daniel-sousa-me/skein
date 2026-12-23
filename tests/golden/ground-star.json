@@ -1,0 +1,140 @@
+{
+  "steps": 101,
+  "measurements": {
+    "boundsCm": {
+      "x": 14.554,
+      "y": 0,
+      "z": 14.719
+    },
+    "parts": [
+      {
+        "id": "star",
+        "boundsCm": {
+          "x": 14.554,
+          "y": 0,
+          "z": 14.719
+        },
+        "stitches": 819
+      }
+    ],
+    "rows": [
+      {
+        "part": "star",
+        "row": 0,
+        "stitches": 3,
+        "circumferenceCm": 1.078
+      },
+      {
+        "part": "star",
+        "row": 1,
+        "stitches": 6,
+        "circumferenceCm": 2.99
+      },
+      {
+        "part": "star",
+        "row": 2,
+        "stitches": 12,
+        "circumferenceCm": 5.6
+      },
+      {
+        "part": "star",
+        "row": 3,
+        "stitches": 18,
+        "circumferenceCm": 8.396
+      },
+      {
+        "part": "star",
+        "row": 4,
+        "stitches": 24,
+        "circumferenceCm": 11.177
+      },
+      {
+        "part": "star",
+        "row": 5,
+        "stitches": 30,
+        "circumferenceCm": 13.99
+      },
+      {
+        "part": "star",
+        "row": 6,
+        "stitches": 36,
+        "circumferenceCm": 16.812
+      },
+      {
+        "part": "star",
+        "row": 7,
+        "stitches": 42,
+        "circumferenceCm": 19.69
+      },
+      {
+        "part": "star",
+        "row": 8,
+        "stitches": 48,
+        "circumferenceCm": 22.671
+      },
+      {
+        "part": "star",
+        "row": 9,
+        "stitches": 54,
+        "circumferenceCm": 25.608
+      },
+      {
+        "part": "star",
+        "row": 10,
+        "stitches": 60,
+        "circumferenceCm": 28.456
+      },
+      {
+        "part": "star",
+        "row": 11,
+        "stitches": 66,
+        "circumferenceCm": 31.29
+      },
+      {
+        "part": "star",
+        "row": 12,
+        "stitches": 72,
+        "circumferenceCm": 34.17
+      },
+      {
+        "part": "star",
+        "row": 13,
+        "stitches": 78,
+        "circumferenceCm": 37.076
+      },
+      {
+        "part": "star",
+        "row": 14,
+        "stitches": 84,
+        "circumferenceCm": 39.969
+      },
+      {
+        "part": "star",
+        "row": 15,
+        "stitches": 90,
+        "circumferenceCm": 42.838
+      },
+      {
+        "part": "star",
+        "row": 16,
+        "stitches": 96,
+        "circumferenceCm": 45.707
+      }
+    ],
+    "strainMax": 0.0377,
+    "strainP95": 0.0255,
+    "hotSpots": []
+  },
+  "sha256": {
+    "positions": "4deffd23426d1b4561772fb5b987624269bd838195ac55f04bcd1c87486ed9dd",
+    "strain": "e84483ec5285d555afd8c562689019bba2dafd7c71c50a51598496250a6a7d62",
+    "svg": {
+      "model": "64ab9737c9b9363a9ce18bce7aa6c248253aad93c8f48577ebd2065db1a4fa19",
+      "preview": "b328c3630bacecfaed5d629fa21f174c2817d91d531c4382dd915d64cf47de34",
+      "front": "66dc81e1b967e2517377065c6d574bcf9eee49bf007da8aa53a508c6c6fb7066",
+      "side": "7a9fa0e16737561e83af9d64a9bb3af4ad4d123be3688131256e7b01fd37fbcc",
+      "top": "619217b160d2023e6bb507590bdc96272410ab32d3204106b0d4e493a41be218",
+      "iso": "de7fd06d78cf885489df43dfda250be63a098ece43c03ce5a7827d52e0750967"
+    }
+  }
+}

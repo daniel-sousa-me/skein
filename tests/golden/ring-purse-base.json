@@ -1,0 +1,428 @@
+{
+  "steps": 368,
+  "measurements": {
+    "boundsCm": {
+      "x": 11.937,
+      "y": 0.758,
+      "z": 13.371
+    },
+    "parts": [
+      {
+        "id": "centre",
+        "boundsCm": {
+          "x": 2.698,
+          "y": 0,
+          "z": 2.687
+        },
+        "stitches": 64
+      },
+      {
+        "id": "inner[1]",
+        "boundsCm": {
+          "x": 2.683,
+          "y": 0.01,
+          "z": 2.733
+        },
+        "stitches": 64
+      },
+      {
+        "id": "inner[2]",
+        "boundsCm": {
+          "x": 2.704,
+          "y": 0.009,
+          "z": 2.675
+        },
+        "stitches": 64
+      },
+      {
+        "id": "inner[3]",
+        "boundsCm": {
+          "x": 2.683,
+          "y": 0.013,
+          "z": 2.782
+        },
+        "stitches": 64
+      },
+      {
+        "id": "inner[4]",
+        "boundsCm": {
+          "x": 2.691,
+          "y": 0.016,
+          "z": 2.733
+        },
+        "stitches": 64
+      },
+      {
+        "id": "inner[5]",
+        "boundsCm": {
+          "x": 2.725,
+          "y": 0.016,
+          "z": 2.692
+        },
+        "stitches": 64
+      },
+      {
+        "id": "inner[6]",
+        "boundsCm": {
+          "x": 2.694,
+          "y": 0.019,
+          "z": 2.793
+        },
+        "stitches": 64
+      },
+      {
+        "id": "outer[1]",
+        "boundsCm": {
+          "x": 2.693,
+          "y": 0.009,
+          "z": 2.696
+        },
+        "stitches": 64
+      },
+      {
+        "id": "outer[2]",
+        "boundsCm": {
+          "x": 2.702,
+          "y": 0.034,
+          "z": 2.753
+        },
+        "stitches": 64
+      },
+      {
+        "id": "outer[3]",
+        "boundsCm": {
+          "x": 2.702,
+          "y": 0.008,
+          "z": 2.74
+        },
+        "stitches": 64
+      },
+      {
+        "id": "outer[4]",
+        "boundsCm": {
+          "x": 2.705,
+          "y": 0.036,
+          "z": 2.702
+        },
+        "stitches": 64
+      },
+      {
+        "id": "outer[5]",
+        "boundsCm": {
+          "x": 2.785,
+          "y": 0.012,
+          "z": 2.701
+        },
+        "stitches": 64
+      },
+      {
+        "id": "outer[6]",
+        "boundsCm": {
+          "x": 2.728,
+          "y": 0.04,
+          "z": 2.718
+        },
+        "stitches": 64
+      },
+      {
+        "id": "outer[7]",
+        "boundsCm": {
+          "x": 2.693,
+          "y": 0.015,
+          "z": 2.69
+        },
+        "stitches": 64
+      },
+      {
+        "id": "outer[8]",
+        "boundsCm": {
+          "x": 2.703,
+          "y": 0.042,
+          "z": 2.735
+        },
+        "stitches": 64
+      },
+      {
+        "id": "outer[9]",
+        "boundsCm": {
+          "x": 2.7,
+          "y": 0.017,
+          "z": 2.721
+        },
+        "stitches": 64
+      },
+      {
+        "id": "outer[10]",
+        "boundsCm": {
+          "x": 2.705,
+          "y": 0.042,
+          "z": 2.704
+        },
+        "stitches": 64
+      },
+      {
+        "id": "outer[11]",
+        "boundsCm": {
+          "x": 2.715,
+          "y": 0.014,
+          "z": 2.703
+        },
+        "stitches": 64
+      },
+      {
+        "id": "outer[12]",
+        "boundsCm": {
+          "x": 2.729,
+          "y": 0.037,
+          "z": 2.732
+        },
+        "stitches": 64
+      }
+    ],
+    "rows": [
+      {
+        "part": "centre",
+        "row": 0,
+        "stitches": 26,
+        "circumferenceCm": 6.474
+      },
+      {
+        "part": "centre",
+        "row": 1,
+        "stitches": 38,
+        "circumferenceCm": 8.432
+      },
+      {
+        "part": "inner[1]",
+        "row": 0,
+        "stitches": 26,
+        "circumferenceCm": 6.478
+      },
+      {
+        "part": "inner[1]",
+        "row": 1,
+        "stitches": 38,
+        "circumferenceCm": 9.304
+      },
+      {
+        "part": "inner[2]",
+        "row": 0,
+        "stitches": 26,
+        "circumferenceCm": 6.479
+      },
+      {
+        "part": "inner[2]",
+        "row": 1,
+        "stitches": 38,
+        "circumferenceCm": 9.169
+      },
+      {
+        "part": "inner[3]",
+        "row": 0,
+        "stitches": 26,
+        "circumferenceCm": 6.477
+      },
+      {
+        "part": "inner[3]",
+        "row": 1,
+        "stitches": 38,
+        "circumferenceCm": 9.235
+      },
+      {
+        "part": "inner[4]",
+        "row": 0,
+        "stitches": 26,
+        "circumferenceCm": 6.476
+      },
+      {
+        "part": "inner[4]",
+        "row": 1,
+        "stitches": 38,
+        "circumferenceCm": 8.864
+      },
+      {
+        "part": "inner[5]",
+        "row": 0,
+        "stitches": 26,
+        "circumferenceCm": 6.48
+      },
+      {
+        "part": "inner[5]",
+        "row": 1,
+        "stitches": 38,
+        "circumferenceCm": 8.8
+      },
+      {
+        "part": "inner[6]",
+        "row": 0,
+        "stitches": 26,
+        "circumferenceCm": 6.477
+      },
+      {
+        "part": "inner[6]",
+        "row": 1,
+        "stitches": 38,
+        "circumferenceCm": 9.302
+      },
+      {
+        "part": "outer[1]",
+        "row": 0,
+        "stitches": 26,
+        "circumferenceCm": 6.48
+      },
+      {
+        "part": "outer[1]",
+        "row": 1,
+        "stitches": 38,
+        "circumferenceCm": 9.434
+      },
+      {
+        "part": "outer[2]",
+        "row": 0,
+        "stitches": 26,
+        "circumferenceCm": 6.48
+      },
+      {
+        "part": "outer[2]",
+        "row": 1,
+        "stitches": 38,
+        "circumferenceCm": 9.221
+      },
+      {
+        "part": "outer[3]",
+        "row": 0,
+        "stitches": 26,
+        "circumferenceCm": 6.479
+      },
+      {
+        "part": "outer[3]",
+        "row": 1,
+        "stitches": 38,
+        "circumferenceCm": 9.424
+      },
+      {
+        "part": "outer[4]",
+        "row": 0,
+        "stitches": 26,
+        "circumferenceCm": 6.478
+      },
+      {
+        "part": "outer[4]",
+        "row": 1,
+        "stitches": 38,
+        "circumferenceCm": 8.772
+      },
+      {
+        "part": "outer[5]",
+        "row": 0,
+        "stitches": 26,
+        "circumferenceCm": 6.482
+      },
+      {
+        "part": "outer[5]",
+        "row": 1,
+        "stitches": 38,
+        "circumferenceCm": 9.438
+      },
+      {
+        "part": "outer[6]",
+        "row": 0,
+        "stitches": 26,
+        "circumferenceCm": 6.481
+      },
+      {
+        "part": "outer[6]",
+        "row": 1,
+        "stitches": 38,
+        "circumferenceCm": 9.341
+      },
+      {
+        "part": "outer[7]",
+        "row": 0,
+        "stitches": 26,
+        "circumferenceCm": 6.48
+      },
+      {
+        "part": "outer[7]",
+        "row": 1,
+        "stitches": 38,
+        "circumferenceCm": 9.432
+      },
+      {
+        "part": "outer[8]",
+        "row": 0,
+        "stitches": 26,
+        "circumferenceCm": 6.481
+      },
+      {
+        "part": "outer[8]",
+        "row": 1,
+        "stitches": 38,
+        "circumferenceCm": 8.948
+      },
+      {
+        "part": "outer[9]",
+        "row": 0,
+        "stitches": 26,
+        "circumferenceCm": 6.478
+      },
+      {
+        "part": "outer[9]",
+        "row": 1,
+        "stitches": 38,
+        "circumferenceCm": 8.944
+      },
+      {
+        "part": "outer[10]",
+        "row": 0,
+        "stitches": 26,
+        "circumferenceCm": 6.479
+      },
+      {
+        "part": "outer[10]",
+        "row": 1,
+        "stitches": 38,
+        "circumferenceCm": 8.846
+      },
+      {
+        "part": "outer[11]",
+        "row": 0,
+        "stitches": 26,
+        "circumferenceCm": 6.482
+      },
+      {
+        "part": "outer[11]",
+        "row": 1,
+        "stitches": 38,
+        "circumferenceCm": 9.44
+      },
+      {
+        "part": "outer[12]",
+        "row": 0,
+        "stitches": 26,
+        "circumferenceCm": 6.481
+      },
+      {
+        "part": "outer[12]",
+        "row": 1,
+        "stitches": 38,
+        "circumferenceCm": 9.365
+      }
+    ],
+    "strainMax": 0.0107,
+    "strainP95": 0.0028,
+    "hotSpots": []
+  },
+  "sha256": {
+    "positions": "3edb3a07e73944567cb9f717a9d6bffb520c01f683160cf6f0938112d4da483d",
+    "strain": "ab6d5df100faa5e5b72488f3c219447c3028e5942c5aadb7e22c570c6a717eed",
+    "svg": {
+      "model": "11bdc1d7765b87c57e88178c8e3a43baf4e2b39c4a33f47a11b915d022722850",
+      "preview": "6a4a93dab0ba482236265f3af884c8dce88da434d9f2a9f4b910921e579528a6",
+      "front": "bdfd3ab585cfc0f0550eece93892263096e41b9965c750e091af364137d9572e",
+      "side": "3638e2ecce5534c9619efbf4df8c5e33d286b65a9af9521bdf68d307fe66292b",
+      "top": "9593305345425ee9cdc62f9767f5a722663f447bbff91f19328f8b159064a5f4",
+      "iso": "19c6cf8990b631f1d6192e259d5852ff11a42fc278904e60e764fe379b8cc03b"
+    }
+  }
+}

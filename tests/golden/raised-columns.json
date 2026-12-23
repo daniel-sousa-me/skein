@@ -1,0 +1,218 @@
+{
+  "steps": 101,
+  "measurements": {
+    "boundsCm": {
+      "x": 17.985,
+      "y": 14.863,
+      "z": 0
+    },
+    "parts": [
+      {
+        "id": "fabric",
+        "boundsCm": {
+          "x": 17.985,
+          "y": 14.863,
+          "z": 0
+        },
+        "stitches": 961
+      }
+    ],
+    "rows": [
+      {
+        "part": "fabric",
+        "row": 0,
+        "stitches": 33,
+        "circumferenceCm": 18.027
+      },
+      {
+        "part": "fabric",
+        "row": 1,
+        "stitches": 32,
+        "circumferenceCm": 17.776
+      },
+      {
+        "part": "fabric",
+        "row": 2,
+        "stitches": 32,
+        "circumferenceCm": 17.777
+      },
+      {
+        "part": "fabric",
+        "row": 3,
+        "stitches": 32,
+        "circumferenceCm": 17.777
+      },
+      {
+        "part": "fabric",
+        "row": 4,
+        "stitches": 32,
+        "circumferenceCm": 17.777
+      },
+      {
+        "part": "fabric",
+        "row": 5,
+        "stitches": 32,
+        "circumferenceCm": 17.778
+      },
+      {
+        "part": "fabric",
+        "row": 6,
+        "stitches": 32,
+        "circumferenceCm": 17.777
+      },
+      {
+        "part": "fabric",
+        "row": 7,
+        "stitches": 32,
+        "circumferenceCm": 17.777
+      },
+      {
+        "part": "fabric",
+        "row": 8,
+        "stitches": 32,
+        "circumferenceCm": 17.777
+      },
+      {
+        "part": "fabric",
+        "row": 9,
+        "stitches": 32,
+        "circumferenceCm": 17.778
+      },
+      {
+        "part": "fabric",
+        "row": 10,
+        "stitches": 32,
+        "circumferenceCm": 17.777
+      },
+      {
+        "part": "fabric",
+        "row": 11,
+        "stitches": 32,
+        "circumferenceCm": 17.777
+      },
+      {
+        "part": "fabric",
+        "row": 12,
+        "stitches": 32,
+        "circumferenceCm": 17.777
+      },
+      {
+        "part": "fabric",
+        "row": 13,
+        "stitches": 32,
+        "circumferenceCm": 17.778
+      },
+      {
+        "part": "fabric",
+        "row": 14,
+        "stitches": 32,
+        "circumferenceCm": 17.777
+      },
+      {
+        "part": "fabric",
+        "row": 15,
+        "stitches": 32,
+        "circumferenceCm": 17.777
+      },
+      {
+        "part": "fabric",
+        "row": 16,
+        "stitches": 32,
+        "circumferenceCm": 17.777
+      },
+      {
+        "part": "fabric",
+        "row": 17,
+        "stitches": 32,
+        "circumferenceCm": 17.778
+      },
+      {
+        "part": "fabric",
+        "row": 18,
+        "stitches": 32,
+        "circumferenceCm": 17.777
+      },
+      {
+        "part": "fabric",
+        "row": 19,
+        "stitches": 32,
+        "circumferenceCm": 17.777
+      },
+      {
+        "part": "fabric",
+        "row": 20,
+        "stitches": 32,
+        "circumferenceCm": 17.777
+      },
+      {
+        "part": "fabric",
+        "row": 21,
+        "stitches": 32,
+        "circumferenceCm": 17.778
+      },
+      {
+        "part": "fabric",
+        "row": 22,
+        "stitches": 32,
+        "circumferenceCm": 17.777
+      },
+      {
+        "part": "fabric",
+        "row": 23,
+        "stitches": 32,
+        "circumferenceCm": 17.777
+      },
+      {
+        "part": "fabric",
+        "row": 24,
+        "stitches": 32,
+        "circumferenceCm": 17.778
+      },
+      {
+        "part": "fabric",
+        "row": 25,
+        "stitches": 32,
+        "circumferenceCm": 17.778
+      },
+      {
+        "part": "fabric",
+        "row": 26,
+        "stitches": 32,
+        "circumferenceCm": 17.777
+      },
+      {
+        "part": "fabric",
+        "row": 27,
+        "stitches": 32,
+        "circumferenceCm": 17.777
+      },
+      {
+        "part": "fabric",
+        "row": 28,
+        "stitches": 32,
+        "circumferenceCm": 17.778
+      },
+      {
+        "part": "fabric",
+        "row": 29,
+        "stitches": 32,
+        "circumferenceCm": 17.778
+      }
+    ],
+    "strainMax": 0,
+    "strainP95": 0,
+    "hotSpots": []
+  },
+  "sha256": {
+    "positions": "6bd5e9e74e577f18b07019826a021b162d5aacd4c0642cfea2bfbf27fbaa2320",
+    "strain": "78411f9fa68c4cc243f5db1e3c40f6d4cb64dbbfc3230dc70261ed6d360a56cc",
+    "svg": {
+      "model": "54c64b95457c3d28003671ac73299e7eb22c6f62a0d5eb8c3f4ecfa38cfff61c",
+      "preview": "cacf272555732adf040916a8a35e683abe2cd4a3092ee6fd54a208e849d289cc",
+      "front": "19635843a81ca6c5d6ca9970c972e9bc27e9e816c62e4aacdd017944a7d02486",
+      "side": "61f9d917be23cb8c4a14b365de51fab76ff01cc732b0117888e62dde4ad42e40",
+      "top": "1d43f07212025b069088779b3399887bd1527e157b1b3d903d0ae1bfcb9f020e",
+      "iso": "7d1816b04251f355f76528c77df101f1c13cde53575b1aad80bcec97a42cedf0"
+    }
+  }
+}

@@ -1,0 +1,120 @@
+# Ferris the crab, a round stuffed shell with six walking legs, two claws, a crest of small spines and black eyes.
+pattern "Ferris the crab"
+author "Joseph Engelhardt"
+license CC BY 4.0
+source "https://github.com/jgengelhardt/crochet-FOSS-mascots"
+credit "Adapted from Ferris the Rustacean, the character created by Karen Rustad Tölva (CC0), an unofficial mascot for the Rust programming language."
+assumed "The original names no hook, gauge or yarn weight: worsted yarn and a 3.5mm hook are used here."
+yarn orange: worsted #d4532a
+yarn black: worsted #1c1a1a
+hook 3.5mm
+gauge 20 sc x 22 rows = 10cm
+
+part body (rounds spiral):
+  note "First make a dome. In rounds 3 to 8 the original adds 1, 1, 2, 2, 3 and 3 sc after the repeats and does not count them: they move the start of the next round, so that the increases do not lie on top of each other. Here every round begins at the same place, and the increases are moved instead."
+  R1: mr 6 (6)
+  R2: inc x6 (12)
+  R3: [sc 2, inc] x4 (16)
+  R4: inc, [sc 3, inc] x3, sc 3 (20)
+  R5: sc, inc, [sc 4, inc] x3, sc 3 (24)
+  R6: sc 3, inc, [sc 5, inc] x3, sc 2 (28)
+  R7: sc 5, inc, [sc 6, inc] x3, sc (32)
+  R8: inc, [sc 7, inc] x3, sc 7 (36)
+  note "Then make a flat base. The front loops left open by this round are for the legs."
+  R9: [blo sc 2, blo dec] x9 (27)
+  R10: [sc, dec] x9 (18)
+  note "Stuff."
+  R11: [sc, dec] x6 (12)
+  note "The original makes these decreases as slip stitches, which this file cannot write: they are single crochet decreases here."
+  R12: dec x6 (6)
+  note "Cut the yarn, pull it through the remaining stitches, tighten and tie off."
+  close
+
+part leg x6 (rows):
+  note "The original slip stitches the legs and claws onto the front loops left open in round 9, in one go around the base: a leg goes out from one loop and comes back into the next, and 2 slip stitches lead to the next leg. The order is three legs, a claw, 6 slip stitches, a claw, three legs, 6 slip stitches. This file cannot work into those loops, so each leg and claw stands here as a piece of its own that is sewn on at the same place."
+  R0: ch 4 (4)
+  R1: skip 1, slst 3 (3)
+
+part claw x2 (rows):
+  note "The original gives 4 slip stitches for the way back after the second tip. Only 3 chains are left there, and the fourth is the one into the body."
+  R0: ch 5 (5)
+  R1: skip 1, slst 2, ch 3, slst in ch 2, slst in ch 3, slst 2
+
+part spine x13 (rows):
+  R0: ch 2 (2)
+  R1: skip 1, sc (1)
+  note "Chain 1, cut the yarn and pull it through. Sew the spines into the dome in a line from side to side: one in the centre round, then one for each round, six on either side."
+
+part eye x2 (rows):
+  R0: color black, ch 4 (4)
+  R1: skip 1, sc 3 (3)
+  note "Tie a chunky little knot in white and sew it onto the black eye as a highlight."
+
+shape:
+  stuff body firm
+  sew leg[1].R0[1] to body.R8[2]
+  sew leg[2].R0[1] to body.R8[5]
+  sew leg[3].R0[1] to body.R8[8]
+  sew leg[4].R0[1] to body.R8[23]
+  sew leg[5].R0[1] to body.R8[26]
+  sew leg[6].R0[1] to body.R8[29]
+  sew claw[1].R0[1] to body.R8[11]
+  sew claw[2].R0[1] to body.R8[20]
+  sew spine[1].R0[1] to body.R1[1]
+  sew spine[2].R0[1] to body.R2[2]
+  sew spine[3].R0[1] to body.R2[8]
+  sew spine[4].R0[1] to body.R3[3]
+  sew spine[5].R0[1] to body.R3[11]
+  sew spine[6].R0[1] to body.R4[4]
+  sew spine[7].R0[1] to body.R4[14]
+  sew spine[8].R0[1] to body.R5[5]
+  sew spine[9].R0[1] to body.R5[17]
+  sew spine[10].R0[1] to body.R6[5]
+  sew spine[11].R0[1] to body.R6[19]
+  sew spine[12].R0[1] to body.R7[5]
+  sew spine[13].R0[1] to body.R7[21]
+  sew eye[1].R0[1] to body.R7[12]
+  bead 5mm #ffffff on eye[1].R1[1]
+  sew eye[2].R0[1] to body.R7[15]
+  bead 5mm #ffffff on eye[2].R1[1]
+  # The legs lie on the ground and the claws are held up. The spines stand up from the shell.
+  pin spine[1].R1[1] at 0.6cm 0.6cm -0.0cm strength 0.3
+  pin spine[2].R1[1] at 1.2cm 0.4cm -0.3cm strength 0.3
+  pin spine[3].R1[1] at -1.2cm 0.4cm 0.3cm strength 0.3
+  pin spine[4].R1[1] at 1.5cm 0.1cm -0.9cm strength 0.3
+  pin spine[5].R1[1] at -1.5cm 0.1cm 0.9cm strength 0.3
+  pin spine[6].R1[1] at 1.9cm -0.3cm -1.1cm strength 0.3
+  pin spine[7].R1[1] at -1.9cm -0.3cm 1.1cm strength 0.3
+  pin spine[8].R1[1] at 2.2cm -0.8cm -1.3cm strength 0.3
+  pin spine[9].R1[1] at -2.1cm -0.8cm 1.3cm strength 0.3
+  pin spine[10].R1[1] at 2.7cm -1.4cm -1.0cm strength 0.3
+  pin spine[11].R1[1] at -2.6cm -1.4cm 1.1cm strength 0.3
+  pin spine[12].R1[1] at 2.9cm -1.9cm -1.0cm strength 0.3
+  pin spine[13].R1[1] at -2.8cm -2.0cm 1.1cm strength 0.3
+  pin leg[1].R0[4] at 3.0cm -2.9cm 1.4cm strength 0.2
+  pin leg[2].R0[4] at 3.4cm -2.9cm -0.4cm strength 0.2
+  pin leg[3].R0[4] at 2.7cm -3.0cm -2.0cm strength 0.2
+  pin leg[4].R0[4] at -3.3cm -3.0cm 0.6cm strength 0.2
+  pin leg[5].R0[4] at -2.5cm -3.0cm 2.2cm strength 0.2
+  pin leg[6].R0[4] at -1.2cm -2.9cm 3.1cm strength 0.2
+  pin claw[1].R0[5] at 1.2cm -0.9cm -2.9cm strength 0.3
+  pin claw[1].R1[4] at 2.1cm -1.4cm -2.3cm strength 0.3
+  pin claw[2].R0[5] at -2.9cm -1.0cm -1.2cm strength 0.3
+  pin claw[2].R1[4] at -3.1cm -1.4cm -0.1cm strength 0.3
+  # The eyes lie flat on the shell.
+  pin eye[1].R0[1] at 0.0cm -1.90cm -2.9cm strength 0.25
+  pin eye[1].R0[4] at 0.1cm -0.35cm -2.0cm strength 0.25
+  pin eye[1].R1[3] at -0.4cm -1.90cm -2.8cm strength 0.25
+  pin eye[1].R1[1] at -0.4cm -0.35cm -2.0cm strength 0.25
+  pin eye[2].R0[1] at -1.8cm -1.90cm -2.1cm strength 0.25
+  pin eye[2].R0[4] at -1.2cm -0.35cm -1.6cm strength 0.25
+  pin eye[2].R1[3] at -2.1cm -1.90cm -1.8cm strength 0.25
+  pin eye[2].R1[1] at -1.6cm -0.35cm -1.2cm strength 0.25
+  pin eye[1].R0[2] at 0.0cm -1.3cm -3.0cm strength 0.25
+  pin eye[1].R0[3] at 0.1cm -0.9cm -2.6cm strength 0.25
+  pin eye[1].R1[2] at -0.5cm -1.1cm -2.8cm strength 0.25
+  pin eye[2].R0[2] at -1.8cm -1.3cm -2.2cm strength 0.25
+  pin eye[2].R0[3] at -1.6cm -0.9cm -2.0cm strength 0.25
+  pin eye[2].R1[2] at -2.1cm -1.1cm -1.7cm strength 0.25
+  up body.R12 to body.R1
+  view 204 15

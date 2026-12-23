@@ -1,0 +1,33 @@
+# A small round flower with a solid eye and ten broad petals.
+pattern "Marigold"
+author "Isabella Beeton"
+license public domain
+source "Beeton's Book of Needlework, 1870, D'Oyley No. 5, motif No. 9. https://www.gutenberg.org/ebooks/15147"
+assumed "The original names Boar's Head cotton No. 20 and no hook, gauge or colour: the hook, the gauge and the colour are chosen here."
+yarn yellow: thread #efb22e
+hook 1.5mm
+gauge 46 sc x 33 rows = 10cm
+
+part marigold (rounds joined):
+  R0: ch 10, join (10)
+  R1: tch 3 as dc, dc 19 in ring, join (20)
+  note "Take both loops of the stitch in the sc of this round."
+  R2: tch 1, [sc, ch 9, skip 1] x10, join (100)
+  R3: tch 1, [sc in sp, ch 7] x10, join (80)
+  R4: tch 1, [(sc, dc, tr 3, dc, sc) in sp] x10, join (70)
+  fasten off
+
+shape:
+  lay marigold
+  # Blocked: each repeat is pinned out to the same measure, as lace is on a board.
+  pin marigold.R4[4] at 2.03cm 0cm -1.08cm strength 0.2
+  pin marigold.R4[11] at 1.01cm 0cm -2.07cm strength 0.2
+  pin marigold.R4[18] at -0.40cm 0cm -2.27cm strength 0.2
+  pin marigold.R4[25] at -1.65cm 0cm -1.60cm strength 0.2
+  pin marigold.R4[32] at -2.28cm 0cm -0.32cm strength 0.2
+  pin marigold.R4[39] at -2.03cm 0cm 1.08cm strength 0.2
+  pin marigold.R4[46] at -1.01cm 0cm 2.07cm strength 0.2
+  pin marigold.R4[53] at 0.40cm 0cm 2.27cm strength 0.2
+  pin marigold.R4[60] at 1.65cm 0cm 1.60cm strength 0.2
+  pin marigold.R4[67] at 2.28cm 0cm 0.32cm strength 0.2
+  view 0 60

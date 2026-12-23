@@ -1,0 +1,48 @@
+# A border of large scrolls on black, shaded from red brown through orange and gold to white, as for the edge of a table cover.
+pattern "Scroll border"
+author "Miss Lambert"
+license public domain
+source "My Crochet Sampler, 1847, Scroll border for a table cover (No. 9). https://www.gutenberg.org/ebooks/57595"
+assumed "The original names the colours and six or eight-thread fleecy wool, but no gauge. The exact shades are chosen here."
+yarn brown: worsted #8a3a22
+yarn black: worsted #1c1a1e
+yarn scarlet: worsted #d8352c
+yarn orange: worsted #ec7f2b
+yarn gold: worsted #eaa92f
+yarn yellow: worsted #f8dc6c
+yarn white: worsted #f7f1e4
+yarn light_green: worsted #8fc873
+yarn middle_green: worsted #4a9d58
+yarn dark_green: worsted #22683f
+yarn dark_blue: worsted #24478f
+yarn middle_blue: worsted #3f78c4
+yarn light_blue: worsted #86b8e6
+hook 4mm
+gauge 18 sc x 18 rows = 10cm
+
+grid scroll: "l" light_green, "#" black, "b" brown, "m" middle_green, "o" orange, "s" scarlet, "d" dark_green, "g" gold, "D" dark_blue, "y" yellow, "M" middle_blue, "." white, "L" light_blue
+"L##########.....##LL##.....##########"
+"MM#yyy####yy####yMMMMy####yy####yyy#M"
+"DDy###y##yy##DD##yDDy##yy##yy##y###yD"
+"#g#ss#g##gg#g##g#g##g#g##g#gg##g#ss#g"
+"#g#ss#g#ggg#g#ss#g##g#ss#g#ggg#g#ss#g"
+"do##oo##oo##o#ss#oddo#ooso##oo##oo##o"
+"mmo####oo###o###ommmmo###o###oo####om"
+"ll#bbbbb#####bbb##ll##bbb#####bbbbb#l"
+
+part border (rows):
+  note "The original begins every row at the same end and cuts the wool, so that the right side always faces you. This file turns after each row. Follow the chart, which shows the right side."
+  note "Here the scroll is worked twice. The Persian pines of the middle of the cover, which the original adds above this border, are left out."
+  R0: ch 75 (75)
+  R1: skip 1, sc 74 (74)
+  R2: tch 1, color scarlet, sc 74 (74)
+  R3: tch 1, color black, sc 74 (74)
+  R4-R11: tch 1, [sc grid scroll] x2 (74)
+  R12: tch 1, color black, sc 74 (74)
+  R13: tch 1, color brown, sc 74 (74)
+  R14: tch 1, color scarlet, sc 74 (74)
+  fasten off
+
+shape:
+  lay border
+  view 0 20

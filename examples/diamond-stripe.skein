@@ -1,0 +1,46 @@
+# A strip for a bedspread, with diamonds of long coloured stitches on a plain ground.
+pattern "Diamond counterpane stripe"
+author "Thérèse de Dillmont"
+license public domain
+source "Encyclopedia of Needlework, c. 1890, fig. 475. https://www.gutenberg.org/ebooks/20776"
+assumed "The original names no hook or gauge. Its colours are linden grey and faience blue, or other pairs."
+yarn grey: worsted #cfc9ae
+yarn blue: worsted #2f5f96
+hook 4mm
+gauge 20 sc x 22 rows = 10cm
+
+part stripe (rows):
+  note "The original works every row on the right side and cuts the yarn at each end. Here the work is turned after each row. All the coloured stitches fall on the same side."
+  R0: ch 46 (46)
+  R1: skip 1, sc 45 (45)
+  note "A blue stitch is long: it goes over the row below into the row under that. The original recommends flat braid for these stitches."
+  R2: tch 1, [color blue, sc in below 1, color grey, sc] x22, color blue, sc in below 1, color grey (45)
+  R3: tch 1, sc 45 (45)
+  note "The coloured stitches of each group grow fewer, 5, 4, 3, 2 and 1, and the ground between them grows."
+  R4: tch 1, [color blue, sc in below 1, color grey, sc] x4, color blue, sc in below 1, color grey, sc 3, [color blue, sc in below 1, color grey, sc] x4, color blue, sc in below 1, color grey, sc 3, [color blue, sc in below 1, color grey, sc] x4, color blue, sc in below 1, color grey, sc 3, [color blue, sc in below 1, color grey, sc] x4, color blue, sc in below 1, color grey (45)
+  R5: tch 1, sc 45 (45)
+  R6: tch 1, sc, [color blue, sc in below 1, color grey, sc] x3, color blue, sc in below 1, color grey, sc 5, [color blue, sc in below 1, color grey, sc] x3, color blue, sc in below 1, color grey, sc 5, [color blue, sc in below 1, color grey, sc] x3, color blue, sc in below 1, color grey, sc 5, [color blue, sc in below 1, color grey, sc] x4 (45)
+  R7: tch 1, sc 45 (45)
+  R8: tch 1, sc 2, [color blue, sc in below 1, color grey, sc] x2, color blue, sc in below 1, color grey, sc 7, [color blue, sc in below 1, color grey, sc] x2, color blue, sc in below 1, color grey, sc 7, [color blue, sc in below 1, color grey, sc] x2, color blue, sc in below 1, color grey, sc 7, [color blue, sc in below 1, color grey, sc] x2, color blue, sc in below 1, color grey, sc 2 (45)
+  R9: tch 1, sc 45 (45)
+  R10: tch 1, sc 3, color blue, sc in below 1, color grey, sc, color blue, sc in below 1, color grey, sc 9, color blue, sc in below 1, color grey, sc, color blue, sc in below 1, color grey, sc 9, color blue, sc in below 1, color grey, sc, color blue, sc in below 1, color grey, sc 9, color blue, sc in below 1, color grey, sc, color blue, sc in below 1, color grey, sc 3 (45)
+  R11: tch 1, sc 45 (45)
+  R12: tch 1, sc 4, color blue, sc in below 1, color grey, sc 11, color blue, sc in below 1, color grey, sc 11, color blue, sc in below 1, color grey, sc 11, color blue, sc in below 1, color grey, sc 4 (45)
+  R13: tch 1, sc 45 (45)
+  note "In the second half the coloured stitches increase in the same proportion."
+  R14: tch 1, sc 3, color blue, sc in below 1, color grey, sc, color blue, sc in below 1, color grey, sc 9, color blue, sc in below 1, color grey, sc, color blue, sc in below 1, color grey, sc 9, color blue, sc in below 1, color grey, sc, color blue, sc in below 1, color grey, sc 9, color blue, sc in below 1, color grey, sc, color blue, sc in below 1, color grey, sc 3 (45)
+  R15: tch 1, sc 45 (45)
+  R16: tch 1, sc 2, [color blue, sc in below 1, color grey, sc] x2, color blue, sc in below 1, color grey, sc 7, [color blue, sc in below 1, color grey, sc] x2, color blue, sc in below 1, color grey, sc 7, [color blue, sc in below 1, color grey, sc] x2, color blue, sc in below 1, color grey, sc 7, [color blue, sc in below 1, color grey, sc] x2, color blue, sc in below 1, color grey, sc 2 (45)
+  R17: tch 1, sc 45 (45)
+  R18: tch 1, sc, [color blue, sc in below 1, color grey, sc] x3, color blue, sc in below 1, color grey, sc 5, [color blue, sc in below 1, color grey, sc] x3, color blue, sc in below 1, color grey, sc 5, [color blue, sc in below 1, color grey, sc] x3, color blue, sc in below 1, color grey, sc 5, [color blue, sc in below 1, color grey, sc] x4 (45)
+  R19: tch 1, sc 45 (45)
+  R20: tch 1, [color blue, sc in below 1, color grey, sc] x4, color blue, sc in below 1, color grey, sc 3, [color blue, sc in below 1, color grey, sc] x4, color blue, sc in below 1, color grey, sc 3, [color blue, sc in below 1, color grey, sc] x4, color blue, sc in below 1, color grey, sc 3, [color blue, sc in below 1, color grey, sc] x4, color blue, sc in below 1, color grey (45)
+  R21: tch 1, sc 45 (45)
+  R22: tch 1, [color blue, sc in below 1, color grey, sc] x22, color blue, sc in below 1, color grey (45)
+  R23: tch 1, sc 45 (45)
+  fasten off
+  note "The stripe is worked in its whole length, as long as the bedspread. Here it has four diamond points along each edge."
+
+shape:
+  lay stripe
+  view 0 0

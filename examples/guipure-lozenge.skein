@@ -1,0 +1,31 @@
+# A lozenge of guipure lace: an open middle, a solid frame of double crochet and an edge of small picots.
+pattern "Guipure lozenge"
+author "Thérèse de Dillmont"
+license public domain
+source "Encyclopedia of Needlework, c. 1890, fig. 470. https://www.gutenberg.org/ebooks/20776"
+assumed "The original names no hook or gauge. It recommends unbleached thread, for the look of old lace."
+yarn ecru: thread #c9a877
+hook 1.5mm
+gauge 40 sc x 44 rows = 10cm
+
+part lozenge (rounds joined):
+  R0: ch 5, join (5)
+  note "A picot is 5 chains and a single crochet in the first of them."
+  R1: tch 3 as dc, ch 2, ch 5, sc in ch 5, ch 2, dc in ring, ch 5, dc in ring, ch 2, ch 5, sc in ch 5, ch 2, dc in ring, ch 5, join (34)
+  R2: tch 3 as dc, ch 9, skip 10, dc, ch 4, skip 2, (dc, ch 5, dc) in next, skip 2, ch 4, dc, ch 9, skip 10, dc, ch 4, skip 2, (dc, ch 5, dc) in next, skip 2, ch 4, join (52)
+  R3: tch 1 as sc, sc 4, (sc 3) in next, sc 12, (sc 5) in next, sc 12, (sc 3) in next, sc 12, (sc 5) in next, sc 7, join (64)
+  R4: tch 3 as dc, dc 5, (dc 3) in next, dc 15, (dc 5) in next, dc 15, (dc 3) in next, dc 15, (dc 5) in next, dc 9, join (76)
+  R5: tch 1 as sc, sc 6, [(sc 3) in next, sc 18] x3, (sc 3) in next, sc 11, join (84)
+  note "The original counts 5 pairs of stitches along each side in the last round. Row 5 leaves room for 7, so there are two picots more on every side here."
+  R6: tch 1 as sc, ch 5, sc in ch 5, [sc 2, ch 5, sc in ch 5] x2, sc 3, ch 5, sc in ch 5, sc 3, ch 5, sc in ch 5, [sc 2, ch 5, sc in ch 5] x7, sc 4, ch 5, sc in ch 5, sc 4, ch 5, sc in ch 5, [sc 2, ch 5, sc in ch 5] x7, sc 3, ch 5, sc in ch 5, sc 3, ch 5, sc in ch 5, [sc 2, ch 5, sc in ch 5] x7, sc 4, ch 5, sc in ch 5, sc 3, ch 5, sc in ch 5, [sc 2, ch 5, sc in ch 5] x4, sc 2, join (300)
+  fasten off
+  note "In the original a row of these lozenges is joined with small oblong squares and leaves."
+
+shape:
+  lay lozenge
+  # Blocked to a lozenge: the corners with five stitches are the sharp ones.
+  pin lozenge.R2[6] at 0.51cm 0cm -1.41cm
+  pin lozenge.R2[19] at -2.49cm 0cm -0.91cm
+  pin lozenge.R2[32] at -0.51cm 0cm 1.41cm
+  pin lozenge.R2[45] at 2.49cm 0cm 0.91cm
+  view 340 65

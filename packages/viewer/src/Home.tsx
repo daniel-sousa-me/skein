@@ -11,8 +11,15 @@ import { piecesOf, Shape } from "./score.js";
 import { mainYarn, stageOf } from "./stage.js";
 import { Icon, Mark, Menu, MenuItem, Sheet } from "./ui.js";
 
-/** The order of the examples. */
-const ORDER = ["konqui", "tux", "bugdroid", "granny", "filet", "belt", "beanie", "ball", "cat", "bear", "edging", "cup", "swatch-sc", "swatch-dc", "disc", "ruffle"];
+/** The examples as they stand in the library, by what they are for. */
+const SHELVES: readonly (readonly [title: string, keys: readonly string[]])[] = [
+  ["Toys", ["konqui", "tux", "ferris", "bugdroid", "ball"]],
+  ["Flowers", ["raised-dahlia", "layered-rose", "marigold", "five-petal-flower", "aster", "picot-flower-on-stem", "pointed-dahlia", "collar-flower"]],
+  ["To wear", ["greek-cap", "tam", "striped-shawl", "bean-cap", "beanie", "belt"]],
+  ["Bags and cushions", ["star-bag-bottom", "bolster", "chenille-bag", "ring-purse-base", "tobacco-pouch", "shaded-pillow", "scroll-bag", "ribbon-sprigs", "scroll-border"]],
+  ["Squares and blankets", ["ground-star", "granny", "tufted-square", "diamond-stripe", "raised-dots", "blocks-and-loops", "raised-columns"]],
+  ["Lace and mats", ["rose-window", "pinwheel-rosette", "sixteen-point-star", "guipure-lozenge", "chair-mat", "leaf-rosette", "antimacassar-circle", "guipure-rosette", "filet"]],
+];
 /** Patterns that try the program more than they please a crocheter. They show where the program is being worked on. */
 const TESTS = new Set(["cat", "bear", "edging", "cup", "swatch-sc", "swatch-dc", "disc", "ruffle"]);
 /** They show in development, in a build with `VITE_SHELF=all`, and in any browser where `skein.shelf` is set to `all`. */
@@ -34,7 +41,7 @@ interface Props { onSaved(s: Saved): void; onOpen(o: Opened): void; onExample(ke
 /** The library: the patterns somebody has, how far each one is, and the way to add more. */
 export function Home({ onSaved, onOpen, onExample, onText, onGuide }: Props) {
   const [mine, setMine] = useState(library), [gone, setGone] = useState<{ name: string; undo(): void }>(), [adding, setAdding] = useState(false), [over, setOver] = useState(false);
-  const examples = useMemo(() => ORDER.filter((k) => EXAMPLES[k]).concat(Object.keys(EXAMPLES).filter((k) => !ORDER.includes(k))).filter((k) => WORKSHOP || !TESTS.has(k)).map((key) => {
+  const examples = useMemo(() => Object.keys(EXAMPLES).filter((k) => WORKSHOP || !TESTS.has(k)).map((key) => {
     const source = EXAMPLES[key], { pattern, ast } = compile(source);
     return { key, test: TESTS.has(key), by: byline(creditsOf(ast!.meta)), name: nameOf(source), about: about(source), stitches: pattern!.stitches.filter((s) => s.counted).length, colors: stageOf(mainYarn(pattern!)) };
   }), []);
@@ -112,7 +119,12 @@ export function Home({ onSaved, onOpen, onExample, onText, onGuide }: Props) {
     );
   };
   // What somebody has begun is among their own patterns.
-  const fresh = examples.filter((e) => !mine.some((s) => s.from === e.key));
+  const fresh = examples.filter((e) => !mine.some((s) => s.from === e.key)), placed = new Set(SHELVES.flatMap(([, keys]) => keys));
+  const shelves = [
+    ...SHELVES.map(([title, keys]) => [title, keys.flatMap((k) => fresh.filter((e) => e.key === k))] as const),
+    ["More examples", fresh.filter((e) => !e.test && !placed.has(e.key))] as const,
+    ["Test patterns", fresh.filter((e) => e.test)] as const,
+  ];
   return (
     <div className="home" data-over={over || undefined}>
       <header>
@@ -127,7 +139,7 @@ export function Home({ onSaved, onOpen, onExample, onText, onGuide }: Props) {
           {active.length > 0 && <ul className="blanket mine">{active.map((s, i) => card(s, i === 0))}</ul>}
           {made.length > 0 && <><h2>Finished</h2><ul className="blanket made">{made.map((s) => card(s, false))}</ul></>}
         </>        ) : <div className="welcome"><p>Skein shows a crochet pattern as a model, lists what it takes, and counts every stitch with you. Add a pattern of your own, or begin with an example.</p><p><button type="button" className="primary square" aria-label="Add a pattern" title="Add a pattern" onClick={() => setAdding(true)}><Icon name="plus" /></button></p></div>}
-        {[["Examples", fresh.filter((e) => !e.test)] as const, ["Test patterns", fresh.filter((e) => e.test)] as const].map(([title, list]) => list.length > 0 && <Fragment key={title}>
+        {shelves.map(([title, list]) => list.length > 0 && <Fragment key={title}>
           <h2>{title}</h2>
           <ul className="blanket">{list.map((e) => (
             <li key={e.key} className="staged" style={e.colors}><button type="button" className="card" title={e.about} onClick={() => onExample(e.key)}>

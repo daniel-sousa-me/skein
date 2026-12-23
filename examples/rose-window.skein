@@ -1,0 +1,23 @@
+# A round medallion like a rose window, with a wheel of long spokes.
+pattern "Rose window"
+author "Isabella Beeton"
+license public domain
+source "Beeton's Book of Needlework, 1870, D'Oyley No. 1, motif No. 8. https://www.gutenberg.org/ebooks/15147"
+assumed "The original names Boar's Head cotton No. 20 and no hook, gauge or colour: the hook, the gauge and the colour are chosen here."
+yarn blue: thread #5a78c9
+hook 1.5mm
+gauge 40 sc x 34 rows = 10cm
+
+part wheel (rounds joined):
+  R0: ch 10, join (10)
+  R1: tch 4 as tr, tr 27 in ring, join (28)
+  note "Two sc between each two double long stitches (tr)."
+  R2: tch 1, inc x28, join (56)
+  R3: tch 3 as dc, ch 2, skip 1, [dc, ch 2, skip 1] x27, join (84)
+  R4: tch 3, [(dc 3) in sp, ch 1] x28, join (112)
+  R5: tch 1, [sc in sp, ch 5] x28, join (168)
+  fasten off
+
+shape:
+  lay wheel
+  view 0 60

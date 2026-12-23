@@ -1,0 +1,47 @@
+# A small flat bag in blue with a band of gold and white scrolls, worked in the round and sewn up along the bottom.
+pattern "Blue scroll bag"
+author "Miss Lambert"
+license public domain
+source "My Crochet Sampler, 1847, A bag in silk and gold (No. 19). https://www.gutenberg.org/ebooks/57595"
+assumed "The original names crochet silk and gold, but no hook or gauge. The exact shades are chosen here."
+yarn blue: thread #2458a6
+yarn gold: thread #e8b23c
+yarn white: thread #f7f1e2
+hook 1.5mm
+gauge 40 sc x 40 rows = 10cm
+
+grid scroll: "-" blue, "g" gold, "." white
+"ggg--------------ggg"
+"..ggg-----------g..."
+"--.ggg-g-------g----"
+"-gg..g-gg-g---gggg--"
+"..---..gg-gg--g---g-"
+"--ggg-..ggggg-ggg--g"
+"-...---..gggg-g..g-g"
+"----ggg-..ggg--ggg-g"
+"---...---..ggg-----g"
+"-------gg-...gg---g-"
+"-----...----gggggg--"
+
+part bag (rounds spiral):
+  note "The original starts with 180 chains for nine scrolls. Here there are four."
+  R0: ch 80, join (80)
+  R1: sc 80 (80)
+  R2: color white, sc 80 (80)
+  R3: color blue, sc 80 (80)
+  R4: color gold, sc 80 (80)
+  R5: [color gold, sc 2, color blue, sc 2] x20 (80)
+  R6: [color gold, sc, color blue, sc 3] x20 (80)
+  R7: color blue, sc 80 (80)
+  R8-R18: [sc grid scroll] x4 (80)
+  note "The original gives no words for the rest. It suggests a second pattern from a chart for the upper part, which is not in the text. Here plain blue rounds stand in its place."
+  R19-R30: color blue, sc 80 (80)
+  fasten off
+  note "Sew up the bottom."
+
+shape:
+  sew bag.R0[1..40] to bag.R0[41..80]
+  # Filled a little, so that both sides show their shape.
+  stuff bag light
+  up bag.R1 to bag.R30
+  view 0 15

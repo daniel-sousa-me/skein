@@ -1,0 +1,81 @@
+# A square of colour work with sprigs in three shades each, set between white zigzag ribbons on black, scarlet, drab and blue.
+pattern "Ribbon and sprigs"
+author "Miss Lambert"
+license public domain
+source "My Crochet Sampler, 1847, A very rich crochet pattern (No. 11). https://www.gutenberg.org/ebooks/57595"
+assumed "The original names the colours but no hook or gauge, and leaves the width open. The exact shades are chosen here."
+yarn gold: worsted #e0a52e
+yarn black: worsted #1f1b1c
+yarn white: worsted #f5efe2
+yarn red_brown: worsted #7d3d22
+yarn orange: worsted #e9822c
+yarn yellow: worsted #f4d35e
+yarn scarlet: worsted #d3302b
+yarn middle_green: worsted #3f8f4f
+yarn light_green: worsted #8cc06a
+yarn dark_green: worsted #1f5d3a
+yarn dark_stone: worsted #7f6f58
+yarn middle_stone: worsted #a8967a
+yarn light_stone: worsted #d3c4a4
+yarn drab: worsted #c2ae8c
+yarn dark_lilac: worsted #6b4a8c
+yarn middle_lilac: worsted #9272b5
+yarn light_lilac: worsted #bfa3d8
+yarn blue: worsted #2a62ad
+yarn claret: worsted #74182f
+yarn dark_scarlet: worsted #a81f24
+yarn dark_olive: worsted #5b5a24
+yarn middle_olive: worsted #858238
+yarn light_olive: worsted #b3ad58
+hook 4mm
+gauge 18 sc x 18 rows = 10cm
+
+grid ribbon: "#" black, "." white, "b" red_brown, "m" middle_green, "r" orange, "l" light_green, "s" scarlet, "g" gold, "y" yellow, "D" dark_stone, "M" middle_stone, "d" dark_green, "S" light_stone, "a" drab, "P" dark_lilac, "L" middle_lilac, "p" light_lilac, "B" blue, "c" claret, "x" dark_scarlet, "O" dark_olive, "V" middle_olive, "v" light_olive
+"..sss.BBBBBB."
+"BB....BBBBBBB"
+"sBBBBBvvBBBss"
+"xxBBBBVVVBBxx"
+"ccBBBBOOOOBcc"
+"BcBBBBBvvvvvv"
+"BBBBBBBBBVVVB"
+"BBBBBBBsssOOO"
+"...BBBxxxxBB."
+"aaa...BccccB."
+"aaaaaa...BBB."
+"aaaaaaaaa...."
+"llaaapppaaaaa"
+"mmmaaLLLLaaaa"
+"ddddaPPPPaaaa"
+"allllllaPaaaa"
+"aaammmaaaaaaa"
+"apppdddaaaaaa"
+"LLLLaa....aaa"
+"aPPPPa.sss..."
+"...aaa.ssssss"
+"sss....ssssss"
+"SSsssssllsssS"
+"MMMssssmmmssM"
+"DDDssssddddsD"
+"lsDssssslllll"
+"ssssssssssmmm"
+"#sssssssSSSdd"
+"....sssMMMMss"
+".###..ssDDDDs"
+".#yyy#..sssss"
+".#ggg###..sss"
+".###llrrr#..."
+".#mm##bbb###."
+".############"
+
+part panel (rows):
+  note "The original begins every row at the same end and cuts the wool, so that the right side always faces you. This file turns after each row. Follow the chart, which shows the right side."
+  note "Here the sprig is worked four times across. The original repeats it to the width of a pillow, table cover or bag."
+  R0: ch 53 (53)
+  R1: skip 1, sc 52 (52)
+  R2: tch 1, color black, sc 52 (52)
+  R3-R37: tch 1, [sc grid ribbon] x4 (52)
+  fasten off
+
+shape:
+  lay panel
+  view 0 20

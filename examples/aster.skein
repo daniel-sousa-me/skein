@@ -1,0 +1,35 @@
+# A raised flower in three tiers of pointed petals, dark crimson at the yellow heart and lighter outward, with a black and crimson lace ring.
+pattern "Wool aster"
+author "S. F. A. Caulfeild and Blanche C. Saward"
+license public domain
+source "The Dictionary of Needlework, 1882, Wool Aster in Crochet, p. 118. https://archive.org/details/dictionaryofneed00caul_1"
+assumed "The original names double Berlin wool and a medium bone needle, but no gauge. The exact shades are chosen here."
+yarn yellow: worsted #f2c230
+yarn dark: worsted #7a1228
+yarn middle: worsted #b8243f
+yarn light: worsted #ea6a78
+yarn black: worsted #211c20
+hook 4mm
+gauge 18 sc x 19 rows = 10cm
+
+part aster (rounds joined):
+  R0: ch 5, join (5)
+  R1: tch 1, sc 12 in ring, join (12)
+  R2: tch 1, [sc, ch 1] x12, join (24)
+  note "The first twelve petals, each worked in the front loop of one chain. The original has 1 treble chain after the picot, which seems to be a misprint for the treble and 2 chains that match the other side: the petal is worked here the same on both sides."
+  R3: color dark, flo sc in aster.R2[2], ch 2, flo dc in aster.R2[2], ch 4, sc in ch 4, flo dc in aster.R2[2], ch 2, flo sc in aster.R2[2], flo sc in aster.R2[4], ch 2, flo dc in aster.R2[4], ch 4, sc in ch 4, flo dc in aster.R2[4], ch 2, flo sc in aster.R2[4], flo sc in aster.R2[6], ch 2, flo dc in aster.R2[6], ch 4, sc in ch 4, flo dc in aster.R2[6], ch 2, flo sc in aster.R2[6], flo sc in aster.R2[8], ch 2, flo dc in aster.R2[8], ch 4, sc in ch 4, flo dc in aster.R2[8], ch 2, flo sc in aster.R2[8], flo sc in aster.R2[10], ch 2, flo dc in aster.R2[10], ch 4, sc in ch 4, flo dc in aster.R2[10], ch 2, flo sc in aster.R2[10], flo sc in aster.R2[12], ch 2, flo dc in aster.R2[12], ch 4, sc in ch 4, flo dc in aster.R2[12], ch 2, flo sc in aster.R2[12], flo sc in aster.R2[14], ch 2, flo dc in aster.R2[14], ch 4, sc in ch 4, flo dc in aster.R2[14], ch 2, flo sc in aster.R2[14], flo sc in aster.R2[16], ch 2, flo dc in aster.R2[16], ch 4, sc in ch 4, flo dc in aster.R2[16], ch 2, flo sc in aster.R2[16], flo sc in aster.R2[18], ch 2, flo dc in aster.R2[18], ch 4, sc in ch 4, flo dc in aster.R2[18], ch 2, flo sc in aster.R2[18], flo sc in aster.R2[20], ch 2, flo dc in aster.R2[20], ch 4, sc in ch 4, flo dc in aster.R2[20], ch 2, flo sc in aster.R2[20], flo sc in aster.R2[22], ch 2, flo dc in aster.R2[22], ch 4, sc in ch 4, flo dc in aster.R2[22], ch 2, flo sc in aster.R2[22], flo sc in aster.R2[24], ch 2, flo dc in aster.R2[24], ch 4, sc in ch 4, flo dc in aster.R2[24], ch 2, flo sc in aster.R2[24], leave, join (156)
+  note "Behind the petals, into the back loops of the second round."
+  R4: color middle, blo sc in aster.R2[1], ch 1, blo sc in aster.R2[3], ch 1, blo sc in aster.R2[5], ch 1, blo sc in aster.R2[7], ch 1, blo sc in aster.R2[9], ch 1, blo sc in aster.R2[11], ch 1, blo sc in aster.R2[13], ch 1, blo sc in aster.R2[15], ch 1, blo sc in aster.R2[17], ch 1, blo sc in aster.R2[19], ch 1, blo sc in aster.R2[21], ch 1, blo sc in aster.R2[23], ch 1, leave, join (24)
+  R5: flo sc in aster.R4[2], ch 2, flo tr in aster.R4[2], ch 4, sc in ch 4, flo tr in aster.R4[2], ch 2, flo sc in aster.R4[2], flo sc in aster.R4[4], ch 2, flo tr in aster.R4[4], ch 4, sc in ch 4, flo tr in aster.R4[4], ch 2, flo sc in aster.R4[4], flo sc in aster.R4[6], ch 2, flo tr in aster.R4[6], ch 4, sc in ch 4, flo tr in aster.R4[6], ch 2, flo sc in aster.R4[6], flo sc in aster.R4[8], ch 2, flo tr in aster.R4[8], ch 4, sc in ch 4, flo tr in aster.R4[8], ch 2, flo sc in aster.R4[8], flo sc in aster.R4[10], ch 2, flo tr in aster.R4[10], ch 4, sc in ch 4, flo tr in aster.R4[10], ch 2, flo sc in aster.R4[10], flo sc in aster.R4[12], ch 2, flo tr in aster.R4[12], ch 4, sc in ch 4, flo tr in aster.R4[12], ch 2, flo sc in aster.R4[12], flo sc in aster.R4[14], ch 2, flo tr in aster.R4[14], ch 4, sc in ch 4, flo tr in aster.R4[14], ch 2, flo sc in aster.R4[14], flo sc in aster.R4[16], ch 2, flo tr in aster.R4[16], ch 4, sc in ch 4, flo tr in aster.R4[16], ch 2, flo sc in aster.R4[16], flo sc in aster.R4[18], ch 2, flo tr in aster.R4[18], ch 4, sc in ch 4, flo tr in aster.R4[18], ch 2, flo sc in aster.R4[18], flo sc in aster.R4[20], ch 2, flo tr in aster.R4[20], ch 4, sc in ch 4, flo tr in aster.R4[20], ch 2, flo sc in aster.R4[20], flo sc in aster.R4[22], ch 2, flo tr in aster.R4[22], ch 4, sc in ch 4, flo tr in aster.R4[22], ch 2, flo sc in aster.R4[22], flo sc in aster.R4[24], ch 2, flo tr in aster.R4[24], ch 4, sc in ch 4, flo tr in aster.R4[24], ch 2, flo sc in aster.R4[24], leave, join (156)
+  R6: color light, blo sc in aster.R4[1], blo sc in aster.R4[1], blo sc in aster.R4[3], blo sc in aster.R4[3], blo sc in aster.R4[5], blo sc in aster.R4[5], blo sc in aster.R4[7], blo sc in aster.R4[7], blo sc in aster.R4[9], blo sc in aster.R4[9], blo sc in aster.R4[11], blo sc in aster.R4[11], blo sc in aster.R4[13], blo sc in aster.R4[13], blo sc in aster.R4[15], blo sc in aster.R4[15], blo sc in aster.R4[17], blo sc in aster.R4[17], blo sc in aster.R4[19], blo sc in aster.R4[19], blo sc in aster.R4[21], blo sc in aster.R4[21], blo sc in aster.R4[23], blo sc in aster.R4[23], leave, join (24)
+  R7: tch 1, [sc, ch 2, skip 1] x12, join (36)
+  note "The last twelve petals. Both double trebles of a petal go under the two chains."
+  R8: sc in aster.R7[1], ch 2, tr in aster.R7[2], ch 4, sc in ch 4, tr in aster.R7[3], ch 2, sc in aster.R7[4], ch 2, tr in aster.R7[5], ch 4, sc in ch 4, tr in aster.R7[6], ch 2, sc in aster.R7[7], ch 2, tr in aster.R7[8], ch 4, sc in ch 4, tr in aster.R7[9], ch 2, sc in aster.R7[10], ch 2, tr in aster.R7[11], ch 4, sc in ch 4, tr in aster.R7[12], ch 2, sc in aster.R7[13], ch 2, tr in aster.R7[14], ch 4, sc in ch 4, tr in aster.R7[15], ch 2, sc in aster.R7[16], ch 2, tr in aster.R7[17], ch 4, sc in ch 4, tr in aster.R7[18], ch 2, sc in aster.R7[19], ch 2, tr in aster.R7[20], ch 4, sc in ch 4, tr in aster.R7[21], ch 2, sc in aster.R7[22], ch 2, tr in aster.R7[23], ch 4, sc in ch 4, tr in aster.R7[24], ch 2, sc in aster.R7[25], ch 2, tr in aster.R7[26], ch 4, sc in ch 4, tr in aster.R7[27], ch 2, sc in aster.R7[28], ch 2, tr in aster.R7[29], ch 4, sc in ch 4, tr in aster.R7[30], ch 2, sc in aster.R7[31], ch 2, tr in aster.R7[32], ch 4, sc in ch 4, tr in aster.R7[33], ch 2, sc in aster.R7[34], ch 2, tr in aster.R7[35], ch 4, sc in ch 4, tr in aster.R7[36], ch 2, leave, join (144)
+  note "In black, from the tip of one petal down to the stitch between two petals, and up to the next tip."
+  R9: color black, skip 5, sc, ch 2, skip 6, tr, ch 2, [skip 4, sc, ch 2, skip 6, tr, ch 2] x10, skip 4, sc, ch 2, tr in aster.R8[1], ch 2, leave, join (72)
+  note "One stitch on each stitch over a tip, and three picots, one after the other, between them."
+  R10: color middle, [sc, [ch 4, sc in ch 4] x3, skip 5] x12, join (192)
+  fasten off
+
+shape:
+  view 0 72

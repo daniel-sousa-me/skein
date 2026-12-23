@@ -1,0 +1,392 @@
+{
+  "steps": 101,
+  "measurements": {
+    "boundsCm": {
+      "x": 26.556,
+      "y": 43.536,
+      "z": 0
+    },
+    "parts": [
+      {
+        "id": "pillow",
+        "boundsCm": {
+          "x": 26.556,
+          "y": 43.536,
+          "z": 0
+        },
+        "stitches": 2774
+      }
+    ],
+    "rows": [
+      {
+        "part": "pillow",
+        "row": 0,
+        "stitches": 48,
+        "circumferenceCm": 26.373
+      },
+      {
+        "part": "pillow",
+        "row": 1,
+        "stitches": 47,
+        "circumferenceCm": 26.11
+      },
+      {
+        "part": "pillow",
+        "row": 2,
+        "stitches": 47,
+        "circumferenceCm": 26.111
+      },
+      {
+        "part": "pillow",
+        "row": 3,
+        "stitches": 47,
+        "circumferenceCm": 26.11
+      },
+      {
+        "part": "pillow",
+        "row": 4,
+        "stitches": 47,
+        "circumferenceCm": 26.111
+      },
+      {
+        "part": "pillow",
+        "row": 5,
+        "stitches": 47,
+        "circumferenceCm": 26.11
+      },
+      {
+        "part": "pillow",
+        "row": 6,
+        "stitches": 47,
+        "circumferenceCm": 26.11
+      },
+      {
+        "part": "pillow",
+        "row": 7,
+        "stitches": 47,
+        "circumferenceCm": 26.111
+      },
+      {
+        "part": "pillow",
+        "row": 8,
+        "stitches": 47,
+        "circumferenceCm": 26.111
+      },
+      {
+        "part": "pillow",
+        "row": 9,
+        "stitches": 47,
+        "circumferenceCm": 26.111
+      },
+      {
+        "part": "pillow",
+        "row": 10,
+        "stitches": 47,
+        "circumferenceCm": 26.111
+      },
+      {
+        "part": "pillow",
+        "row": 11,
+        "stitches": 47,
+        "circumferenceCm": 26.111
+      },
+      {
+        "part": "pillow",
+        "row": 12,
+        "stitches": 47,
+        "circumferenceCm": 26.111
+      },
+      {
+        "part": "pillow",
+        "row": 13,
+        "stitches": 47,
+        "circumferenceCm": 26.111
+      },
+      {
+        "part": "pillow",
+        "row": 14,
+        "stitches": 47,
+        "circumferenceCm": 26.111
+      },
+      {
+        "part": "pillow",
+        "row": 15,
+        "stitches": 47,
+        "circumferenceCm": 26.11
+      },
+      {
+        "part": "pillow",
+        "row": 16,
+        "stitches": 47,
+        "circumferenceCm": 26.111
+      },
+      {
+        "part": "pillow",
+        "row": 17,
+        "stitches": 47,
+        "circumferenceCm": 26.11
+      },
+      {
+        "part": "pillow",
+        "row": 18,
+        "stitches": 47,
+        "circumferenceCm": 26.111
+      },
+      {
+        "part": "pillow",
+        "row": 19,
+        "stitches": 47,
+        "circumferenceCm": 26.111
+      },
+      {
+        "part": "pillow",
+        "row": 20,
+        "stitches": 47,
+        "circumferenceCm": 26.111
+      },
+      {
+        "part": "pillow",
+        "row": 21,
+        "stitches": 47,
+        "circumferenceCm": 26.11
+      },
+      {
+        "part": "pillow",
+        "row": 22,
+        "stitches": 47,
+        "circumferenceCm": 26.11
+      },
+      {
+        "part": "pillow",
+        "row": 23,
+        "stitches": 47,
+        "circumferenceCm": 26.111
+      },
+      {
+        "part": "pillow",
+        "row": 24,
+        "stitches": 47,
+        "circumferenceCm": 26.111
+      },
+      {
+        "part": "pillow",
+        "row": 25,
+        "stitches": 47,
+        "circumferenceCm": 26.111
+      },
+      {
+        "part": "pillow",
+        "row": 26,
+        "stitches": 47,
+        "circumferenceCm": 26.111
+      },
+      {
+        "part": "pillow",
+        "row": 27,
+        "stitches": 47,
+        "circumferenceCm": 26.111
+      },
+      {
+        "part": "pillow",
+        "row": 28,
+        "stitches": 47,
+        "circumferenceCm": 26.111
+      },
+      {
+        "part": "pillow",
+        "row": 29,
+        "stitches": 47,
+        "circumferenceCm": 26.111
+      },
+      {
+        "part": "pillow",
+        "row": 30,
+        "stitches": 47,
+        "circumferenceCm": 26.11
+      },
+      {
+        "part": "pillow",
+        "row": 31,
+        "stitches": 47,
+        "circumferenceCm": 26.111
+      },
+      {
+        "part": "pillow",
+        "row": 32,
+        "stitches": 47,
+        "circumferenceCm": 26.11
+      },
+      {
+        "part": "pillow",
+        "row": 33,
+        "stitches": 47,
+        "circumferenceCm": 26.111
+      },
+      {
+        "part": "pillow",
+        "row": 34,
+        "stitches": 47,
+        "circumferenceCm": 26.111
+      },
+      {
+        "part": "pillow",
+        "row": 35,
+        "stitches": 47,
+        "circumferenceCm": 26.111
+      },
+      {
+        "part": "pillow",
+        "row": 36,
+        "stitches": 47,
+        "circumferenceCm": 26.111
+      },
+      {
+        "part": "pillow",
+        "row": 37,
+        "stitches": 47,
+        "circumferenceCm": 26.111
+      },
+      {
+        "part": "pillow",
+        "row": 38,
+        "stitches": 47,
+        "circumferenceCm": 26.111
+      },
+      {
+        "part": "pillow",
+        "row": 39,
+        "stitches": 47,
+        "circumferenceCm": 26.111
+      },
+      {
+        "part": "pillow",
+        "row": 40,
+        "stitches": 47,
+        "circumferenceCm": 26.11
+      },
+      {
+        "part": "pillow",
+        "row": 41,
+        "stitches": 47,
+        "circumferenceCm": 26.111
+      },
+      {
+        "part": "pillow",
+        "row": 42,
+        "stitches": 47,
+        "circumferenceCm": 26.111
+      },
+      {
+        "part": "pillow",
+        "row": 43,
+        "stitches": 47,
+        "circumferenceCm": 26.111
+      },
+      {
+        "part": "pillow",
+        "row": 44,
+        "stitches": 47,
+        "circumferenceCm": 26.111
+      },
+      {
+        "part": "pillow",
+        "row": 45,
+        "stitches": 47,
+        "circumferenceCm": 26.111
+      },
+      {
+        "part": "pillow",
+        "row": 46,
+        "stitches": 47,
+        "circumferenceCm": 26.111
+      },
+      {
+        "part": "pillow",
+        "row": 47,
+        "stitches": 47,
+        "circumferenceCm": 26.111
+      },
+      {
+        "part": "pillow",
+        "row": 48,
+        "stitches": 47,
+        "circumferenceCm": 26.111
+      },
+      {
+        "part": "pillow",
+        "row": 49,
+        "stitches": 47,
+        "circumferenceCm": 26.111
+      },
+      {
+        "part": "pillow",
+        "row": 50,
+        "stitches": 47,
+        "circumferenceCm": 26.11
+      },
+      {
+        "part": "pillow",
+        "row": 51,
+        "stitches": 47,
+        "circumferenceCm": 26.111
+      },
+      {
+        "part": "pillow",
+        "row": 52,
+        "stitches": 47,
+        "circumferenceCm": 26.111
+      },
+      {
+        "part": "pillow",
+        "row": 53,
+        "stitches": 47,
+        "circumferenceCm": 26.111
+      },
+      {
+        "part": "pillow",
+        "row": 54,
+        "stitches": 47,
+        "circumferenceCm": 26.111
+      },
+      {
+        "part": "pillow",
+        "row": 55,
+        "stitches": 47,
+        "circumferenceCm": 26.11
+      },
+      {
+        "part": "pillow",
+        "row": 56,
+        "stitches": 47,
+        "circumferenceCm": 26.111
+      },
+      {
+        "part": "pillow",
+        "row": 57,
+        "stitches": 47,
+        "circumferenceCm": 26.111
+      },
+      {
+        "part": "pillow",
+        "row": 58,
+        "stitches": 47,
+        "circumferenceCm": 26.111
+      }
+    ],
+    "strainMax": 0,
+    "strainP95": 0,
+    "hotSpots": []
+  },
+  "sha256": {
+    "positions": "eca85bde0bf5cfda60bde3219887e686d5bec669406a8451e4a3513048a4c500",
+    "strain": "aadb233cd1b9048095102b8fbcc9e4d91b7db49b12d1814897ee268886f7472c",
+    "svg": {
+      "model": "93de5109aa6ccaf2073ca67b1b883eeec549f3f7b82319b6c82c29cb6ddc4290",
+      "preview": "42df405b2b8166720238234d5be4a884bb0c3f725d778df5ae1e846efb9533d5",
+      "front": "d6866a571d8a4bd2ec36059baf17a8df8ea50ca9117fb486e4666ad02c276965",
+      "side": "218c3262bd8f8a7fafca4bffa2ef08a91913c3ed67410e4cda38533c40b0a9eb",
+      "top": "896329ff24cddde9494e9d620468f722131db872c10045e3801e4e9d576cdfa3",
+      "iso": "44c3c433256726625c8abcc627c944e9cc974af7049f1ddaec6360d61fd3ae61"
+    }
+  }
+}

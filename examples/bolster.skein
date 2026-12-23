@@ -1,0 +1,127 @@
+# A travelling bolster: a stuffed roll striped in green and scarlet, with a scarlet star of six points on each end.
+pattern "Travelling bolster"
+author "Miss Lambert"
+license public domain
+source "My Crochet Sampler, 1847, A travelling bolster. https://www.gutenberg.org/ebooks/57595"
+assumed "The original names four-thread fleecy and the colours, but no hook or gauge. The exact shades are chosen here."
+yarn black: worsted #201c21
+yarn dark_scarlet: worsted #8c1722
+yarn middle_scarlet: worsted #c72c2c
+yarn light_scarlet: worsted #f0644c
+yarn light_green: worsted #a5cf7a
+yarn middle_green: worsted #54a058
+yarn dark_green: worsted #1f623d
+yarn white: worsted #f7f1e4
+yarn scarlet: worsted #d8352c
+yarn yellow: worsted #f2cb4c
+hook 4mm
+gauge 18 sc x 19 rows = 10cm
+
+part end x2 (rounds spiral):
+  R0: ch 6, join (6)
+  R1: inc x6 (12)
+  note "A star of six points. The original puts every increase in the green. Rounds 3 and 4 have it in the scarlet here, because this file cannot change colour between two stitches of an increase."
+  R2: [color dark_scarlet, sc, color light_green, inc] x6 (18)
+  R3: [color dark_scarlet, (sc 3) in next, color light_green, sc 2] x6 (30)
+  R4: [color middle_scarlet, inc, sc, inc, color light_green, sc 2] x6 (42)
+  R5: [color middle_scarlet, sc 5, color middle_green, inc, sc] x6 (48)
+  R6: [color middle_green, sc, color light_scarlet, sc 3, color middle_green, sc 2, inc, sc] x6 (54)
+  R7: [color dark_green, sc 2, color light_scarlet, sc, color dark_green, sc 6] x6 (54)
+  note "The original asks for increases in the plain rounds too, and gives no number. Here there are three in each, which keeps the round flat."
+  R8: color dark_green, [sc 17, inc] x3 (57)
+  R9: color black, sc 9, inc, [sc 18, inc] x2, sc 9 (60)
+  R10: [sc 19, inc] x3 (63)
+  fasten off
+
+part body (rows):
+  note "The original works all rows from the same end and cuts the wool. This file turns after each row. Its chain is about sixteen inches long: here the bolster is shorter, on 26 stitches."
+  R0: ch 27 (27)
+  R1: skip 1, sc 26 (26)
+  R2: tch 1, color dark_green, sc 26 (26)
+  R3: tch 1, color middle_green, sc 26 (26)
+  R4: tch 1, color light_green, sc 26 (26)
+  R5: tch 1, color white, sc 26 (26)
+  R6: tch 1, color light_green, sc 26 (26)
+  R7: tch 1, color middle_green, sc 26 (26)
+  R8: tch 1, color dark_green, sc 26 (26)
+  R9: tch 1, color black, sc 26 (26)
+  R10: tch 1, color scarlet, sc 26 (26)
+  R11: tch 1, sc 26 (26)
+  R12: tch 1, sc 6, color black, sc 4, color scarlet, sc 6, color black, sc 4, color scarlet, sc 6 (26)
+  R13: tch 1, sc 7, color yellow, sc 4, color scarlet, sc 6, color yellow, sc 4, color scarlet, sc 5 (26)
+  R14: tch 1, sc 6, color black, sc 4, color scarlet, sc 6, color black, sc 4, color scarlet, sc 6 (26)
+  R15: tch 1, sc 7, color light_green, sc 4, color scarlet, sc 6, color light_green, sc 4, color scarlet, sc 5 (26)
+  R16: tch 1, sc 26 (26)
+  R17: tch 1, sc 26 (26)
+  note "Commence again as at the first row, and repeat until the piece goes easily round the ends. Here the 17 rows are worked four times."
+  R18: tch 1, color black, sc 26 (26)
+  R19: tch 1, color dark_green, sc 26 (26)
+  R20: tch 1, color middle_green, sc 26 (26)
+  R21: tch 1, color light_green, sc 26 (26)
+  R22: tch 1, color white, sc 26 (26)
+  R23: tch 1, color light_green, sc 26 (26)
+  R24: tch 1, color middle_green, sc 26 (26)
+  R25: tch 1, color dark_green, sc 26 (26)
+  R26: tch 1, color black, sc 26 (26)
+  R27: tch 1, color scarlet, sc 26 (26)
+  R28: tch 1, sc 26 (26)
+  R29: tch 1, sc 6, color black, sc 4, color scarlet, sc 6, color black, sc 4, color scarlet, sc 6 (26)
+  R30: tch 1, sc 5, color yellow, sc 4, color scarlet, sc 6, color yellow, sc 4, color scarlet, sc 7 (26)
+  R31: tch 1, sc 6, color black, sc 4, color scarlet, sc 6, color black, sc 4, color scarlet, sc 6 (26)
+  R32: tch 1, sc 5, color light_green, sc 4, color scarlet, sc 6, color light_green, sc 4, color scarlet, sc 7 (26)
+  R33: tch 1, sc 26 (26)
+  R34: tch 1, sc 26 (26)
+  R35: tch 1, color black, sc 26 (26)
+  R36: tch 1, color dark_green, sc 26 (26)
+  R37: tch 1, color middle_green, sc 26 (26)
+  R38: tch 1, color light_green, sc 26 (26)
+  R39: tch 1, color white, sc 26 (26)
+  R40: tch 1, color light_green, sc 26 (26)
+  R41: tch 1, color middle_green, sc 26 (26)
+  R42: tch 1, color dark_green, sc 26 (26)
+  R43: tch 1, color black, sc 26 (26)
+  R44: tch 1, color scarlet, sc 26 (26)
+  R45: tch 1, sc 26 (26)
+  R46: tch 1, sc 6, color black, sc 4, color scarlet, sc 6, color black, sc 4, color scarlet, sc 6 (26)
+  R47: tch 1, sc 7, color yellow, sc 4, color scarlet, sc 6, color yellow, sc 4, color scarlet, sc 5 (26)
+  R48: tch 1, sc 6, color black, sc 4, color scarlet, sc 6, color black, sc 4, color scarlet, sc 6 (26)
+  R49: tch 1, sc 7, color light_green, sc 4, color scarlet, sc 6, color light_green, sc 4, color scarlet, sc 5 (26)
+  R50: tch 1, sc 26 (26)
+  R51: tch 1, sc 26 (26)
+  R52: tch 1, color black, sc 26 (26)
+  R53: tch 1, color dark_green, sc 26 (26)
+  R54: tch 1, color middle_green, sc 26 (26)
+  R55: tch 1, color light_green, sc 26 (26)
+  R56: tch 1, color white, sc 26 (26)
+  R57: tch 1, color light_green, sc 26 (26)
+  R58: tch 1, color middle_green, sc 26 (26)
+  R59: tch 1, color dark_green, sc 26 (26)
+  R60: tch 1, color black, sc 26 (26)
+  R61: tch 1, color scarlet, sc 26 (26)
+  R62: tch 1, sc 26 (26)
+  R63: tch 1, sc 6, color black, sc 4, color scarlet, sc 6, color black, sc 4, color scarlet, sc 6 (26)
+  R64: tch 1, sc 5, color yellow, sc 4, color scarlet, sc 6, color yellow, sc 4, color scarlet, sc 7 (26)
+  R65: tch 1, sc 6, color black, sc 4, color scarlet, sc 6, color black, sc 4, color scarlet, sc 6 (26)
+  R66: tch 1, sc 5, color light_green, sc 4, color scarlet, sc 6, color light_green, sc 4, color scarlet, sc 7 (26)
+  R67: tch 1, sc 26 (26)
+  R68: tch 1, sc 26 (26)
+  fasten off
+  note "Sew the last row to the chain. The original does not say how the ends are joined: here a round of slip stitches along each edge gives a line to sew them to."
+
+part border (rounds spiral):
+  R0: on side of body (68)
+  R1: slst 68 (68)
+
+part edge (rounds spiral):
+  R0: on other side of body (68)
+  R1: slst 68 (68)
+  note "Sew in the two ends, and stuff with down or soft wool. A long crochet band with a small worsted tuft in the middle may be put on each end."
+
+shape:
+  stuff body light
+  stiff body 2
+  sew body.R68 to body.R0[1..26]
+  sew end[1].R10 to border.R1
+  sew end[2].R10 to edge.R1
+  up border.R1[1] to border.R1[35]
+  view -40 20

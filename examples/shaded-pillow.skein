@@ -1,0 +1,94 @@
+# Half of a sofa pillow in shaded stripes of scarlet, white, lilac and gold, with bands of open blocks in five colours between them.
+pattern "Shaded stripe pillow"
+author "Miss Lambert"
+license public domain
+source "My Crochet Sampler, 1847, A sofa pillow in plain and treble open crochet. https://www.gutenberg.org/ebooks/57595"
+assumed "The original names double German wool and the colours, but no hook or gauge. The exact shades are chosen here."
+yarn black: worsted #1f1c20
+yarn dark_scarlet: worsted #8f1720
+yarn middle_scarlet: worsted #c22a2a
+yarn light_scarlet: worsted #ea5a45
+yarn green: worsted #6fae5c
+yarn scarlet: worsted #d8352c
+yarn white: worsted #f8f2e6
+yarn gold: worsted #e5ab36
+yarn lilac: worsted #a98ac9
+yarn pearl: worsted #cfc6b4
+yarn ivory: worsted #e4dccb
+yarn dark_lilac: worsted #6a4a90
+yarn middle_lilac: worsted #9273b8
+yarn light_lilac: worsted #c4abe0
+yarn dark_gold: worsted #b87a1c
+yarn middle_gold: worsted #dda02f
+yarn light_gold: worsted #f6cf68
+hook 4mm
+gauge 18 sc x 19 rows = 10cm
+
+part pillow (rows):
+  R0: ch 48 (48)
+  R1: skip 1, sc 47 (47)
+  R2: color dark_scarlet, tch 1, sc 47 (47)
+  R3: color middle_scarlet, tch 1, sc 47 (47)
+  R4: color light_scarlet, tch 1, sc 47 (47)
+  R5: color middle_scarlet, tch 1, sc 47 (47)
+  R6: color dark_scarlet, tch 1, sc 47 (47)
+  R7: color black, tch 1, sc 47 (47)
+  note "A stripe of treble open crochet: three stitches together, then an open space, read here as one chain over one stitch."
+  R8: color green, tch 3 as dc, dc 2, [ch 1, skip 1, dc 3] x11 (47)
+  R9: color scarlet, tch 3 as dc, dc 2, [ch 1, skip 1, dc 3] x11 (47)
+  R10: color white, tch 3 as dc, dc 2, [ch 1, skip 1, dc 3] x11 (47)
+  R11: color gold, tch 3 as dc, dc 2, [ch 1, skip 1, dc 3] x11 (47)
+  R12: color lilac, tch 3 as dc, dc 2, [ch 1, skip 1, dc 3] x11 (47)
+  R13: color green, tch 3 as dc, dc 2, [ch 1, skip 1, dc 3] x11 (47)
+  R14: color black, tch 1, sc 47 (47)
+  R15: color pearl, tch 1, sc 47 (47)
+  R16: color ivory, tch 1, sc 47 (47)
+  R17: color white, tch 1, sc 47 (47)
+  R18: color ivory, tch 1, sc 47 (47)
+  R19: color pearl, tch 1, sc 47 (47)
+  R20: color black, tch 1, sc 47 (47)
+  R21: color green, tch 3 as dc, dc 2, [ch 1, skip 1, dc 3] x11 (47)
+  R22: color scarlet, tch 3 as dc, dc 2, [ch 1, skip 1, dc 3] x11 (47)
+  R23: color white, tch 3 as dc, dc 2, [ch 1, skip 1, dc 3] x11 (47)
+  R24: color gold, tch 3 as dc, dc 2, [ch 1, skip 1, dc 3] x11 (47)
+  R25: color lilac, tch 3 as dc, dc 2, [ch 1, skip 1, dc 3] x11 (47)
+  R26: color green, tch 3 as dc, dc 2, [ch 1, skip 1, dc 3] x11 (47)
+  R27: color black, tch 1, sc 47 (47)
+  R28: color dark_lilac, tch 1, sc 47 (47)
+  R29: color middle_lilac, tch 1, sc 47 (47)
+  R30: color light_lilac, tch 1, sc 47 (47)
+  R31: color middle_lilac, tch 1, sc 47 (47)
+  R32: color dark_lilac, tch 1, sc 47 (47)
+  R33: color black, tch 1, sc 47 (47)
+  R34: color green, tch 3 as dc, dc 2, [ch 1, skip 1, dc 3] x11 (47)
+  R35: color scarlet, tch 3 as dc, dc 2, [ch 1, skip 1, dc 3] x11 (47)
+  R36: color white, tch 3 as dc, dc 2, [ch 1, skip 1, dc 3] x11 (47)
+  R37: color gold, tch 3 as dc, dc 2, [ch 1, skip 1, dc 3] x11 (47)
+  R38: color lilac, tch 3 as dc, dc 2, [ch 1, skip 1, dc 3] x11 (47)
+  R39: color green, tch 3 as dc, dc 2, [ch 1, skip 1, dc 3] x11 (47)
+  R40: color black, tch 1, sc 47 (47)
+  R41: color dark_gold, tch 1, sc 47 (47)
+  R42: color middle_gold, tch 1, sc 47 (47)
+  R43: color light_gold, tch 1, sc 47 (47)
+  R44: color middle_gold, tch 1, sc 47 (47)
+  R45: color dark_gold, tch 1, sc 47 (47)
+  R46: color black, tch 1, sc 47 (47)
+  R47: color green, tch 3 as dc, dc 2, [ch 1, skip 1, dc 3] x11 (47)
+  R48: color scarlet, tch 3 as dc, dc 2, [ch 1, skip 1, dc 3] x11 (47)
+  R49: color white, tch 3 as dc, dc 2, [ch 1, skip 1, dc 3] x11 (47)
+  R50: color gold, tch 3 as dc, dc 2, [ch 1, skip 1, dc 3] x11 (47)
+  R51: color lilac, tch 3 as dc, dc 2, [ch 1, skip 1, dc 3] x11 (47)
+  R52: color green, tch 3 as dc, dc 2, [ch 1, skip 1, dc 3] x11 (47)
+  R53: color black, tch 1, sc 47 (47)
+  note "The next stripe is the centre of the pillow."
+  R54: color dark_scarlet, tch 1, sc 47 (47)
+  R55: color middle_scarlet, tch 1, sc 47 (47)
+  R56: color light_scarlet, tch 1, sc 47 (47)
+  R57: color middle_scarlet, tch 1, sc 47 (47)
+  R58: color dark_scarlet, tch 1, sc 47 (47)
+  note "This is one half of the pillow, on a quarter of the width. To complete it, work the stripes again in the reverse order. The original starts with about 190 chains."
+  fasten off
+
+shape:
+  lay pillow
+  view 0 10

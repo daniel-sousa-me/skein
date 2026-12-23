@@ -354,7 +354,7 @@ export function buildModel(crossed: Pattern): Model {
       if (n >= 3) {
         // A round is at ease as a circle. How much the circle grows from the round before says whether
         // its curve lies within the fabric (a disc) or stands out of it (a tube).
-        const grow = isRing(base) ? 1 : Math.max(-1, Math.min(1, ((n - below(b, base)) * width[b]) / TAU / height[b]));
+        const grow = isRing(base) ? 1 : Math.max(-1, Math.min(1, ((n - below(b, base)) * width[b]) / TAU / (height[b] || 1e-9)));
         bulge = ((n * width[b]) / TAU) * (1 - cos(TAU / n)) * Math.sqrt(1 - grow * grow);
       }
       bends.push({ m: b, a, b: c, w: after / (before + after), frame: [a, c, b, base], rest: bulge + postSide(stitches[b]) * TUNING.relief * width[b], compliance: bendCompliance(b) });

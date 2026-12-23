@@ -1,0 +1,49 @@
+# The round bottom of a silk bag: a claret star of nine points on green, ringed with small gold sprigs.
+pattern "Gold sprig star"
+author "Miss Lambert"
+license public domain
+source "My Crochet Sampler, 1847, A round bag with star bottom, and sprigs in silk and gold. https://www.gutenberg.org/ebooks/57595"
+assumed "The original names crochet silk and gold, but no hook or gauge. The gauge is chosen so that the round lies flat, as the original says it does."
+yarn claret: thread #7d1836
+yarn black: thread #1d1a20
+yarn dark_green: thread #1f5b3a
+yarn middle_green: thread #3f8d52
+yarn light_green: thread #93c56e
+yarn gold: thread #eab53e
+hook 1.5mm
+gauge 44 sc x 36 rows = 10cm
+
+part bottom (rounds spiral):
+  R0: ch 9, join (9)
+  R1: inc x9 (18)
+  note "A star of nine points in claret. The increases lie in the green or black between its points, except in the first of these rounds, where this file has them in the claret."
+  R2: [color black, sc, color claret, inc] x9 (27)
+  R3: [color black, sc, color claret, sc 2] x9 (27)
+  R4: [color black, inc, color claret, sc 2] x9 (36)
+  R5: [color black, inc, sc, color claret, sc 2] x9 (45)
+  R6: [color black, sc, inc, sc, color claret, sc 2] x9 (54)
+  R7: [color dark_green, sc, inc, sc 2, color claret, sc 2] x9 (63)
+  R8: [color dark_green, sc 2, inc, sc 2, color claret, sc 2] x9 (72)
+  R9: [color dark_green, sc 2, inc, sc 3, color claret, sc 2] x9 (81)
+  R10: [color dark_green, sc 3, inc, sc 3, color claret, sc 2] x9 (90)
+  R11: [color middle_green, sc 3, inc, sc 4, color claret, sc 2] x9 (99)
+  note "The first sprigs begin here, in gold on the green points."
+  R12: [color gold, sc, color middle_green, sc, inc, sc, color gold, sc 2, color middle_green, sc 2, color gold, sc, color claret, sc 2] x9 (108)
+  R13: [color gold, sc 2, color middle_green, sc 2, color gold, sc 3, color middle_green, sc 2, color gold, sc, color claret, sc 2] x9 (108)
+  R14: [color gold, inc, color middle_green, sc 3, color gold, sc, color middle_green, sc 3, color gold, sc 2, color claret, sc 2] x9 (117)
+  R15: [color claret, sc, color gold, sc 2, color light_green, sc 5, color gold, sc 2, color claret, sc, inc, sc] x9 (126)
+  R16: [color claret, sc 2, color gold, sc 2, color light_green, sc 3, color gold, sc 2, color claret, sc, inc, sc 3] x9 (135)
+  R17: [color claret, sc 3, color gold, sc 5, color claret, sc, inc, sc 2, color gold, sc, color claret, sc 2] x9 (144)
+  R18: [color claret, sc 4, color gold, sc 3, color claret, sc 5, color gold, sc 3, color claret, inc] x9 (153)
+  R19: [color dark_green, sc 2, color claret, sc 3, color gold, sc, color claret, inc, sc, color dark_green, sc 2, color claret, sc 2, color gold, sc 3, color claret, sc 2] x9 (162)
+  R20: [color middle_green, sc 2, color claret, sc 7, color middle_green, sc 2, color gold, sc 2, color claret, sc, color gold, sc, color claret, sc, color gold, sc 2] x9 (162)
+  R21: [color light_green, sc, color claret, sc 9, color light_green, sc 2, color claret, sc 2, color gold, sc, color claret, sc 2, color light_green, sc] x9 (162)
+  note "The original gives fourteen claret here, which makes one stitch too many: thirteen are worked."
+  R22: [color claret, sc 12, color dark_green, sc 5, color claret, sc] x9 (162)
+  R23: [color claret, sc 13, color middle_green, sc 3, color claret, sc 2] x9 (162)
+  note "The bottom and the first row of sprigs are complete, and the bag is at its full diameter. In the next round of the original the sprigs begin again, up the sides, which are not worked here."
+  fasten off
+
+shape:
+  lay bottom
+  view 0 75

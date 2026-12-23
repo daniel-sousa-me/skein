@@ -1,0 +1,139 @@
+{
+  "steps": 312,
+  "measurements": {
+    "boundsCm": {
+      "x": 6.891,
+      "y": 0.283,
+      "z": 9.391
+    },
+    "parts": [
+      {
+        "id": "flower",
+        "boundsCm": {
+          "x": 4.903,
+          "y": 0,
+          "z": 5.202
+        },
+        "stitches": 496
+      },
+      {
+        "id": "stem",
+        "boundsCm": {
+          "x": 3.662,
+          "y": 0.004,
+          "z": 5.439
+        },
+        "stitches": 90
+      },
+      {
+        "id": "edge",
+        "boundsCm": {
+          "x": 3.358,
+          "y": 0.003,
+          "z": 5.173
+        },
+        "stitches": 60
+      }
+    ],
+    "rows": [
+      {
+        "part": "flower",
+        "row": 0,
+        "stitches": 10,
+        "circumferenceCm": 2.027
+      },
+      {
+        "part": "flower",
+        "row": 1,
+        "stitches": 84,
+        "circumferenceCm": 19.414
+      },
+      {
+        "part": "flower",
+        "row": 2,
+        "stitches": 102,
+        "circumferenceCm": 18.354
+      },
+      {
+        "part": "flower",
+        "row": 3,
+        "stitches": 300,
+        "circumferenceCm": 62.348
+      },
+      {
+        "part": "stem",
+        "row": 0,
+        "stitches": 30,
+        "circumferenceCm": 6.169
+      },
+      {
+        "part": "stem",
+        "row": 1,
+        "stitches": 60,
+        "circumferenceCm": 12.498
+      },
+      {
+        "part": "edge",
+        "row": 1,
+        "stitches": 60,
+        "circumferenceCm": 12.427
+      }
+    ],
+    "strainMax": 0.3864,
+    "strainP95": 0.1319,
+    "hotSpots": [
+      {
+        "ref": "flower.R1[15]",
+        "strain": 0.3864
+      },
+      {
+        "ref": "flower.R1[16]",
+        "strain": 0.3864
+      },
+      {
+        "ref": "flower.R1[29]",
+        "strain": 0.3797
+      },
+      {
+        "ref": "flower.R1[30]",
+        "strain": 0.3797
+      },
+      {
+        "ref": "flower.R1[43]",
+        "strain": 0.3792
+      },
+      {
+        "ref": "flower.R1[44]",
+        "strain": 0.3792
+      },
+      {
+        "ref": "flower.R1[57]",
+        "strain": 0.3785
+      },
+      {
+        "ref": "flower.R1[58]",
+        "strain": 0.3785
+      },
+      {
+        "ref": "flower.R1[71]",
+        "strain": 0.378
+      },
+      {
+        "ref": "flower.R1[72]",
+        "strain": 0.378
+      }
+    ]
+  },
+  "sha256": {
+    "positions": "9b922aa57a0ff5490f8e17c4e47812bbcaa7ceaf7ddca58517eb202623924c00",
+    "strain": "209696613c66b331ca63577b39b45df791d21b5056a301e7c69513abf8fd839c",
+    "svg": {
+      "model": "a39c480c52e834b941af80c820394f4e49abe712e880c8bff7ed5aa2f34fd8f3",
+      "preview": "53c5e052f42b7fb91029b7f5b6cef337745e36678d4b6556979d28ad0eae098c",
+      "front": "04874f4134e29e984e1b7dea31f82ede6cc9377a874615f5064f4f9caa173d42",
+      "side": "393c903f297758f9a26bc5879c359ba07e4eb482b9bf65c6e2a496320a9d9efb",
+      "top": "409e3d29af76623decefb6a4d8694bd473fdee6fbff31ae740dc28fab131d0c6",
+      "iso": "bfea89c216ab641b92cce182be6d9daa4c26abda632e89a7313891787def6a1a"
+    }
+  }
+}

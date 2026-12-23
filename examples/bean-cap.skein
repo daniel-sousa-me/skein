@@ -1,0 +1,56 @@
+# A soft child's cap in bean stitch with a covered button on the crown, a firm band and a turned-down frill edged with small blue points.
+pattern "Bean stitch cap"
+author "Anonymous"
+license public domain
+source "Handbook of Wool Knitting and Crochet, Needlecraft Publishing Company, 1918, Child's Cap in Bean-Stitch. https://www.gutenberg.org/ebooks/26113"
+assumed "The original asks for cream-white Shetland floss, light-blue Saxony and a medium-sized bone hook, and gives no gauge: this gauge makes the cap fit a head of about 48 cm."
+yarn cream: worsted #f8e6bd
+yarn blue: worsted #5f9fd0
+hook 4.5mm
+gauge 18 sc x 21 rows = 10cm
+
+part cap (rounds joined):
+  note "A bean stitch is two loops drawn up in one place, a quarter of an inch long, with the yarn over the hook between them, and all drawn off together. It stands here as two half double crochet closed as one. The chain after each bean closes it."
+  R0: ch 5, join (5)
+  R1: tch 2, [hdc2tog in ring, ch 1] x6, join (12)
+  note "Work a bean in each bean and in each space."
+  R2: tch 2, [hdc2tog in next, ch 1, hdc2tog in sp, ch 1] x6, join (24)
+  note "Now a bean in each space, and one more in every 3rd bean, then in every 4th, and so on up to every 10th in round 10."
+  R3: tch 2, [hdc2tog in next, ch 1, [hdc2tog in sp, ch 1] x3] x4, join (32)
+  R4: tch 2, [hdc2tog in next, ch 1, [hdc2tog in sp, ch 1] x4] x4, join (40)
+  R5: tch 2, [hdc2tog in next, ch 1, [hdc2tog in sp, ch 1] x5] x4, join (48)
+  R6: tch 2, [hdc2tog in next, ch 1, [hdc2tog in sp, ch 1] x6] x4, join (56)
+  R7: tch 2, [hdc2tog in next, ch 1, [hdc2tog in sp, ch 1] x7] x4, join (64)
+  R8: tch 2, [hdc2tog in next, ch 1, [hdc2tog in sp, ch 1] x8] x4, join (72)
+  R9: tch 2, [hdc2tog in next, ch 1, [hdc2tog in sp, ch 1] x9] x4, join (80)
+  R10: tch 2, [hdc2tog in next, ch 1, [hdc2tog in sp, ch 1] x10] x4, join (88)
+  R11-R13: tch 2, [hdc2tog in sp, ch 1] x44, join (88)
+  note "Change to single crochet for the head-band, one in each stitch, working in both loops. Narrow twice in each of rounds 15 to 19."
+  R14: tch 1, sc 88, join (88)
+  R15: tch 1, dec, sc 42, dec, sc 42, join (86)
+  R16: tch 1, sc 7, dec, sc 41, dec, sc 34, join (84)
+  R17: tch 1, sc 14, dec, sc 40, dec, sc 26, join (82)
+  R18: tch 1, sc 21, dec, sc 39, dec, sc 18, join (80)
+  R19: tch 1, sc 28, dec, sc 38, dec, sc 10, join (78)
+  R20-R21: tch 1, sc 78, join (78)
+  R22: tch 2, [skip 1, hdc2tog in next, ch 1] x39, join (78)
+  R23-R27: tch 2, [hdc2tog in sp, ch 1] x39, join (78)
+  note "For each point: chain 4, draw up a long loop in the 2nd, 3rd and 4th chain from the hook, draw through all of them, chain 1 and fasten in the next space. This file cannot spread one stitch over the chains just made, so the three loops stand here in the 3rd chain."
+  R28: color blue, [ch 4, sc3tog in ch 3, ch 1, slst in sp] x39, join
+  note "The border may be turned down over the ears for extra warmth."
+
+part button (rounds spiral):
+  note "Cover a button for the crown. The original starts with 8 sc in the 2nd chain from the hook, and lets the size of the button decide the number of rounds."
+  R1: color blue, mr 8 (8)
+  R2: inc x8 (16)
+  R3: [sc, inc] x8 (24)
+  R4: sc 24 (24)
+  R5: [sc, dec] x8 (16)
+  note "Slip the button in, draw up with a needle and sew to the center of the crown."
+
+shape:
+  stiff cap 2.5
+  stuff button medium
+  sew button.R5 to cap.R2
+  up cap.R27 to cap.R1
+  view 20 25

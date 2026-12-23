@@ -1,0 +1,248 @@
+{
+  "steps": 350,
+  "measurements": {
+    "boundsCm": {
+      "x": 17.424,
+      "y": 16.313,
+      "z": 16.379
+    },
+    "parts": [
+      {
+        "id": "bag",
+        "boundsCm": {
+          "x": 17.424,
+          "y": 16.313,
+          "z": 16.379
+        },
+        "stitches": 2520
+      }
+    ],
+    "rows": [
+      {
+        "part": "bag",
+        "row": 0,
+        "stitches": 6,
+        "circumferenceCm": 3.01
+      },
+      {
+        "part": "bag",
+        "row": 1,
+        "stitches": 12,
+        "circumferenceCm": 5.905
+      },
+      {
+        "part": "bag",
+        "row": 2,
+        "stitches": 18,
+        "circumferenceCm": 9.057
+      },
+      {
+        "part": "bag",
+        "row": 3,
+        "stitches": 24,
+        "circumferenceCm": 12.294
+      },
+      {
+        "part": "bag",
+        "row": 4,
+        "stitches": 30,
+        "circumferenceCm": 15.552
+      },
+      {
+        "part": "bag",
+        "row": 5,
+        "stitches": 36,
+        "circumferenceCm": 18.767
+      },
+      {
+        "part": "bag",
+        "row": 6,
+        "stitches": 42,
+        "circumferenceCm": 22.04
+      },
+      {
+        "part": "bag",
+        "row": 7,
+        "stitches": 48,
+        "circumferenceCm": 25.28
+      },
+      {
+        "part": "bag",
+        "row": 8,
+        "stitches": 54,
+        "circumferenceCm": 28.574
+      },
+      {
+        "part": "bag",
+        "row": 9,
+        "stitches": 60,
+        "circumferenceCm": 31.856
+      },
+      {
+        "part": "bag",
+        "row": 10,
+        "stitches": 66,
+        "circumferenceCm": 35.131
+      },
+      {
+        "part": "bag",
+        "row": 11,
+        "stitches": 72,
+        "circumferenceCm": 38.33
+      },
+      {
+        "part": "bag",
+        "row": 12,
+        "stitches": 78,
+        "circumferenceCm": 41.363
+      },
+      {
+        "part": "bag",
+        "row": 13,
+        "stitches": 84,
+        "circumferenceCm": 44.107
+      },
+      {
+        "part": "bag",
+        "row": 14,
+        "stitches": 90,
+        "circumferenceCm": 46.463
+      },
+      {
+        "part": "bag",
+        "row": 15,
+        "stitches": 90,
+        "circumferenceCm": 48.271
+      },
+      {
+        "part": "bag",
+        "row": 16,
+        "stitches": 90,
+        "circumferenceCm": 49.392
+      },
+      {
+        "part": "bag",
+        "row": 17,
+        "stitches": 90,
+        "circumferenceCm": 49.937
+      },
+      {
+        "part": "bag",
+        "row": 18,
+        "stitches": 90,
+        "circumferenceCm": 50.119
+      },
+      {
+        "part": "bag",
+        "row": 19,
+        "stitches": 90,
+        "circumferenceCm": 50.136
+      },
+      {
+        "part": "bag",
+        "row": 20,
+        "stitches": 90,
+        "circumferenceCm": 50.051
+      },
+      {
+        "part": "bag",
+        "row": 21,
+        "stitches": 90,
+        "circumferenceCm": 49.984
+      },
+      {
+        "part": "bag",
+        "row": 22,
+        "stitches": 90,
+        "circumferenceCm": 49.983
+      },
+      {
+        "part": "bag",
+        "row": 23,
+        "stitches": 90,
+        "circumferenceCm": 49.983
+      },
+      {
+        "part": "bag",
+        "row": 24,
+        "stitches": 90,
+        "circumferenceCm": 49.983
+      },
+      {
+        "part": "bag",
+        "row": 25,
+        "stitches": 90,
+        "circumferenceCm": 49.984
+      },
+      {
+        "part": "bag",
+        "row": 26,
+        "stitches": 90,
+        "circumferenceCm": 49.968
+      },
+      {
+        "part": "bag",
+        "row": 27,
+        "stitches": 90,
+        "circumferenceCm": 49.987
+      },
+      {
+        "part": "bag",
+        "row": 28,
+        "stitches": 90,
+        "circumferenceCm": 49.997
+      },
+      {
+        "part": "bag",
+        "row": 29,
+        "stitches": 90,
+        "circumferenceCm": 50
+      },
+      {
+        "part": "bag",
+        "row": 30,
+        "stitches": 90,
+        "circumferenceCm": 49.991
+      },
+      {
+        "part": "bag",
+        "row": 31,
+        "stitches": 90,
+        "circumferenceCm": 49.968
+      },
+      {
+        "part": "bag",
+        "row": 32,
+        "stitches": 90,
+        "circumferenceCm": 49.984
+      },
+      {
+        "part": "bag",
+        "row": 33,
+        "stitches": 90,
+        "circumferenceCm": 49.996
+      },
+      {
+        "part": "bag",
+        "row": 34,
+        "stitches": 90,
+        "circumferenceCm": 50.004
+      }
+    ],
+    "strainMax": 0.0103,
+    "strainP95": 0.0046,
+    "hotSpots": []
+  },
+  "sha256": {
+    "positions": "a767e647dce35ddda6375c8405d29e1d315d02148da05f0972b930978d1e6df7",
+    "strain": "8da9c1795003a0b5437557390cc04a3be41f4a9c0ad1a726b77e5c232345d4e9",
+    "svg": {
+      "model": "d971b4da2d0c50fd98bed0db733c9d9a73bfc2c7407abd671e663fb911912a74",
+      "preview": "2b0b65f9fa3d80e4c4d8703f202092cd180621ac7223332a5ed6d9f67f6a96a8",
+      "front": "2f25400eaca34ef5a028f8dd0f5b3b90a5a99d0d7c06d71b5b1c28cd2e0e6c17",
+      "side": "d7e8c593961c017d9443cddc1c920d421b2f6e1c37d216758b1d053226532368",
+      "top": "9f232da03f41ee9bc89cb433f4cc63b2027ea8b0b3d3a1e0f5ab8a14478c8229",
+      "iso": "be21a9064f4a204d1bfb3ab0feea6dc5f3318f14df17c68657dd9ac6f5e01ca4"
+    }
+  }
+}

@@ -1,0 +1,92 @@
+{
+  "steps": 234,
+  "measurements": {
+    "boundsCm": {
+      "x": 8.522,
+      "y": 0,
+      "z": 8.58
+    },
+    "parts": [
+      {
+        "id": "circle",
+        "boundsCm": {
+          "x": 8.522,
+          "y": 0,
+          "z": 8.58
+        },
+        "stitches": 932
+      }
+    ],
+    "rows": [
+      {
+        "part": "circle",
+        "row": 0,
+        "stitches": 4,
+        "circumferenceCm": 0.917
+      },
+      {
+        "part": "circle",
+        "row": 1,
+        "stitches": 16,
+        "circumferenceCm": 4.176
+      },
+      {
+        "part": "circle",
+        "row": 2,
+        "stitches": 40,
+        "circumferenceCm": 9.61
+      },
+      {
+        "part": "circle",
+        "row": 3,
+        "stitches": 64,
+        "circumferenceCm": 14.586
+      },
+      {
+        "part": "circle",
+        "row": 4,
+        "stitches": 72,
+        "circumferenceCm": 19.99
+      },
+      {
+        "part": "circle",
+        "row": 5,
+        "stitches": 80,
+        "circumferenceCm": 19.714
+      },
+      {
+        "part": "circle",
+        "row": 6,
+        "stitches": 296,
+        "circumferenceCm": 74.056
+      },
+      {
+        "part": "circle",
+        "row": 7,
+        "stitches": 104,
+        "circumferenceCm": 26.335
+      },
+      {
+        "part": "circle",
+        "row": 8,
+        "stitches": 256,
+        "circumferenceCm": 66.694
+      }
+    ],
+    "strainMax": 0.0723,
+    "strainP95": 0.029,
+    "hotSpots": []
+  },
+  "sha256": {
+    "positions": "de5198417a279f364acbad4e9277aed5bf0dfb545c7fbbda350a809a44f013cf",
+    "strain": "52184a0783d1a667f5740d0ad0bea9236e9b81a304343e4260c33969a1d2e959",
+    "svg": {
+      "model": "17c77f1982b6c25d155716678ec91e76758886a6bbb3564df100b6469aa641c2",
+      "preview": "3a375b315e98ecada014ce7274fae78371b73dbb6e82974189edd63b44f0fb26",
+      "front": "569cb1660bc6ec4e388eff89a44dc7ec1f8589e4f1ae757bd5c677c970f4d3f3",
+      "side": "3ee8b4ef81967df8703cb0ea5f72e44c5cad08dc5c6e2d0b20473d58ca94a7cc",
+      "top": "1ef4b84f36d2b7eaa9abb8252d4b5dcbf5e71790f6723ea3334ca7dac986f849",
+      "iso": "06c182cf39a3b4f1d9ef8f2a87787cccbec74af768934fd52c26e0a16f6c012c"
+    }
+  }
+}

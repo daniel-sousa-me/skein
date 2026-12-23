@@ -1,0 +1,218 @@
+{
+  "steps": 373,
+  "measurements": {
+    "boundsCm": {
+      "x": 8.088,
+      "y": 3.994,
+      "z": 8.09
+    },
+    "parts": [
+      {
+        "id": "pouch",
+        "boundsCm": {
+          "x": 8.088,
+          "y": 3.994,
+          "z": 8.09
+        },
+        "stitches": 2382
+      }
+    ],
+    "rows": [
+      {
+        "part": "pouch",
+        "row": 1,
+        "stitches": 6,
+        "circumferenceCm": 1.355
+      },
+      {
+        "part": "pouch",
+        "row": 2,
+        "stitches": 12,
+        "circumferenceCm": 2.817
+      },
+      {
+        "part": "pouch",
+        "row": 3,
+        "stitches": 24,
+        "circumferenceCm": 4.891
+      },
+      {
+        "part": "pouch",
+        "row": 4,
+        "stitches": 48,
+        "circumferenceCm": 8.811
+      },
+      {
+        "part": "pouch",
+        "row": 5,
+        "stitches": 48,
+        "circumferenceCm": 10.881
+      },
+      {
+        "part": "pouch",
+        "row": 6,
+        "stitches": 48,
+        "circumferenceCm": 11.401
+      },
+      {
+        "part": "pouch",
+        "row": 7,
+        "stitches": 48,
+        "circumferenceCm": 11.782
+      },
+      {
+        "part": "pouch",
+        "row": 8,
+        "stitches": 60,
+        "circumferenceCm": 13.082
+      },
+      {
+        "part": "pouch",
+        "row": 9,
+        "stitches": 60,
+        "circumferenceCm": 14.035
+      },
+      {
+        "part": "pouch",
+        "row": 10,
+        "stitches": 60,
+        "circumferenceCm": 15.13
+      },
+      {
+        "part": "pouch",
+        "row": 11,
+        "stitches": 84,
+        "circumferenceCm": 17.448
+      },
+      {
+        "part": "pouch",
+        "row": 12,
+        "stitches": 84,
+        "circumferenceCm": 19.349
+      },
+      {
+        "part": "pouch",
+        "row": 13,
+        "stitches": 84,
+        "circumferenceCm": 20.22
+      },
+      {
+        "part": "pouch",
+        "row": 14,
+        "stitches": 84,
+        "circumferenceCm": 20.46
+      },
+      {
+        "part": "pouch",
+        "row": 15,
+        "stitches": 84,
+        "circumferenceCm": 20.684
+      },
+      {
+        "part": "pouch",
+        "row": 16,
+        "stitches": 84,
+        "circumferenceCm": 21.246
+      },
+      {
+        "part": "pouch",
+        "row": 17,
+        "stitches": 96,
+        "circumferenceCm": 22.435
+      },
+      {
+        "part": "pouch",
+        "row": 18,
+        "stitches": 108,
+        "circumferenceCm": 24.023
+      },
+      {
+        "part": "pouch",
+        "row": 19,
+        "stitches": 108,
+        "circumferenceCm": 25.231
+      },
+      {
+        "part": "pouch",
+        "row": 20,
+        "stitches": 108,
+        "circumferenceCm": 25.855
+      },
+      {
+        "part": "pouch",
+        "row": 21,
+        "stitches": 108,
+        "circumferenceCm": 25.984
+      },
+      {
+        "part": "pouch",
+        "row": 22,
+        "stitches": 108,
+        "circumferenceCm": 26.018
+      },
+      {
+        "part": "pouch",
+        "row": 23,
+        "stitches": 108,
+        "circumferenceCm": 26.121
+      },
+      {
+        "part": "pouch",
+        "row": 24,
+        "stitches": 108,
+        "circumferenceCm": 26.003
+      },
+      {
+        "part": "pouch",
+        "row": 25,
+        "stitches": 108,
+        "circumferenceCm": 25.576
+      },
+      {
+        "part": "pouch",
+        "row": 26,
+        "stitches": 108,
+        "circumferenceCm": 24.859
+      },
+      {
+        "part": "pouch",
+        "row": 27,
+        "stitches": 108,
+        "circumferenceCm": 23.949
+      },
+      {
+        "part": "pouch",
+        "row": 28,
+        "stitches": 72,
+        "circumferenceCm": 18.429
+      },
+      {
+        "part": "pouch",
+        "row": 29,
+        "stitches": 108,
+        "circumferenceCm": 26.809
+      },
+      {
+        "part": "pouch",
+        "row": 30,
+        "stitches": 108,
+        "circumferenceCm": 30.404
+      }
+    ],
+    "strainMax": 0.0485,
+    "strainP95": 0.0256,
+    "hotSpots": []
+  },
+  "sha256": {
+    "positions": "7b002d533838c36f5a00919b0a44e7c60d218d7ebac7af1c087ac8c406511389",
+    "strain": "8217f0fdb9e2dd287ed38830e0d56dc47a12179132bfa91f05897dae52eba420",
+    "svg": {
+      "model": "9110a2611d4becb8d1eb5479fcdfae5be6fd05bc424923f6802ab5b3918a47b0",
+      "preview": "465c490a9f2a7235719b24e0919bcb53759e09acee5315b1f41a46ac4d4cecb6",
+      "front": "54830365b0776fbd6577bcee4f8334848dcc2b237d6210774be5a86132253019",
+      "side": "9153085e3cae22bf55e327f60737a4092627f93352d4dc70da4688f9131a0eec",
+      "top": "0a44e68a7baf9dd48ef7ac65e4f7309f208b8045af6541dbc459ec830985dc05",
+      "iso": "c8495f6a6967605b36f57a52b36b3bade3b4ca6f9230e144fc28a848ea0c755f"
+    }
+  }
+}
