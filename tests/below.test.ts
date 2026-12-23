@@ -67,7 +67,7 @@ describe("named groups", () => {
     const text = exportWritten(shells, { terms: "us" });
     expect(text).toContain("- shell: dc 5 in next st");
     expect(text).toContain("[skip 2, shell, skip 2, sc] x2");
-    expect(workSteps(shells, { terms: "us" }).flatMap((s) => s.moves).filter((m) => m.text.includes("dc 5")).length).toBe(2);
+    expect(workSteps(shells, { terms: "us" }).flatMap((s) => s.moves).filter((m) => m.within?.at === 1 && m.within.text === "dc 5 in next st").length).toBe(2);
   });
   it("can be repeated, hold other groups, and are checked", () => {
     expect(file("def pair = (sc 2) in next\ndef two = pair, sc", "R0: ch 9", "R1: skip 1, two x4 (12)").diagnostics).toEqual([]);

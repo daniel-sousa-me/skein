@@ -1,4 +1,4 @@
-import { compile, CONVENTIONS, excerpt, exportPage, guide, inHand, missingText, otherSizes, refOf, salvage, techniques, TITLE, workSteps, writtenLines, type CompileResult, type Pattern, type Terms } from "@skein/core";
+import { compile, CONVENTIONS, excerpt, guide, inHand, missingText, otherSizes, refOf, salvage, techniques, TITLE, workSteps, writtenLines, type CompileResult, type Pattern, type Terms } from "@skein/core";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Editor, type EditorHandle } from "./Editor.js";
 import { Engine } from "./engine.js";
@@ -8,8 +8,9 @@ import { Legend } from "./Legend.js";
 import { Make } from "./Make.js";
 import { Overview } from "./Overview.js";
 import { Photo, usePhoto } from "./Photo.js";
-import { clearPlace, readPlace, shareOf, stepName, writePlace, type Place } from "./progress.js";
+import { clearPlace, doneIn, readPlace, shareOf, stepName, writePlace, type Place } from "./progress.js";
 import type { Frame } from "./protocol.js";
+import { Print } from "./Print.js";
 import { Read, type Form } from "./Read.js";
 import { Scene, type Paint, type Pull, type Tool } from "./Scene.js";
 import { saveFile, shareUrl } from "./share.js";
@@ -17,7 +18,7 @@ import { cueRef, pinEdit, sizeEdit, stitchesOfLine } from "./source.js";
 import { keep, nameOf, readNotes, useSettings, writeNotes, type Notes } from "./store.js";
 import { Sync, type SyncStatus } from "./sync.js";
 import { piecesOf, Shape } from "./score.js";
-import { mainYarn, stageOf } from "./stage.js";
+import { mainYarn, paperColors, stageOf } from "./stage.js";
 import { Icon, Mark, Menu, MenuItem, NARROW } from "./ui.js";
 import { RowSlider, ViewMenu, type Only } from "./ViewMenu.js";
 
@@ -40,7 +41,7 @@ export function Workspace({ opened, syncKey, onHome, onGuide }: Props) {
   const [fit, setFit] = useState(0);
   const [large, setLarge] = useState(false);
   const [turned, setTurned] = useState(false), [stage, setStage] = useState<HTMLElement | null>(null);
-  const [help, setHelp] = useState(false);
+  const [help, setHelp] = useState(false), [printing, setPrinting] = useState<{ charts: boolean }>();
   const [telling, setTelling] = useState(false);
   const [finished, setFinished] = useState(false);
   const [result, setResult] = useState<Frame["result"]>();
@@ -70,7 +71,7 @@ export function Workspace({ opened, syncKey, onHome, onGuide }: Props) {
   useEffect(() => { if (syncKey) setPlace(readPlace(id)); }, [syncKey, id]);
   const over = place?.step === "finished";
   const at = Math.max(0, steps.findIndex((s) => s.id === place?.step)), step = making && !finished && !over ? steps[at] : undefined;
-  const done = Math.min(place?.done ?? 0, steps[at]?.moves.length ?? 0);
+  const done = shown?.pattern ? doneIn(shown.pattern, steps[at], place) : 0;
   /** The piece as it is in the hands at this step. The rest of the pattern, and the rows to come, are not there. */
   const hand = useMemo(() => (step && shown ? inHand(shown, step) : undefined), [step, shown]);
   /** One part by itself, if it is still in the pattern. */
@@ -171,12 +172,14 @@ export function Workspace({ opened, syncKey, onHome, onGuide }: Props) {
     const pattern = hand?.result.pattern ?? shown.pattern, here = (ids: number[]) => ids.map((i) => (hand ? hand.id(i) : i)).filter((i) => i !== undefined);
     const lines = new Set(steps.slice(0, at + 1).map((s) => s.source));
     const now = new Set(here(step.moves[done]?.stitches ?? [])), left = here(step.moves.slice(done).flatMap((m) => m.stitches));
+    // Something is fastened to the piece at a place, which is shown from the outside.
+    const spots = pattern.cues.filter((c) => c.line === step.source).flatMap((c) => (c.type === "eye" || c.type === "bead" || c.type === "glue" ? [c.stitch] : c.type === "embroider" ? c.stitches : c.type === "sew" ? c.target : []));
     // Closing and stuffing hold the work by its last row.
     const last = steps.slice(0, at + 1).reverse().find((s) => s.moves.length)?.moves ?? [];
     const near = step.moves.slice(done).find((m) => m.stitches.length) ?? last.filter((m) => m.stitches.length).pop();
     // What is made comes first in each part, but the parts may lie in another order.
     const made = new Set(here(shown.pattern.stitches.filter((s) => s.id < step.madeTo).map((s) => s.id)));
-    return { pattern, made, lines, now, hold: hand ? here(near?.stitches ?? [])[0] : undefined, lit: new Set(hand || step.source === undefined ? left : stitchesOfLine(shown.pattern, step.source)) };
+    return { pattern, made, lines, now, spots, step: step.id, hold: hand ? here(near?.stitches ?? [])[0] : undefined, lit: new Set(hand || step.source === undefined ? left : stitchesOfLine(shown.pattern, step.source)) };
   }, [steps, at, step, done, shown, hand]);
 
   const lit = useMemo<ReadonlySet<number>>(() => {
@@ -186,6 +189,8 @@ export function Workspace({ opened, syncKey, onHome, onGuide }: Props) {
     return new Set(row === undefined ? all : all.filter((i) => stitches[i].row === row));
   }, [current, line, picked]);
 
+  /** The model turns to where something is fastened. */
+  const showCue = (n: number) => { const c = engine.pattern?.cues.find((q) => q.line === n), at = c && (c.type === "eye" || c.type === "bead" || c.type === "glue" ? c.stitch : c.type === "embroider" ? c.stitches[c.stitches.length >> 1] : c.type === "sew" ? c.target[0] : undefined); if (at !== undefined) { setPicked(at); engine.turnTo?.(at); } };
   const fromLine = useCallback((n: number) => { setLine(n); setPicked(undefined); }, []);
   const pick = useCallback((stitch: number | undefined) => {
     setPicked(stitch);
@@ -224,7 +229,7 @@ export function Workspace({ opened, syncKey, onHome, onGuide }: Props) {
   const warnings = diagnostics.length - errors;
   const size = result?.measurements.boundsCm;
   const pickedStitch = picked !== undefined && !pull ? engine.pattern?.stitches[picked] : undefined;
-  const print = compiled.ok && of === undefined && result && engine.frame ? (charts: boolean) => printPage(exportPage(compiled, { ...result, positions: Float64Array.from(engine.frame!.positions), strain: engine.frame!.strain }, { terms, full, charts, notes: { all: notes[""], line: (n) => steps.filter((s) => s.source === n && notes[s.id]).map((s) => notes[s.id]) } })) : undefined;
+  const print = compiled.ok && result && engine.frame && of === undefined;
   const showOnly = (o: Only | undefined) => { if (o?.part !== only?.part) setFit((n) => n + 1); setTool("turn"); setPicked(undefined); setOnly(o); };
   const worst = paint === "strain" && result && engine.frame ? engine.frame.strain.reduce((best, v, i, all) => (v > all[best] ? i : best), 0) : undefined;
   const restart = () => { const back = clearPlace(id), was = place; setPlace(undefined); store({ share: 0 }); setNotice("Back at the beginning."); setUndo({ run() { back(); setPlace(was); } }); };
@@ -239,7 +244,7 @@ export function Workspace({ opened, syncKey, onHome, onGuide }: Props) {
   return (
     <div className="app staged" data-tab={tab} data-large={large || undefined} style={colors}>
       <header>
-        {syncKey ? <strong className="brand"><Mark />{TITLE}</strong> : <button type="button" className="home-button" aria-label="Your patterns" title="Your patterns" onClick={onHome}><Icon name="back" /></button>}
+        {syncKey ? <strong className="brand"><Mark />{TITLE}</strong> : <button type="button" className="home-button" aria-label="Your patterns" title="Your patterns" onClick={onHome}><Icon name="home" /></button>}
         <span className="title">{tab !== "overview" && name}</span>
         <nav aria-label="Views">
           {TABS.map(([t, label]) => <button key={t} type="button" aria-current={tab === t ? "page" : undefined} onClick={() => go(t)}>{label}</button>)}
@@ -248,7 +253,7 @@ export function Workspace({ opened, syncKey, onHome, onGuide }: Props) {
         <Menu label="More" icon="more" side="right">{(close) => <>
           <MenuItem title="Share a link" detail="It holds the whole pattern." onClick={() => { close(); void shareLink(); }} />
           <MenuItem title="Save as a file" detail="A copy to keep, or to open elsewhere." onClick={() => { close(); saveFile(source); }} />
-          <MenuItem title="Print" detail={print ? "The written pattern, with boxes to tick." : "Available once the model has settled."} disabled={!print} onClick={() => { close(); print?.(false); }} />
+          <MenuItem title="Print" detail={print || making ? "In colour or plain, on any paper." : compiled.ok ? "Available once the model has settled." : "Available when the pattern has no errors."} disabled={!print && !(making && compiled.ok)} onClick={() => { close(); if (making) go("overview"); setPrinting({ charts: false }); }} />
           <MenuItem title="Copy the text" detail="The written pattern, to paste elsewhere." disabled={!shown} onClick={() => { close(); void copy(); }} />
           <MenuItem title="Pattern file" detail={errors ? `The text behind this pattern. It has ${errors === 1 ? "1 error" : `${errors} errors`}.` : "The text behind this pattern, to look at or change."} onClick={() => { close(); go("edit"); }} />
           <MenuItem title="How to crochet" detail="From holding the hook to every stitch." onClick={() => { close(); onGuide("all"); }} />
@@ -267,11 +272,11 @@ export function Workspace({ opened, syncKey, onHome, onGuide }: Props) {
               <h1>{name} is finished!</h1><p>That was {shown?.pattern?.stitches.filter((s) => s.counted).length.toLocaleString("en")} stitches in all.</p>
               <button type="button" className="primary" aria-label="Add a photo of it" title="Add a photo of it" onClick={() => photoInput.current?.click()}><Icon name="camera" /></button>
               <button type="button" className="link" onClick={() => { setFinished(false); goTo(steps.length - 1); }}>Back to the last step</button></div>
-          ) : step && shown ? <Make id={id} pattern={shown.pattern!} steps={steps} index={at} done={done} terms={terms} notes={notes} stage={stage} onGo={goTo} onNote={note} onGuide={onGuide} onFinish={() => { put({ step: "finished", done: 0 }); setFinished(true); }} /> : empty)}
+          ) : step && shown ? <Make id={id} pattern={shown.pattern!} steps={steps} index={at} done={done} terms={terms} notes={notes} stage={stage} onGo={goTo} onShow={() => setFit((n) => n + 1)} onNote={note} onGuide={onGuide} onFinish={() => { put({ step: "finished", done: 0 }); setFinished(true); }} /> : empty)}
         </section>
         <section className="pane" hidden={tab !== "read"} aria-label="Read">
-          {tab === "read" && (panel ? <Read result={panel} form={form} line={line} steps={steps} notes={notes} sizes={shown!.ast?.sizes} size={shown!.ast?.size} onSize={compiled.ok ? (s) => editor.current!.edit(sizeEdit(source, s)) : undefined} onForm={setForm} onPrint={print} onGuide={onGuide}
-            onLine={(n) => { fromLine(n); editor.current?.reveal(n); }} onMake={(n) => { const to = steps.findIndex((s) => s.source === n); if (to >= 0) goTo(to); go("make"); }} /> : empty)}
+          {tab === "read" && (panel ? <Read result={panel} form={form} line={line} steps={steps} notes={notes} sizes={shown!.ast?.sizes} size={shown!.ast?.size} onSize={compiled.ok ? (s) => editor.current!.edit(sizeEdit(source, s)) : undefined} onForm={setForm} onPrint={print ? (charts) => setPrinting({ charts }) : undefined} onGuide={onGuide}
+            onLine={(n) => { fromLine(n); editor.current?.reveal(n); showCue(n); }} onMake={(n) => { const to = steps.findIndex((s) => s.source === n); if (to >= 0) goTo(to); go("make"); }} /> : empty)}
         </section>
         <section className="pane edit" data-off={tab !== "edit" || undefined} aria-label="Edit">
           <div className="edit-bar">
@@ -329,20 +334,11 @@ export function Workspace({ opened, syncKey, onHome, onGuide }: Props) {
           </div>
         </div>}
       </section>
+      {printing && print && colors && <Print start={printing} source={source} result={compiled} measured={result.measurements} notes={notes} photo={photo.url} picture={() => engine.picture?.(1600)} colors={paperColors(mainYarn(compiled.pattern!))} onClose={() => setPrinting(undefined)} />}
       {help && <Help onClose={() => setHelp(false)} />}
       {notice && <div className="toast" role="alert" onClick={() => { setNotice(undefined); setUndo(undefined); }}>{notice}{undo && <button type="button" aria-label="Undo" title="Undo" onClick={undo.run}><Icon name="undo" /></button>}</div>}
     </div>
   );
-}
-
-/** Prints a page of its own, so that nothing of the app ends up on paper. */
-function printPage(html: string): void {
-  document.querySelector("iframe.print")?.remove();
-  const frame = document.createElement("iframe");
-  frame.className = "print"; frame.title = "Pattern to print"; frame.style.cssText = "position:fixed;width:0;height:0;border:0;visibility:hidden";
-  frame.onload = () => { frame.contentWindow!.focus(); frame.contentWindow!.print(); };
-  frame.srcdoc = html;
-  document.body.append(frame);
 }
 
 /** A flat piece has two. */

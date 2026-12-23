@@ -6,6 +6,8 @@ export function sayAt(step: WorkStep, done: number, terms: Terms): string {
   if (done === 0) return spoken(step.text, terms);
   const move = step.moves[done];
   if (!move) return terms === "pt" ? "Completo" : "Done";
+  // The next stitch of an increase or a fan goes into the same place, and a number would be taken for the next one.
+  if (move.within && move.within.at > 1) return step.moves[done - 1].text === move.text ? (terms === "pt" ? "outra vez" : "again") : spoken(move.text, terms);
   return move.run && move.run.at > 1 ? String(move.run.at) : spoken(move.text, terms);
 }
 

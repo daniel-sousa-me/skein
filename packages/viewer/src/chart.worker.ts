@@ -9,7 +9,7 @@ self.onmessage = (e: MessageEvent<ChartJob>) => {
   let laid: Laid | undefined;
   if (pattern && part) {
     const chart = layChart(pattern, part), { signs, numbers, left, right, low, high } = inkOf(pattern, part, chart);
-    laid = { signs: signs.map(({ s, lines }) => ({ id: s.stitch.id, row: s.row, feet: s.feet, top: s.top, along: s.along, lines })), numbers, left, right, low, high, ring: chart.ring, borrowed: chart.borrowed };
+    laid = { signs: signs.map(({ s, lines }) => ({ id: s.stitch.id, row: s.row, feet: s.feet, top: s.top, along: s.along, lines })), numbers, left, right, low, high, ring: chart.ring, borrowed: chart.borrowed, link: chart.link };
   }
   (self as unknown as Worker).postMessage({ id: e.data.id, laid });
 };

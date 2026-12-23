@@ -68,6 +68,7 @@ export function FlatChart({ pattern, steps, index, done, now, onGo }: Props) {
     g.lineCap = "round";
     const thin = Math.max(0.9, k * 0.068);
     if (chart.ring) { g.strokeStyle = ink; g.lineWidth = thin; g.beginPath(); g.arc(X(0), Y(0), chart.ring * k, 0, 7); g.stroke(); }
+    if (chart.link) { g.globalAlpha = 0.6; g.strokeStyle = ink; g.lineWidth = Math.max(1.6, k * 0.09); g.setLineDash([0.1, Math.max(5, k * 0.3)]); line(chart.link); g.stroke(); g.setLineDash([]); g.globalAlpha = 1; }
     for (const b of chart.borrowed) { g.globalAlpha = 0.4; g.strokeStyle = ink; g.lineWidth = thin; g.beginPath(); g.ellipse(X(b.at[0]), Y(b.at[1]), 0.39 * k, 0.19 * k, -Math.atan2(b.along[1], b.along[0]), 0, 7); g.stroke(); }
     for (const s of seen) {
       const here = hand.has(s.id), is = isMade(s);

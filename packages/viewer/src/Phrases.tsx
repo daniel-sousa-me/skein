@@ -5,32 +5,33 @@ const cap = (s: string) => s && s[0].toUpperCase() + s.slice(1);
 export type Path = NonNullable<Move["path"]>;
 
 /** Whether a move is the first, or the last, that a phrase asks for. */
-function atEdge(edge: "first" | "last", p: Phrase, [here, ...rest]: Path, run: Move["run"]): boolean {
-  const first = edge === "first";
-  if (!rest.length) return !run || run.at === (first ? 1 : run.of);
+function atEdge(edge: "first" | "last", p: Phrase, [here, ...rest]: Path, move: Move): boolean {
+  const first = edge === "first", { run, within } = move, end = (q: { at: number; of: number } | undefined) => !q || q.at === (first ? 1 : q.of);
+  if (!rest.length) return end(run) && end(within);
   if (here.of !== undefined && here.at !== (first ? 1 : here.of)) return false;
   const inner = p.phrases!.filter((q) => !q.edge && q.item !== undefined), next = inner[first ? 0 : inner.length - 1];
-  return next?.item === rest[0].item && atEdge(edge, next, rest, run);
+  return next?.item === rest[0].item && atEdge(edge, next, rest, move);
 }
 
 /** Where each phrase of a list stands: in hand, made, or still to come. Words and symbols both go by this. */
-export function standing(all: Phrase[], path: Path | undefined, run: Move["run"], over: boolean): { here: boolean; past: boolean; /** The path within a block in hand. */ inside?: Path }[] {
+export function standing(all: Phrase[], path: Path | undefined, move: Move | undefined, over: boolean): { here: boolean; past: boolean; /** The path within a block in hand. */ inside?: Path }[] {
   const at = path?.[0], now = at ? all.findIndex((p) => !p.edge && p.item === at.item) : -1;
   return all.map((p, i) => {
-    const here = i === now || (now >= 0 && p.edge !== undefined && p.item === at!.item && atEdge(p.edge, all[now], path!, run));
-    return { here, past: over || (i < now && !here), ...(here && p.phrases && path!.length > 1 && { inside: path!.slice(1) }) };
+    const here = i === now || (now >= 0 && p.edge !== undefined && p.item === at!.item && atEdge(p.edge, all[now], path!, move!));
+    return { here, past: over || (i < now && !here && !p.lead && !p.on), ...(here && p.phrases && path!.length > 1 && { inside: path!.slice(1) }) };
   });
 }
 
 /** A row in words: a line for each instruction, and a block for what is repeated or worked in one place, to any depth. */
 export function Lines({ phrases, move, full = false }: { phrases: Phrase[]; /** The move in hand. */ move?: Move; /** All of it is made. */ full?: boolean }) {
   const list = (all: Phrase[], path: Path | undefined, over: boolean) => {
-    const at = path?.[0], where = standing(all, path, move?.run, over);
+    // An increase that stands alone still has two stitches to it.
+    const at = path?.[0], turn = move?.run ?? move?.within, where = standing(all, path, move, over);
     return (
       <ul className="phrases">{all.map((p, i) => {
         const { here, past, inside } = where[i];
-        if (!p.phrases) return <li key={i} data-now={here || undefined} data-past={past || undefined}><span>{cap(p.text)}</span>{here && !p.edge && move?.run && <small>{move.run.at} of {move.run.of}</small>}</li>;
-        // A block that is made in one go is in hand as a whole.
+        if (p.lead) return <li key={i} className="lead">{cap(p.text)}</li>;
+        if (!p.phrases) return <li key={i} data-now={here || undefined} data-past={past || undefined}><span>{cap(p.text)}</span>{here && !p.edge && turn && <small>{turn.at} of {turn.of}</small>}{p.on?.count !== undefined && <small>{p.on.count}</small>}</li>;
         const times = p.times !== undefined && (inside && at!.of ? `Repeat ${at!.at} of ${at!.of}` : p.times === 1 ? "Once" : `Repeat ${p.times} times`);
         return (
           <li key={i} className="block" data-place={p.place} data-now={(here && !inside) || undefined} data-past={past || undefined}>

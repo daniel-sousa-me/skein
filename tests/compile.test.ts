@@ -303,12 +303,13 @@ describe("the order of work", () => {
 describe("counting through a row", () => {
   const moves = (source: string, id: string) => workSteps(compile(source), { terms: "us" }).find((s) => s.id === id)!.moves;
   const ball = (row: string) => moves(`${HEAD}part p (rounds spiral):\nR1: mr 6\nR2: inc x6\nR3: ${row}\n`, "p.R3");
-  it("takes repeats and increases one at a time", () => {
+  it("goes one stitch at a time, also within a repeat, an increase or a corner", () => {
     const m = ball("[sc 2, inc] around");
-    expect(m.map((x) => x.text).slice(0, 4)).toEqual(["sc", "sc", "inc", "sc"]);
-    expect(m.map((x) => x.stitches.length).slice(0, 4)).toEqual([1, 1, 2, 1]);
-    expect(m[4]).toMatchObject({ run: { at: 2, of: 2 }, repeat: { at: 2, of: 4 } });
-    expect(ball("sc 3, dec, skip 1, (dc 2, ch 1, dc 2) in next, sc 5").map((x) => x.text)).toEqual(["sc", "sc", "sc", "dec", "skip 1, (dc 2, ch 1, dc 2) in next st", "sc", "sc", "sc", "sc", "sc"]);
+    expect(m.map((x) => x.text).slice(0, 4)).toEqual(["sc", "sc", "inc", "inc"]);
+    expect(m.every((x) => x.stitches.length === 1)).toBe(true);
+    expect(m[3].within).toEqual({ at: 2, of: 2, text: "inc" });
+    expect(m[5]).toMatchObject({ run: { at: 2, of: 2 }, repeat: { at: 2, of: 4 } });
+    expect(ball("sc 3, dec, skip 1, (dc 2, ch 1, dc 2) in next, sc 5").map((x) => x.text)).toEqual(["sc", "sc", "sc", "dec", "skip 1, dc in next st", "dc in next st", "ch", "dc in next st", "dc in next st", "sc", "sc", "sc", "sc", "sc"]);
   });
   it("gives every stitch of every example to one move", () => {
     for (const n of names("examples")) for (const s of workSteps(compile(read(`examples/${n}.skein`)), { terms: "us" })) {
@@ -348,13 +349,13 @@ describe("holding the work", () => {
   describe("a row taken apart", () => {
     type Phrase = NonNullable<ReturnType<typeof workSteps>[number]["phrases"]>[number];
     type Path = NonNullable<ReturnType<typeof workSteps>[number]["moves"][number]["path"]>;
-    const said = (all: Phrase[]): string => all.map((p) => (!p.phrases ? p.text : `${p.text && !p.place ? p.text : said(p.phrases)}${p.place ? ` ${p.text}` : ""}${p.times === undefined ? "" : " x"}`)).join(", ");
+    const said = (all: Phrase[]): string => all.map((p) => (p.lead ? `${p.text} ` : "") + (p.lead ? "" : (!p.phrases ? p.text : `${p.text && !p.place ? p.text : said(p.phrases)}${p.place ? ` ${p.text}` : ""}${p.times === undefined ? "" : " x"}`))).join(", ").replace(" , ", " ");
     const find = (all: Phrase[], [a, ...rest]: Path): Phrase | undefined => { const p = all.find((q) => !q.edge && q.item === a.item); return p && rest.length ? find(p.phrases!, rest) : p; };
     const nested = HEAD + "def shell = skip 2, (dc 5) in next, skip 2\npart p (rows):\n  R0: ch 37 (37)\n  R1: skip 1, sc 36 (36)\n  R2: tch 1, [[sc, hdc] x2, sc 2] x6 (36)\n  R3: tch 1, [sc, skip 2, (dc 2, ch 1, dc 2) in next, skip 2] x6 (36)\n  R4: tch 1, [sc, shell] x6 (36)\n  R5: tch 1, [sc 3, skip 1, (sc, [ch 1, sc] x1) in next, sc] x6 (42)\n  fasten off\n";
     it("says what its text says, and gives every move its phrase", () => {
       for (const [n, source] of [["nested", nested], ...names("examples").map((n) => [n, read(`examples/${n}.skein`)])]) for (const s of workSteps(compile(source), { terms: "us" })) {
         if (!s.phrases) continue;
-        expect(said(s.phrases).replace(/[()]/g, ""), `${n} ${s.id}`).toBe(s.text.replace(/^[^:]*: /, "").replace(/ \(\d+\)$/, "").replace(/[[\]()]/g, "").replace(/ x\d+| (?:around|across)/g, " x"));
+        expect(said(s.phrases).replace(/[()]/g, ""), `${n} ${s.id}`).toBe(s.text.replace(/^[^:]*: /, "").replace(/ \(\d+\)$/, "").replace(/[[\]()]/g, "").replace(/ x\d+| (?:around|across)(?= \(|, |$)/g, " x"));
         for (const m of s.moves) expect(find(s.phrases, m.path!), `${n} ${s.id} ${m.text}`).toBeDefined();
       }
     });
@@ -592,7 +593,7 @@ describe("colour charts", () => {
     expect(text).toContain("Row 2: ch 1, turn, sc 3 in w, sc 1 in r, sc 1 in w (5)");
     expect(text).toContain("Row 3: ch 1, turn, sc 1 in w, sc 2 in r, sc 2 in w (5)");
     const steps = workSteps(r, { terms: "us" }), moves = steps.find((s) => s.id === "p.R3")!.moves;
-    expect(moves.map((m) => m.text)).toEqual(["ch 1", "sc in w", "sc in r", "sc in r", "sc in w", "sc in w"]);
+    expect(moves.map((m) => m.text)).toEqual(["ch", "sc in w", "sc in r", "sc in r", "sc in w", "sc in w"]);
     expect(moves[3].run).toEqual({ at: 2, of: 2 });
   });
   it.each([
@@ -715,7 +716,8 @@ describe("a round that starts in a space", () => {
     expect(made.slice(0, 7).map((s) => p.stitches[s.anchors[0].stitch].indexInRow)).toEqual([4, 4, 4, 5, 5, 5, 9]);
     expect(exportWritten(r, { terms: "us" })).toContain("sl st to the next ch-sp, (ch 3 (counts as dc), dc 2, ch 2, dc 3) in next ch-sp, ch 1, [(dc 3, ch 2, dc 3) in next ch-sp, ch 1] x3");
     const step = workSteps(r, { terms: "us" }).find((s) => s.text.startsWith("Rnd 2"))!;
-    expect(step.moves[0].stitches).toHaveLength(8);
+    expect(step.moves.slice(0, 9).map((m) => m.within?.at)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, undefined]);
+    expect(step.moves.slice(0, 4).map((m) => m.text)).toEqual(["sl st to the next ch-sp, ch 3 (counts as dc) in next ch-sp", "dc in next ch-sp", "dc in next ch-sp", "ch"]);
     const { measurements, diagnostics } = simulate(p);
     expect(diagnostics).toEqual([]);
     expect(measurements.strainMax).toBeLessThan(0.1);
@@ -798,5 +800,23 @@ describe("accessories", () => {
   it("survives an outline that crosses itself", () => {
     const p = dressed("cut bow #ffcc00: 0 0, 10 10, 10 0, 0 10", "glue bow to p.R4[1]").pattern!;
     expect(renderSvg(p, simulate(p), { view: "model" })).not.toContain("NaN");
+  });
+});
+
+describe("one move for every stitch", () => {
+  const cat = compile(read("examples/cat.skein")), steps = workSteps(cat, { terms: "us" });
+  it("takes in every stitch of a row once, in order", () => {
+    for (const s of steps.filter((s) => s.moves.length)) {
+      expect(s.moves.every((m) => m.stitches.length === 1), s.id).toBe(true);
+      expect(new Set(s.moves.map((m) => m.stitches[0])).size, s.id).toBe(s.moves.length);
+    }
+  });
+  it("names every piece and the chain when legs are joined, and shows them with the chain between", () => {
+    const join = steps.find((s) => s.id === "body.R0")!, on = join.phrases!.filter((p) => p.on);
+    expect(join.phrases![0].lead).toBe(true);
+    expect(on.map((p) => p.on!.count)).toEqual([12, 12, 3]);
+    expect(join.moves.map((m) => m.text)).toEqual(["ch", "ch", "ch"]);
+    const { pattern } = inHand(cat, join)!.result;
+    expect(new Set(pattern!.stitches.map((s) => s.part))).toEqual(new Set(["leg[1]", "leg[2]", "body"]));
   });
 });

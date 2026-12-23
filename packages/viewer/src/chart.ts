@@ -1,7 +1,7 @@
 import type { Chart, Ink, Pattern, Sign } from "@skein/core";
 
 /** A chart that is ready to draw, without the pattern that it came from. */
-export interface Laid extends Pick<Ink, "numbers" | "left" | "right" | "low" | "high">, Pick<Chart, "ring" | "borrowed"> {
+export interface Laid extends Pick<Ink, "numbers" | "left" | "right" | "low" | "high">, Pick<Chart, "ring" | "borrowed" | "link"> {
   signs: ({ id: number; lines: Ink["signs"][number]["lines"] } & Pick<Sign, "row" | "feet" | "top" | "along">)[];
 }
 export interface ChartJob { id: number; /** Sent once, and kept for the other parts. */ pattern?: Pattern; part: string }

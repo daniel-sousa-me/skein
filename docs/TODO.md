@@ -30,6 +30,8 @@ Skein is an interface for patterns that exist. People and assistants write the p
 
 ## Viewer
 
+- See-through patches in the yarn on a phone, close up: the likely cause is fixed, but it could only be tried without a graphics card.
+- `export --format html` still makes the older plain page, without the designs of the viewer.
 - The app without a connection, as an installed web app.
 - All patterns, notes and progress in one file, to move to another device.
 - Panels that can be made wider.
