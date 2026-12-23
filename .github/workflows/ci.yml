@@ -1,6 +1,8 @@
 name: CI
+# Work on a branch is checked once it has a pull request. A push there would otherwise run everything twice.
 on:
   push:
+    branches: [main]
   pull_request:
 permissions:
   contents: read
