@@ -1,5 +1,7 @@
 # Ball
 
+- License: public domain
+
 ## Materials
 
 - Yarn: main, worsted, rust (#c8553d), about 9 m (10 yd)

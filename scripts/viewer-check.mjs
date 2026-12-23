@@ -42,6 +42,8 @@ async function open(options, address, example) {
   const context = await browser.newContext(options);
   // The yarn look is slow without a graphics card, so most steps use the plain bars.
   if (!shots) await context.addInitScript(() => { if (!localStorage.getItem("skein.settings")) localStorage.setItem("skein.settings", '{"look":"clear"}'); });
+  // The steps use the patterns that test the program, which the list only shows when asked.
+  await context.addInitScript(() => localStorage.setItem("skein.shelf", "all"));
   const page = await context.newPage();
   // Machines without a graphics card draw slowly.
   page.setDefaultTimeout(20_000);

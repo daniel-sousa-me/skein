@@ -1,4 +1,4 @@
-// Takes the pictures of the examples that the list of patterns shows. Run it after `VITE_SHELF=all pnpm build`, which also shows the test patterns, when an example or the look of the model changes.
+// Takes the pictures of the examples that the list of patterns shows. Run it after `pnpm build` when an example or the look of the model changes.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
@@ -17,7 +17,7 @@ const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PAT
 const page = await browser.newPage({ viewport: { width: 1100, height: 800 } });
 for (const key of Object.keys(EXAMPLES)) {
   await page.goto(`http://127.0.0.1:${server.address().port}/`);
-  await page.evaluate(() => { history.replaceState(null, ""); localStorage.clear(); });
+  await page.evaluate(() => { history.replaceState(null, ""); localStorage.clear(); localStorage.setItem("skein.shelf", "all"); });
   await page.reload();
   await page.locator(`.card:has(img[src="./examples/${key}.webp"])`).first().click();
   await page.locator(".size b").waitFor();

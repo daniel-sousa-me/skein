@@ -9,10 +9,11 @@ import { mainYarn, stageOf } from "./stage.js";
 import { Icon, Mark, Menu, MenuItem, Sheet } from "./ui.js";
 
 /** The order of the examples. */
-const ORDER = ["konqui", "tux", "cat", "bugdroid", "granny", "filet", "belt", "beanie", "bear", "ball", "edging", "cup", "swatch-sc", "swatch-dc", "disc", "ruffle"];
+const ORDER = ["konqui", "tux", "bugdroid", "granny", "filet", "belt", "beanie", "ball", "cat", "bear", "edging", "cup", "swatch-sc", "swatch-dc", "disc", "ruffle"];
 /** Patterns that try the program more than they please a crocheter. They show where the program is being worked on. */
-const TESTS = new Set(["edging", "cup", "swatch-sc", "swatch-dc", "disc", "ruffle"]);
-const WORKSHOP = import.meta.env.DEV || import.meta.env.VITE_SHELF === "all";
+const TESTS = new Set(["cat", "bear", "edging", "cup", "swatch-sc", "swatch-dc", "disc", "ruffle"]);
+/** They show in development, in a build with `VITE_SHELF=all`, and in any browser where `skein.shelf` is set to `all`. */
+const WORKSHOP = import.meta.env.DEV || import.meta.env.VITE_SHELF === "all" || (() => { try { return localStorage.getItem("skein.shelf") === "all"; } catch { return false; } })();
 export const START = `# A new pattern. Say here what it is.
 pattern "My pattern"
 yarn main: worsted #c8553d
@@ -114,8 +115,10 @@ function prompt(): string {
   const at = (path: string) => new URL(path, location.href.replace(/[?#].*$/, "")).href;
   return `I would like a crochet pattern written as a Skein file, to open in Skein (${at("./")}).
 
-How to write the file, and how to check it together with me, is described here: ${at("./docs/assistants.md")}
+How to write the file and how to check it is described here: ${at("./docs/assistants.md")}
 Read that page and the reference it links to before you write anything. If you cannot open links, tell me, and I will paste the pages.
+
+Run the Skein tools on your file before you give it to me: check it, measure it, render pictures and look at them. The tools are one file in ${at("./docs/skein-skill.zip")}, which is also a skill. If you cannot download it, tell me, and I will give it to you.
 
 The pattern is this one:
 `;

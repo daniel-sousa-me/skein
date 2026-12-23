@@ -20,28 +20,50 @@ If you cannot open links, ask the person to paste the reference. Do not write a 
 
 Only work from a pattern the person has the right to use. A Skein file of a pattern is a copy of that pattern.
 
-## Check your work, and look at the result
+## Run it before you hand it over
 
-A file is not done when it is written. It is done when it has no errors, the counts agree with the original, and the model looks like the photos. Which of the following you can do depends on your tools.
+**Never hand over a file that you have not run.** A file is done when the check reports no errors, the measured size fits the original, and you have looked at the rendered pictures yourself and they show what the pattern describes. Writing the file is the smaller part of the job.
 
-### With a terminal
+If you can run code in any way (a terminal, a code sandbox, a notebook), you must. There are two ways to get the tools.
+
+### The skill: one file, nothing to install
+
+[skein-skill.zip](skein-skill.zip) holds the tools as one file that runs on Node 22 or later, with these pages beside it. Unpack it, or install it as a skill if you support skills, and run:
+
+```
+node skein-pattern/skein.mjs check file.skein                  # problems, each with its line and a hint
+node skein-pattern/skein.mjs sim file.skein                    # size in cm, length of every row, stretch of the yarn
+node skein-pattern/skein.mjs render file.skein --format png --view preview,front,side --out pictures
+node skein-pattern/skein.mjs render file.skein --format png --of head.R5     # one part as it is after a row
+node skein-pattern/skein.mjs inspect file.skein head.R4[4]     # where one stitch ended up
+node skein-pattern/skein.mjs export file.skein                 # the written pattern, to compare with the original
+```
+
+If your sandbox has no network, ask the person to download the zip and give it to you.
+
+### The repository
 
 ```
 git clone https://github.com/daniel-sousa-me/skein && cd skein
 pnpm install && pnpm build
-pnpm skein check file.skein                  # problems, each with its line and a hint
-pnpm skein sim file.skein                    # size in cm, length of every row, stretch of the yarn
-pnpm skein render file.skein --format png --view model,front,side --out pictures
-pnpm skein render file.skein --format png --of head.R5     # one part as it is after a row
-pnpm skein inspect file.skein head.R4[4]     # where one stitch ended up
-pnpm skein export file.skein                 # the written pattern, to compare with the original
+pnpm skein check file.skein
 ```
 
-Needs Node 22.18 or later and pnpm. Every command takes `-` for stdin and `--json`. Look at the pictures you render, and compare them with the photos of the original. `pnpm skein mcp` runs the same tools as an MCP server.
+The commands are the same, as `pnpm skein …`. This needs pnpm. `pnpm skein mcp` runs the same tools as an MCP server.
 
-### Without a terminal
+### The loop
 
-Work with the person, in turns:
+1. `check`, and repair from the top, until there are no errors.
+2. `sim`, and compare the size and the rows with the original.
+3. `render`, and open every picture. Compare with the photos of the original: are the pieces where they belong, is it upright, is the face in front?
+4. `export`, and compare the written pattern with the original, row by row.
+5. After every change, again from 1.
+
+When you hand the file over, say what you ran, what the pictures show, where you interpreted or departed from the original, and what could not be expressed.
+
+### Without a way to run code
+
+Only if you truly cannot run code: say so to the person first, so that they know the file is unchecked. Then work with them, in turns:
 
 1. Give them the file, and ask them to add it in Skein: `Add a pattern`, then paste the text.
 2. Ask them to open `More`, `Pattern file`, press `Copy a report` (the clipboard symbol), and paste what it copies. The report has every problem with its line and a hint, the stitch counts, the yarn, the measured size of each part, the length of each row, and where the yarn is stretched.

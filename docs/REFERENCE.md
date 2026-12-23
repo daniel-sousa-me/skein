@@ -155,6 +155,7 @@ One mistake gives one diagnostic: after an error, the next row is checked as if 
 ```
 # A small stuffed ball: rounds that grow, and then shrink until they close.
 pattern "Ball"
+license public domain
 yarn main: worsted #c8553d
 hook 3.5mm
 gauge 20 sc x 22 rows = 10cm
@@ -278,6 +279,7 @@ shape:
 ```
 # A solid granny square, with its corners worked into chain spaces.
 pattern "Granny square"
+license public domain
 yarn main: worsted #e0a030
 hook 4mm
 gauge 20 sc x 22 rows = 10cm
@@ -299,6 +301,7 @@ shape:
 ```
 # A small hat, from the crown down to an open brim.
 pattern "Beanie"
+license public domain
 yarn main: worsted #40798c
 hook 4mm
 gauge 20 sc x 22 rows = 10cm

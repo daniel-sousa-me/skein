@@ -8,7 +8,7 @@
     "node": ">=22.18"
   },
   "scripts": {
-    "embed": "node scripts/embed.mjs && node scripts/docs.mjs",
+    "embed": "node scripts/embed.mjs && node scripts/docs.mjs && node scripts/skill.mjs",
     "build": "pnpm embed && pnpm -r build",
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p packages/viewer/tsconfig.json",
     "test": "vitest run",
@@ -20,6 +20,7 @@
     "dev": "pnpm --filter @skein/viewer dev"
   },
   "devDependencies": {
+    "@resvg/resvg-wasm": "^2.6.2",
     "@types/node": "^22.20.8",
     "@types/ws": "^8.18.2",
     "esbuild": "^0.28.2",

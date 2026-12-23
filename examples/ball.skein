@@ -1,5 +1,6 @@
 # A small stuffed ball: rounds that grow, and then shrink until they close.
 pattern "Ball"
+license public domain
 yarn main: worsted #c8553d
 hook 3.5mm
 gauge 20 sc x 22 rows = 10cm

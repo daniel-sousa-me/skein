@@ -1,5 +1,6 @@
 # A small hat, from the crown down to an open brim.
 pattern "Beanie"
+license public domain
 yarn main: worsted #40798c
 hook 4mm
 gauge 20 sc x 22 rows = 10cm

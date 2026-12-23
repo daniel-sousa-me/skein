@@ -4,3 +4,4 @@ dist/
 .DS_Store
 test-results/
 packages/viewer/public/docs/
+skill/dist/

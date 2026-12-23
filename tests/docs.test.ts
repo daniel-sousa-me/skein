@@ -18,7 +18,7 @@ describe("the documentation pages", () => {
     for (const [, name, share, adapt, sell] of rows) expect(licenseOf(name)).toMatchObject({ share: share === "yes", adapt: adapt === "yes", sell: sell === "yes" });
   });
   it("links only to pages that are built", () => {
-    for (const name of ["GUIDE", "REFERENCE", "ASSISTANTS"]) for (const [, to] of read(name).matchAll(/\]\(([^)\s]+)\)/g)) if (!to.startsWith("http")) expect(["assistants.html", "reference.html", "reference.md", "guide.md"]).toContain(to);
+    for (const name of ["GUIDE", "REFERENCE", "ASSISTANTS"]) for (const [, to] of read(name).matchAll(/\]\(([^)\s]+)\)/g)) if (!to.startsWith("http")) expect(["assistants.html", "reference.html", "reference.md", "guide.md", "skein-skill.zip"]).toContain(to);
   });
   it("turns Markdown into a page", () => {
     const { body, heads } = html("# Title\n\nSome `code <b>` and **bold** and a [link](reference.html).\n\n## A part\n\n| a | b |\n| --- | --- |\n| `x \\| y` | 2 |\n\n- one\n- two\n\n```\nR1: mr 6 <6>\n```\n");

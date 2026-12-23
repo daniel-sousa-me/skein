@@ -1,5 +1,6 @@
 import type { Look, Terms } from "@skein/core";
 import { useSyncExternalStore } from "react";
+import { readAll, withStore } from "./db.js";
 
 /** Everything the app remembers stays in this browser. Private browsing, or a full store, only means that it forgets. */
 function read<T>(key: string): T | undefined {
@@ -27,21 +28,39 @@ export interface Saved {
   mine?: boolean;
 }
 
-const LIBRARY = "skein.library";
-export function library(): Saved[] {
-  const all = read<Saved[]>(LIBRARY);
-  return Array.isArray(all) ? all.filter((s) => s && typeof s.id === "string" && typeof s.source === "string").sort((a, b) => b.opened - a.opened) : [];
+/** The patterns, as they are in the store. Reading is at once, and writing follows in the background. */
+const patterns = new Map<string, Saved>(), LIBRARY = "skein.library";
+/** Without the large store, as in some private windows, the small one holds them as before. */
+let large = false;
+const tabs = typeof BroadcastChannel === "undefined" ? undefined : new BroadcastChannel("skein");
+if (tabs) tabs.onmessage = (e: MessageEvent<{ id: string; saved?: Saved }>) => { if (e.data.saved) patterns.set(e.data.id, e.data.saved); else patterns.delete(e.data.id); };
+const sound = (s: unknown): s is Saved => !!s && typeof (s as Saved).id === "string" && typeof (s as Saved).source === "string";
+
+/** Reads the patterns before anything is shown. */
+export async function openLibrary(): Promise<void> {
+  try { for (const [id, s] of await readAll<Saved>("patterns")) if (sound(s)) patterns.set(id, s); large = true; }
+  catch { const kept = read<Saved[]>(LIBRARY); for (const s of Array.isArray(kept) ? kept.filter(sound) : []) patterns.set(s.id, s); }
 }
+function store(id: string, saved: Saved | undefined): boolean {
+  if (saved) patterns.set(id, saved); else patterns.delete(id);
+  tabs?.postMessage({ id, saved });
+  if (!large) return write(LIBRARY, [...patterns.values()]);
+  void withStore<unknown>("patterns", "readwrite", (s) => (saved ? s.put(saved, id) : s.delete(id)) as IDBRequest<unknown>).catch(() => {});
+  // Asks the browser not to clear the store when space runs short.
+  if (saved && patterns.size === 1) void navigator.storage?.persist?.().catch(() => {});
+  return true;
+}
+export function library(): Saved[] { return [...patterns.values()].sort((a, b) => b.opened - a.opened); }
 /** Adds or changes one pattern, and says whether the browser could keep it. */
 export function keep(id: string, change: Partial<Saved>): boolean {
-  const all = library(), old = all.find((s) => s.id === id);
+  const old = patterns.get(id);
   if (!old && change.source === undefined) return true;
-  return write(LIBRARY, [{ source: "", opened: Date.now(), ...old, ...change, id }, ...all.filter((s) => s.id !== id)]);
+  return store(id, { source: "", opened: Date.now(), ...old, ...change, id });
 }
 /** Removes a pattern with its progress and notes, and returns the way back. */
 export function forget(id: string): () => void {
-  const saved = library().find((s) => s.id === id), kept = new Map<string, string>();
-  write(LIBRARY, library().filter((s) => s.id !== id));
+  const saved = patterns.get(id), kept = new Map<string, string>();
+  store(id, undefined);
   try {
     for (const k of ["place", "time", "notes"].map((k) => `skein.${k}.${id}`)) { const v = localStorage.getItem(k); if (v !== null) kept.set(k, v); localStorage.removeItem(k); }
   } catch { /* nothing is kept */ }
@@ -57,16 +76,6 @@ export function newId(source: string): string {
   let id = name;
   for (let n = 2; taken.has(id); n++) id = `${name} (${n})`;
   return id;
-}
-
-/** Earlier versions kept one pattern only. */
-export function adoptDraft(examples: Readonly<Record<string, string>>): void {
-  try {
-    const draft = localStorage.getItem("skein.draft");
-    if (!draft) return;
-    if (!Object.values(examples).includes(draft)) keep(newId(draft), { source: draft });
-    localStorage.removeItem("skein.draft");
-  } catch { /* nothing to adopt */ }
 }
 
 /** Notes to oneself, by the step they belong to, or `""` for the whole pattern. */

@@ -1,5 +1,7 @@
 # Beanie
 
+- License: public domain
+
 ## Materiais
 
 - Fio: main, worsted, azul-petróleo (#40798c), cerca de 55 m

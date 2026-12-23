@@ -1,5 +1,6 @@
 # A solid granny square, with its corners worked into chain spaces.
 pattern "Granny square"
+license public domain
 yarn main: worsted #e0a030
 hook 4mm
 gauge 20 sc x 22 rows = 10cm

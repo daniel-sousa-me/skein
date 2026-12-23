@@ -1,6 +1,6 @@
 import { EXAMPLES } from "@skein/core";
 import { readShared } from "./share.js";
-import { adoptDraft, keep, library, newId, type Saved } from "./store.js";
+import { keep, library, newId, openLibrary, type Saved } from "./store.js";
 
 /** A pattern to open. `id` is where the browser keeps it, if it does. */
 export interface Opened { id: string; source: string; from?: string; /** The pattern before any change. */ original?: string | undefined; mine?: boolean | undefined; kept: boolean; tab: Tab }
@@ -32,7 +32,7 @@ export function openText(source: string, tab: Tab = "overview"): Opened {
 export async function openInitial(): Promise<Start> {
   const syncKey = new URLSearchParams(location.search).get("key") ?? undefined;
   if (syncKey) return { syncKey };
-  adoptDraft(EXAMPLES);
+  await openLibrary();
   if (location.hash.startsWith("#p=")) {
     try {
       const source = await readShared(location.hash);

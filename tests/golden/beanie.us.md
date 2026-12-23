@@ -1,5 +1,7 @@
 # Beanie
 
+- License: public domain
+
 ## Materials
 
 - Yarn: main, worsted, teal (#40798c), about 55 m (60 yd)
