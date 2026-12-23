@@ -1,0 +1,152 @@
+{
+  "steps": 101,
+  "measurements": {
+    "boundsCm": {
+      "x": 8.863,
+      "y": 7.5,
+      "z": 0
+    },
+    "parts": [
+      {
+        "id": "belt",
+        "boundsCm": {
+          "x": 8.863,
+          "y": 7.5,
+          "z": 0
+        },
+        "stitches": 741
+      }
+    ],
+    "rows": [
+      {
+        "part": "belt",
+        "row": 0,
+        "stitches": 39,
+        "circumferenceCm": 8.863
+      },
+      {
+        "part": "belt",
+        "row": 1,
+        "stitches": 39,
+        "circumferenceCm": 8.863
+      },
+      {
+        "part": "belt",
+        "row": 2,
+        "stitches": 39,
+        "circumferenceCm": 8.863
+      },
+      {
+        "part": "belt",
+        "row": 3,
+        "stitches": 39,
+        "circumferenceCm": 8.863
+      },
+      {
+        "part": "belt",
+        "row": 4,
+        "stitches": 39,
+        "circumferenceCm": 8.863
+      },
+      {
+        "part": "belt",
+        "row": 5,
+        "stitches": 39,
+        "circumferenceCm": 8.863
+      },
+      {
+        "part": "belt",
+        "row": 6,
+        "stitches": 39,
+        "circumferenceCm": 8.863
+      },
+      {
+        "part": "belt",
+        "row": 7,
+        "stitches": 39,
+        "circumferenceCm": 8.863
+      },
+      {
+        "part": "belt",
+        "row": 8,
+        "stitches": 39,
+        "circumferenceCm": 8.863
+      },
+      {
+        "part": "belt",
+        "row": 9,
+        "stitches": 39,
+        "circumferenceCm": 8.863
+      },
+      {
+        "part": "belt",
+        "row": 10,
+        "stitches": 39,
+        "circumferenceCm": 8.863
+      },
+      {
+        "part": "belt",
+        "row": 11,
+        "stitches": 39,
+        "circumferenceCm": 8.863
+      },
+      {
+        "part": "belt",
+        "row": 12,
+        "stitches": 39,
+        "circumferenceCm": 8.863
+      },
+      {
+        "part": "belt",
+        "row": 13,
+        "stitches": 39,
+        "circumferenceCm": 8.863
+      },
+      {
+        "part": "belt",
+        "row": 14,
+        "stitches": 39,
+        "circumferenceCm": 8.863
+      },
+      {
+        "part": "belt",
+        "row": 15,
+        "stitches": 39,
+        "circumferenceCm": 8.863
+      },
+      {
+        "part": "belt",
+        "row": 16,
+        "stitches": 39,
+        "circumferenceCm": 8.863
+      },
+      {
+        "part": "belt",
+        "row": 17,
+        "stitches": 39,
+        "circumferenceCm": 8.863
+      },
+      {
+        "part": "belt",
+        "row": 18,
+        "stitches": 39,
+        "circumferenceCm": 8.863
+      }
+    ],
+    "strainMax": 0,
+    "strainP95": 0,
+    "hotSpots": []
+  },
+  "sha256": {
+    "positions": "c1ab3e1cb8ac12803d89ea2514aadb0ec0091f6fe8a188193e1141ff081a1131",
+    "strain": "61f8ee88cecc27a0acbe5bc8565e4d9f2f33bbec4ddafb04786003478c0205b8",
+    "svg": {
+      "model": "c5bfdbdce40e483b0a87ebee36002e4b0f8d9d0279fda9f1c70e9d4576ff8691",
+      "preview": "5d50ee6958e2aba95cda3a9856a23287b5c3c24d73b6a8c8fb49177e7772a1ed",
+      "front": "3cb1618b7ef025d52182397a881836312d81bdfe5eda83af0884c9c8074cfb91",
+      "side": "7ab318df3853c0fde154a2d8a2a5d25ca6391dfe46e1683f77999dd99365ae80",
+      "top": "fb2e16f715720dad3be89dbab1a59cd3ab982569f0db69d6956f3a5348874cb7",
+      "iso": "ba0354a51214928d98b1313918922f80b3c11737901c0d64e9d041d40a473f15"
+    }
+  }
+}

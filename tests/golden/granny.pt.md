@@ -1,5 +1,7 @@
 # Granny square
 
+- License: public domain
+
 ## Materiais
 
 - Fio: main, worsted, mostarda (#e0a030), cerca de 7 m

@@ -25,7 +25,10 @@ describe("the reference", () => {
   });
   it("has the real stitch table and examples", () => {
     for (const [kind, d] of Object.entries(STITCH_DEFS)) expect(text).toMatch(new RegExp(`\\| \`${kind}\` \\| [^|]+ \\| ${d.terms.uk} \\| ${d.terms.pt} \\| ${d.heightRows || "none"} \\|`));
-    for (const [name, source] of Object.entries(EXAMPLES)) expect(text).toContain(`### ${name}\n\n\`\`\`\n${source.trimEnd()}\n\`\`\``);
+    // The reference shows the short examples that were written for it, and not the patterns of other people.
+    const shown = [...text.slice(text.indexOf("## Examples")).matchAll(/^### (\S+)\n\n```\n([\s\S]*?)\n```/gm)];
+    expect(shown.map((m) => m[1])).toEqual(["ball", "disc", "cup", "swatch-sc", "swatch-dc", "ruffle", "granny", "beanie", "bear", "cat"]);
+    for (const [, name, source] of shown) expect(source).toBe(EXAMPLES[name].trimEnd());
   });
   it("opens with a file that works", () => {
     const source = /```\n(pattern "Mushroom"[\s\S]*?)```/.exec(text)![1];

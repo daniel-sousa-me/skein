@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { withStore } from "./db.js";
 
 /** A photo of the original, kept in this browser under the key of the pattern. It is never sent anywhere. */
 export function usePhoto(name: string | undefined, onError: (text: string) => void): { url?: string; choose(file: File): Promise<void>; remove(): void } {
@@ -8,7 +9,7 @@ export function usePhoto(name: string | undefined, onError: (text: string) => vo
   useEffect(() => {
     if (name === undefined) return;
     let gone = false;
-    withStore("readonly", (s) => s.get(name)).then((blob) => { if (!gone) show(name, blob instanceof Blob ? blob : undefined); }, () => { if (!gone) show(name, undefined); });
+    withStore("photos", "readonly", (s) => s.get(name)).then((blob) => { if (!gone) show(name, blob instanceof Blob ? blob : undefined); }, () => { if (!gone) show(name, undefined); });
     return () => { gone = true; };
   }, [name, show]);
   return {
@@ -18,26 +19,13 @@ export function usePhoto(name: string | undefined, onError: (text: string) => vo
       try { (await createImageBitmap(file)).close(); } catch { onError("That file is not a picture this browser can show."); return; }
       show(name, file);
       // Without storage, as in private browsing, the photo stays until the page is closed.
-      await withStore("readwrite", (s) => s.put(file, name)).catch(() => {});
+      await withStore("photos", "readwrite", (s) => s.put(file, name)).catch(() => {});
     },
     remove() {
       setPhoto(undefined);
-      if (name !== undefined) void withStore("readwrite", (s) => s.delete(name)).catch(() => {});
+      if (name !== undefined) void withStore("photos", "readwrite", (s) => s.delete(name)).catch(() => {});
     },
   };
-}
-
-function withStore(mode: IDBTransactionMode, run: (store: IDBObjectStore) => IDBRequest): Promise<unknown> {
-  return new Promise((done, failed) => {
-    const open = indexedDB.open("skein", 1);
-    open.onupgradeneeded = () => open.result.createObjectStore("photos");
-    open.onerror = () => failed(open.error);
-    open.onsuccess = () => {
-      const db = open.result, tx = db.transaction("photos", mode), request = run(tx.objectStore("photos"));
-      tx.oncomplete = () => { db.close(); done(request.result); };
-      tx.onabort = tx.onerror = () => { db.close(); failed(tx.error); };
-    };
-  });
 }
 
 /** The photo beside the model. A tap makes it larger. */

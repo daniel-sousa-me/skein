@@ -1,5 +1,7 @@
 # Granny square
 
+- License: public domain
+
 ## Materials
 
 - Yarn: main, worsted, mustard (#e0a030), about 7 m (8 yd)

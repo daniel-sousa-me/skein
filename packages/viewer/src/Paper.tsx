@@ -1,4 +1,4 @@
-import { sizeText, writtenLines, workSteps, CONVENTIONS, TITLE, type CompileResult, type Pattern, type SimResult, type Terms, type WorkStep } from "@skein/core";
+import { creditsOf, sizeText, writtenLines, workSteps, CONVENTIONS, TITLE, type CompileResult, type Pattern, type SimResult, type Terms, type WorkStep } from "@skein/core";
 import { useMemo, type CSSProperties, type ReactNode } from "react";
 import { Lines, Said } from "./Phrases.js";
 import { lineOf, piecesOf, Shape, type Cell } from "./score.js";
@@ -30,10 +30,12 @@ export function Flow({ source, result, measured, notes, charts, picture, choice 
   const lines = useMemo(() => writtenLines(result, { terms, full }), [result, terms, full]), steps = useMemo(() => workSteps(result, { terms, full }), [result, terms, full]), pieces = useMemo(() => piecesOf(pattern, steps, steps.length), [pattern, steps]);
   const text = about(source), size = sizeText(measured.boundsCm, terms);
   const facts = <ul className="p-facts">{ast.yarns.map((y) => <li key={y.id}><i style={{ background: y.yarn.color }} />{y.id === "main" ? "" : `${y.id.replace(/_/g, " ")}, `}{y.yarn.weight}</li>)}<li>{phrases.hook.replace("{mm}", String(ast.hookMm))}</li><li>{size}</li></ul>;
+  const credits = creditsOf(ast.meta), by = [credits.author && `by ${credits.author}`, credits.licenseText, credits.source?.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "")].filter(Boolean).join(" · ");
+  const credit = by && <p className="p-by">{by}{credits.adapted && <><br />{credits.adapted}</>}</p>;
   const image = picture && <div className="p-picture"><img src={picture} alt="" /></div>;
   const brand = <strong className="p-brand"><Mark />{TITLE}</strong>;
-  const out: ReactNode[] = [<div key="brand" data-page="brand">{brand}</div>, design === "magazine" ? <section key="cover" data-page="cover" className="p-cover">{brand}<h1>{ast.name}</h1>{text && <p>{text}</p>}<div className="p-art">{image}</div>{facts}<Edging shells={Math.round(SIZES[choice.size][1] / 10)} /></section>
-    : <header key="band" className="p-band" data-page="band"><div><h1>{ast.name}</h1>{text && <p>{text}</p>}{design === "leaflet" ? facts : <p>{size}</p>}</div>{image && <div className="p-art">{image}</div>}{design === "leaflet" && <Edging shells={Math.round(SIZES[choice.size][1] / 8)} />}</header>];
+  const out: ReactNode[] = [<div key="brand" data-page="brand">{brand}</div>, design === "magazine" ? <section key="cover" data-page="cover" className="p-cover">{brand}<h1>{ast.name}</h1>{credit}{text && <p>{text}</p>}<div className="p-art">{image}</div>{facts}<Edging shells={Math.round(SIZES[choice.size][1] / 10)} /></section>
+    : <header key="band" className="p-band" data-page="band"><div><h1>{ast.name}</h1>{credit}{text && <p>{text}</p>}{design === "leaflet" ? facts : <p>{size}</p>}</div>{image && <div className="p-art">{image}</div>}{design === "leaflet" && <Edging shells={Math.round(SIZES[choice.size][1] / 8)} />}</header>];
   if (choice.notes && notes[""]) out.push(<p key="notes" className="p-note">{notes[""]}</p>);
 
   let skip = false, part: string | undefined;
@@ -168,6 +170,7 @@ html, body { height: auto; } body { overflow: auto; margin: 0; background: #b9c1
 .p-facts { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 1.5mm 5mm; } .p-facts li { display: flex; align-items: center; gap: 2mm; } .p-facts i, .p-need i { width: 1.25em; height: 1.25em; flex: none; border-radius: 50%; box-shadow: 0 0 0 .5mm #fff, 0 0 0 .7mm rgb(0 0 0 / .25); }
 .p-picture img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .cover .p-body { inset: 0; } .p-cover { height: 100%; padding: ${edge * 1.2}mm ${edge * 1.1}mm; display: flex; flex-direction: column; } .p-cover h1 { font-size: ${small ? 3.4 : 5.4}em; } .p-cover > p { font-size: 1.3em; line-height: 1.35; max-width: 32em; margin: 4mm 0 0; } .p-cover .p-art { flex: 1; min-height: 0; margin: 4mm 0; } .p-cover .p-edging { margin-top: 5mm; } .p-cover .p-facts { font-size: 1.1em; }
+.page .p-by { font-size: 1.05em; margin: 1.5mm 0 0; color: var(--ink-2); } .p-cover > .p-by { font-size: 1.2em; }
 .p-band { position: relative; background: none; border: 0; display: grid; grid-template-columns: minmax(0, 1fr) ${small ? "34%" : "38%"}; gap: 5mm; align-items: center; padding: ${edge * 0.7}mm ${edge}mm 0; } .p-band .p-edging { grid-column: 1 / -1; } .p-band:not(:has(.p-art)) { grid-template-columns: 1fr; } .p-band p { margin: 2mm 0 3mm; line-height: 1.35; } .p-band .p-art { aspect-ratio: 1; }
 .p-need, .p-text { padding: .8mm 2mm; display: flex; gap: 2.5mm; align-items: center; break-inside: avoid; } .p-text { color: var(--ink-2); padding-block: 2mm; }
 .p-row { display: flex; align-items: flex-start; gap: 3mm; padding: 1.5mm 2mm; border-bottom: .25mm solid var(--line); break-inside: avoid; } .p-n { flex: none; min-width: 2.1em; text-align: center; color: var(--deep); } .p-what { flex: 1; min-width: 0; } .p-what > * + * { margin-top: 1mm; } .p-row > small { font-size: 1em; font-weight: 800; color: var(--deep); padding-top: .05em; } .p-row em { display: block; font-style: normal; color: var(--deep); } .p-row em::before { content: "✎ "; }

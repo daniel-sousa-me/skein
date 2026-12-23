@@ -1,9 +1,9 @@
-import { compile, CONVENTIONS, excerpt, guide, inHand, missingText, otherSizes, refOf, salvage, techniques, TITLE, workSteps, writtenLines, type CompileResult, type Pattern, type Terms } from "@skein/core";
+import { checkOp, checkText, compile, diagnosticsText, CONVENTIONS, creditsOf, simText, excerpt, guide, inHand, missingText, otherSizes, refOf, salvage, techniques, TITLE, workSteps, writtenLines, type CompileResult, type Pattern, type Terms } from "@skein/core";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Editor, type EditorHandle } from "./Editor.js";
 import { Engine } from "./engine.js";
 import { Help } from "./Help.js";
-import type { Opened, Page, Tab } from "./initial.js";
+import { openAnother, openSaved, type Opened, type Page, type Tab } from "./initial.js";
 import { Legend } from "./Legend.js";
 import { Make } from "./Make.js";
 import { Overview } from "./Overview.js";
@@ -15,20 +15,20 @@ import { Read, type Form } from "./Read.js";
 import { Scene, type Paint, type Pull, type Tool } from "./Scene.js";
 import { saveFile, shareUrl } from "./share.js";
 import { cueRef, pinEdit, sizeEdit, stitchesOfLine } from "./source.js";
-import { keep, nameOf, readNotes, useSettings, writeNotes, type Notes } from "./store.js";
+import { keep, library, nameOf, projectsOf, readNotes, useSettings, writeNotes, type Notes } from "./store.js";
 import { Sync, type SyncStatus } from "./sync.js";
 import { piecesOf, Shape } from "./score.js";
 import { mainYarn, paperColors, stageOf } from "./stage.js";
-import { Icon, Mark, Menu, MenuItem, NARROW } from "./ui.js";
+import { Icon, Mark, Menu, MenuItem, NARROW, Sheet } from "./ui.js";
 import { RowSlider, ViewMenu, type Only } from "./ViewMenu.js";
 
 const NONE: ReadonlySet<number> = new Set();
 const TABS: [Tab, string][] = [["overview", "Overview"], ["make", "Make"], ["read", "Read"]];
 
-interface Props { opened: Opened | undefined; syncKey: string | undefined; onHome(): void; onGuide(id: string, also?: string[]): void }
+interface Props { opened: Opened | undefined; syncKey: string | undefined; onHome(): void; onGuide(id: string, also?: string[]): void; /** Goes to another pattern, or to this one made again. */ onOpen(o: Opened): void }
 
 /** One pattern: what it is, how to make it, how to read it and how it is written, always with the model. */
-export function Workspace({ opened, syncKey, onHome, onGuide }: Props) {
+export function Workspace({ opened, syncKey, onHome, onGuide, onOpen }: Props) {
   const [source, setSource] = useState(opened?.source ?? "");
   const [tab, setTab] = useState<Tab>(opened?.tab ?? "edit"), making = tab === "make";
   const [tool, setTool] = useState<Tool>("turn");
@@ -122,6 +122,7 @@ export function Workspace({ opened, syncKey, onHome, onGuide }: Props) {
   }, [opened, syncKey]);
   /** An example can go back to what it was. */
   const original = opened?.original;
+  const [mine, setMine] = useState(opened?.mine ?? false), [leaving, setLeaving] = useState<"link" | "file">();
   const changed = useCallback((text: string, byHand: boolean) => {
     setSource(text);
     if (!byHand) return;
@@ -143,7 +144,14 @@ export function Workspace({ opened, syncKey, onHome, onGuide }: Props) {
   const where = shown?.pattern && steps[at] ? (steps[at].moves.length ? `${steps[at].heading}, ${stepName(shown.pattern, steps[at]).toLowerCase()}` : steps[at].heading) : undefined;
   const put = useCallback((p: Place) => { setPlace(p); writePlace(id, p); }, [id]);
   const goTo = useCallback((i: number, moves = 0) => put({ step: steps[i].id, done: moves }), [steps, put]);
-  useEffect(() => { if (place && where && (share > 0 || kept.current)) store({ share, where }); }, [place, share, where, store]);
+  useEffect(() => {
+    if (!(place && where && (share > 0 || kept.current))) return;
+    const now = library().find((s) => s.id === id);
+    store({ share, where, ...(share > 0 && !now?.started && { started: Date.now() }), ...(share >= 1 && !now?.finished && { finished: Date.now() }), ...(share < 1 && now?.finished && { finished: undefined }) });
+  }, [place, share, where, store, id]);
+  /** This one among all that were made of the pattern. */
+  const saved = library().find((s) => s.id === id), projects = saved ? projectsOf(saved) : [];
+  const another = () => { const from = library().find((s) => s.id === id); if (from) onOpen(openAnother(from)); };
   const [notes, setNotes] = useState<Notes>(() => readNotes(id));
   const note = useCallback((key: string, text: string) => {
     setNotes((all) => { const next = { ...all, [key]: text }; if (!text) delete next[key]; writeNotes(id, next); return next; });
@@ -209,16 +217,33 @@ export function Workspace({ opened, syncKey, onHome, onGuide }: Props) {
   // The editor cannot scroll while it is hidden.
   useEffect(() => { if (tab === "edit" && line !== undefined) editor.current?.reveal(line); /* only on arriving */ /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [tab]);
 
-  const shareLink = async () => {
-    const url = await shareUrl(source);
-    if (navigator.share && matchMedia("(pointer: coarse)").matches) { try { await navigator.share({ title: nameOf(source), url }); return; } catch (e) { if ((e as Error).name === "AbortError") return; } }
-    try { await navigator.clipboard.writeText(url); setNotice("Link copied. It holds the whole pattern, but not your notes or progress."); }
+  const credits = useMemo(() => creditsOf(compiled.ast?.meta ?? {}), [compiled]);
+  /** A pattern leaves this browser as a link or as a file. */
+  const send = async (how: "link" | "file", text = source, own = mine) => {
+    const kept = credits.license && !credits.license.share && !own ? ` ${credits.license.name}: it is for your own use.` : "";
+    if (how === "file") { saveFile(text); if (kept) setNotice(`Saved.${kept}`); return; }
+    const url = await shareUrl(text);
+    if (navigator.share && matchMedia("(pointer: coarse)").matches) { try { await navigator.share({ title: nameOf(text), url }); return; } catch (e) { if ((e as Error).name === "AbortError") return; } }
+    try { await navigator.clipboard.writeText(url); setNotice(kept ? `Link copied.${kept}` : "Link copied. It holds the whole pattern, but not your notes or progress."); }
     catch { prompt("Copy this link:", url); }
+  };
+  /** Another person's pattern with changes in it is not to pass for theirs. */
+  const leave = (how: "link" | "file") => { if (credits.author && !credits.adapted && !mine && original !== undefined && source !== original) setLeaving(how); else void send(how); };
+  const adapted = () => {
+    const how = leaving!, at = /^[ \t]*author\b.*$/m.exec(source), end = at ? at.index + at[0].length : 0, insert = `${at ? "\n" : ""}adapted "Changed from the original"${at ? "" : "\n"}`;
+    setLeaving(undefined); editor.current?.edit({ from: end, to: end, insert }); void send(how, source.slice(0, end) + insert + source.slice(end));
   };
 
   const copy = async () => {
     if (!shown) return;
     try { await navigator.clipboard.writeText(writtenLines(shown, { terms, full }).map((l) => l.text).join("\n") + "\n"); setNotice("The written pattern is copied."); }
+    catch { setNotice("This browser did not let the text be copied."); }
+  };
+
+  /** What an assistant needs to see of its work: the problems, the counts and the measured size. */
+  const report = async () => {
+    const text = [`Skein report for the pattern file below.`, checkText(checkOp(source)), compiled.ok && result && of === undefined ? simText({ ok: true, ...result }) : "", result?.diagnostics.length ? diagnosticsText(result.diagnostics) : ""].filter(Boolean).join("\n\n");
+    try { await navigator.clipboard.writeText(text + "\n"); setNotice("The report is copied: problems, counts and measurements, to give to an assistant."); }
     catch { setNotice("This browser did not let the text be copied."); }
   };
 
@@ -232,7 +257,7 @@ export function Workspace({ opened, syncKey, onHome, onGuide }: Props) {
   const print = compiled.ok && result && engine.frame && of === undefined;
   const showOnly = (o: Only | undefined) => { if (o?.part !== only?.part) setFit((n) => n + 1); setTool("turn"); setPicked(undefined); setOnly(o); };
   const worst = paint === "strain" && result && engine.frame ? engine.frame.strain.reduce((best, v, i, all) => (v > all[best] ? i : best), 0) : undefined;
-  const restart = () => { const back = clearPlace(id), was = place; setPlace(undefined); store({ share: 0 }); setNotice("Back at the beginning."); setUndo({ run() { back(); setPlace(was); } }); };
+  const restart = () => { const back = clearPlace(id), was = place; setPlace(undefined); store({ share: 0, started: undefined, finished: undefined }); setNotice("Back at the beginning."); setUndo({ run() { back(); setPlace(was); } }); };
   const toOriginal = () => { if (original === undefined) return; editor.current?.edit({ from: 0, to: source.length, insert: original }); setNotice("The pattern is as it came."); setUndo({ run() { editor.current?.undo(); } }); };
   // The size is that of the whole piece, also while one part is looked at.
   const wholeSize = useRef<Frame["result"]>(undefined);
@@ -251,8 +276,8 @@ export function Workspace({ opened, syncKey, onHome, onGuide }: Props) {
         </nav>
         {syncKey && <span className="sync" role="status">{statusText(status, fileName)}</span>}
         <Menu label="More" icon="more" side="right">{(close) => <>
-          <MenuItem title="Share a link" detail="It holds the whole pattern." onClick={() => { close(); void shareLink(); }} />
-          <MenuItem title="Save as a file" detail="A copy to keep, or to open elsewhere." onClick={() => { close(); saveFile(source); }} />
+          <MenuItem title="Share a link" detail="It holds the whole pattern." onClick={() => { close(); leave("link"); }} />
+          <MenuItem title="Save as a file" detail="A copy to keep, or to open elsewhere." onClick={() => { close(); leave("file"); }} />
           <MenuItem title="Print" detail={print || making ? "In colour or plain, on any paper." : compiled.ok ? "Available once the model has settled." : "Available when the pattern has no errors."} disabled={!print && !(making && compiled.ok)} onClick={() => { close(); if (making) go("overview"); setPrinting({ charts: false }); }} />
           <MenuItem title="Copy the text" detail="The written pattern, to paste elsewhere." disabled={!shown} onClick={() => { close(); void copy(); }} />
           <MenuItem title="Pattern file" detail={errors ? `The text behind this pattern. It has ${errors === 1 ? "1 error" : `${errors} errors`}.` : "The text behind this pattern, to look at or change."} onClick={() => { close(); go("edit"); }} />
@@ -263,7 +288,7 @@ export function Workspace({ opened, syncKey, onHome, onGuide }: Props) {
 
       <div className="panel">
         <section className="pane" hidden={tab !== "overview"} aria-label="Overview">
-          {tab === "overview" && (panel ? <Overview id={id} source={source} result={panel} size={wholeSize.current} sound={compiled.ok} share={share} where={where} notes={notes} onEdit={(e) => e && editor.current!.edit(e)} onMake={() => go("make")} onRestart={restart} changed={original !== undefined && source !== original} onOriginal={toOriginal} steps={steps} at={over ? steps.length : share > 0 ? at : -1} only={only?.part} onOnly={showOnly} onJump={jump} onGuide={onGuide} onNote={note} /> : empty)}
+          {tab === "overview" && (panel ? <Overview id={id} source={source} result={panel} size={wholeSize.current} sound={compiled.ok} share={share} where={where} notes={notes} onEdit={(e) => e && editor.current!.edit(e)} onMake={() => go("make")} onRestart={restart} changed={original !== undefined && source !== original} mine={mine} saved={saved} projects={projects} onAnother={another} onOpen={(s) => onOpen(openSaved(s))} onLabel={(label) => store({ label: label || undefined })} onOriginal={toOriginal} steps={steps} at={over ? steps.length : share > 0 ? at : -1} only={only?.part} onOnly={showOnly} onJump={jump} onGuide={onGuide} onNote={note} /> : empty)}
         </section>
         <section className="pane" hidden={!making} aria-label="Make">
           {making && (finished || (over && !finished) ? (
@@ -271,6 +296,7 @@ export function Workspace({ opened, syncKey, onHome, onGuide }: Props) {
               {shown?.pattern && <div className="all-made" aria-hidden="true">{piecesOf(shown.pattern, steps, steps.length).slice(0, 8).map((p) => <Shape key={p.part} piece={p} wide={150} high={Math.min(170, 12 * p.counts.length)} />)}</div>}
               <h1>{name} is finished!</h1><p>That was {shown?.pattern?.stitches.filter((s) => s.counted).length.toLocaleString("en")} stitches in all.</p>
               <button type="button" className="primary" aria-label="Add a photo of it" title="Add a photo of it" onClick={() => photoInput.current?.click()}><Icon name="camera" /></button>
+              {saved && <button type="button" className="link" onClick={another}>Make another</button>}
               <button type="button" className="link" onClick={() => { setFinished(false); goTo(steps.length - 1); }}>Back to the last step</button></div>
           ) : step && shown ? <Make id={id} pattern={shown.pattern!} steps={steps} index={at} done={done} terms={terms} notes={notes} stage={stage} onGo={goTo} onShow={() => setFit((n) => n + 1)} onNote={note} onGuide={onGuide} onFinish={() => { put({ step: "finished", done: 0 }); setFinished(true); }} /> : empty)}
         </section>
@@ -285,6 +311,7 @@ export function Workspace({ opened, syncKey, onHome, onGuide }: Props) {
             <button type="button" aria-label="Redo" title="Redo" onClick={() => editor.current?.redo()}><Icon name="redo" /></button>
             <button type="button" aria-label="Find" title="Find in the text (Ctrl+F)" onClick={() => editor.current?.find()}><Icon name="find" /></button>
             {original !== undefined && source !== original && <button type="button" title="Back to the pattern as it came" onClick={toOriginal}>Undo all</button>}
+            <button type="button" aria-label="Copy a report" title="Copy a report of the problems and measurements, to give to an assistant" onClick={() => void report()}><Icon name="report" /></button>
             <button type="button" className="push" aria-pressed={help} aria-label="Help" title="Help" onClick={() => setHelp(!help)}><Icon name="help" /></button>
             <button type="button" className="primary" aria-label="Done" title="Done" onClick={() => go("overview")}><Icon name="check" /></button>
           </div>
@@ -334,6 +361,15 @@ export function Workspace({ opened, syncKey, onHome, onGuide }: Props) {
           </div>
         </div>}
       </section>
+      {leaving && <Sheet label="This copy has changes" onClose={() => setLeaving(undefined)}>
+        <h2>This copy has changes</h2>
+        <p>It is no longer the pattern as {credits.author} wrote it.{credits.license && !credits.license.adapt && ` Its licence, ${credits.license.name}, does not allow passing on a changed version.`}</p>
+        <p className="choices">
+          {credits.license && !credits.license.adapt ? <button type="button" className="primary" data-focus onClick={() => { const how = leaving; setLeaving(undefined); void send(how, original); }}>Send the original</button>
+            : <button type="button" className="primary" data-focus onClick={adapted}>Say so in the copy</button>}
+          <button type="button" onClick={() => { const how = leaving; setLeaving(undefined); setMine(true); store({ mine: true }); void send(how, source, true); }}>I am the author</button>
+        </p>
+      </Sheet>}
       {printing && print && colors && <Print start={printing} source={source} result={compiled} measured={result.measurements} notes={notes} photo={photo.url} picture={() => engine.picture?.(1600)} colors={paperColors(mainYarn(compiled.pattern!))} onClose={() => setPrinting(undefined)} />}
       {help && <Help onClose={() => setHelp(false)} />}
       {notice && <div className="toast" role="alert" onClick={() => { setNotice(undefined); setUndo(undefined); }}>{notice}{undo && <button type="button" aria-label="Undo" title="Undo" onClick={undo.run}><Icon name="undo" /></button>}</div>}

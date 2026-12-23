@@ -54,7 +54,7 @@ note    := 'note' STRING                             # on its own line: note "Pl
 ref     := ID ('[' INT ']')? '.' ( ID | 'R' INT ('[' INT ('..' INT)? ']')? )
 ```
 
-One statement per line. Indentation does not matter. **Sizes:** after `sizes S, M, L`, any number of a part or cue may be given for each size, in that order: `sc 60/68/76`, `x6/7/8`, `(60/68/76)`, `R5-R20/24/28`, followed by `R21/25/29`. 0 leaves an item out of a size (`dec x0/1/2`), and a range that ends just before it begins leaves out the row (`R5-R4/5/5`). `make M` says which size to work, and `--size M` overrides it; without either it is the first. `check` reads all of them. A name from `let` can stand wherever a number can, except in row numbers. Terms are always US.
+One statement per line. Indentation does not matter. **Credits:** `author "Ana Lima"`, `license CC BY-SA 4.0` and `source "https://example.org/ball"` say who designed the pattern, what others may do with it and where it was published. Skein shows them with the name. Known licences are `public domain`, `CC0`, `CC BY`, `CC BY-SA`, `CC BY-NC`, `CC BY-NC-SA`, `CC BY-ND`, `CC BY-NC-ND` (with a version), `personal use` and `all rights reserved`. Keep the licence that the original has. **Sizes:** after `sizes S, M, L`, any number of a part or cue may be given for each size, in that order: `sc 60/68/76`, `x6/7/8`, `(60/68/76)`, `R5-R20/24/28`, followed by `R21/25/29`. 0 leaves an item out of a size (`dec x0/1/2`), and a range that ends just before it begins leaves out the row (`R5-R4/5/5`). `make M` says which size to work, and `--size M` overrides it; without either it is the first. `check` reads all of them. A name from `let` can stand wherever a number can, except in row numbers. Terms are always US.
 
 ## Stitches
 
@@ -155,6 +155,7 @@ One mistake gives one diagnostic: after an error, the next row is checked as if 
 ```
 # A small stuffed ball: rounds that grow, and then shrink until they close.
 pattern "Ball"
+license public domain
 yarn main: worsted #c8553d
 hook 3.5mm
 gauge 20 sc x 22 rows = 10cm
@@ -278,6 +279,7 @@ shape:
 ```
 # A solid granny square, with its corners worked into chain spaces.
 pattern "Granny square"
+license public domain
 yarn main: worsted #e0a030
 hook 4mm
 gauge 20 sc x 22 rows = 10cm
@@ -299,6 +301,7 @@ shape:
 ```
 # A small hat, from the crown down to an open brim.
 pattern "Beanie"
+license public domain
 yarn main: worsted #40798c
 hook 4mm
 gauge 20 sc x 22 rows = 10cm

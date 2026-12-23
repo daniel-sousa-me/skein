@@ -1,0 +1,39 @@
+# A firm belt in double crochet, ridged on the right side by working into one loop only, with rows of popcorns.
+pattern "Popcorn belt"
+author "Mrs. Leroy A. Clark"
+license public domain
+source "Clark's Crochet Book, 1915, No. 237 Belt. https://archive.org/details/clarkscrochetboo00clar"
+yarn cord: thread #c9793f
+hook 1.75mm
+gauge 44 sc x 48 rows = 10cm
+
+part belt (rows):
+  R0: ch 39 (39)
+  R1: tch 3 as dc, dc 38 (39)
+  note "Catch only the back part of the stitches in all dc and popcorns of this row."
+  R2: tch 3 as dc, blo dc 5, blo popcorn, blo dc 12, blo popcorn, blo dc 12, blo popcorn, blo dc 6 (39)
+  note "Catch the front of the stitch instead of the back, which throws a ridge upon the right side."
+  R3: tch 3 as dc, flo dc 38 (39)
+  R4: tch 3 as dc, blo dc 38 (39)
+  R5: tch 3 as dc, flo dc 38 (39)
+  R6: tch 3 as dc, blo dc 11, blo popcorn, blo dc 12, blo popcorn, blo dc 13 (39)
+  R7: tch 3 as dc, flo dc 38 (39)
+  R8: tch 3 as dc, blo dc 38 (39)
+  R9: tch 3 as dc, flo dc 38 (39)
+  R10: tch 3 as dc, blo dc 5, blo popcorn, blo dc 12, blo popcorn, blo dc 12, blo popcorn, blo dc 6 (39)
+  note "Continue until sufficient length has been finished. Here the 8 rows are worked once more, with a last row of three popcorns."
+  R11: tch 3 as dc, flo dc 38 (39)
+  R12: tch 3 as dc, blo dc 38 (39)
+  R13: tch 3 as dc, flo dc 38 (39)
+  R14: tch 3 as dc, blo dc 11, blo popcorn, blo dc 12, blo popcorn, blo dc 13 (39)
+  R15: tch 3 as dc, flo dc 38 (39)
+  R16: tch 3 as dc, blo dc 38 (39)
+  R17: tch 3 as dc, flo dc 38 (39)
+  R18: tch 3 as dc, blo dc 5, blo popcorn, blo dc 12, blo popcorn, blo dc 12, blo popcorn, blo dc 6 (39)
+  fasten off
+  note "To finish, as the original says and not worked here: single crochet with a picot every 3/4 of an inch all around the edge of the belt, omitting the picots from the last eight rows. Crochet cord for loops to button over four crocheted buttons, set back 1 1/2 inches from the edge. Hanging ornaments may be made. Use a heavy hard cord for the belt, as it stands up better."
+
+shape:
+  lay belt
+  # The right side, with the ridges and the popcorns, is the one that faces you in the even rows.
+  view 180 0

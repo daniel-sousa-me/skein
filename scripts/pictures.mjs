@@ -17,7 +17,7 @@ const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PAT
 const page = await browser.newPage({ viewport: { width: 1100, height: 800 } });
 for (const key of Object.keys(EXAMPLES)) {
   await page.goto(`http://127.0.0.1:${server.address().port}/`);
-  await page.evaluate(() => { history.replaceState(null, ""); localStorage.clear(); });
+  await page.evaluate(() => { history.replaceState(null, ""); localStorage.clear(); localStorage.setItem("skein.shelf", "all"); });
   await page.reload();
   await page.locator(`.card:has(img[src="./examples/${key}.webp"])`).first().click();
   await page.locator(".size b").waitFor();

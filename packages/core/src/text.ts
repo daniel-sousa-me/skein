@@ -1,4 +1,10 @@
-import { formatDiagnostic, type CheckOutcome, type Diagnostic, type InspectResult, type SimulateOutcome, type Size } from "@skein/core";
+import type { InspectResult } from "./inspect/inspect.js";
+import type { CheckOutcome, SimulateOutcome } from "./ops.js";
+import type { Size } from "./sim/simulate.js";
+import type { Diagnostic } from "./types.js";
+import { formatDiagnostic } from "./validate/diagnostics.js";
+
+/** What the commands print, and what the viewer hands over as a report. */
 
 export function diagnosticsText(list: Diagnostic[]): string {
   return list.map(formatDiagnostic).join("\n\n");

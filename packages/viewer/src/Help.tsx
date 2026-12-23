@@ -13,6 +13,7 @@ export function Help({ onClose }: { onClose(): void }) {
           <option value="" disabled>Go to…</option>
           {heads.map((h, i) => <option key={i} value={i}>{h.text.replace(/`/g, "")}</option>)}
         </select>
+        <a className="square" href="./docs/" target="_blank" rel="noreferrer" aria-label="The guide, on a page of its own" title="The guide, on a page of its own"><Icon name="book" /></a>
         <button type="button" className="square" aria-label="Close help" title="Close help" onClick={onClose}><Icon name="close" /></button>
       </div>
       <div className="help-body" ref={body}>{blocks.map((b, i) => <Block key={i} b={b} />)}</div>

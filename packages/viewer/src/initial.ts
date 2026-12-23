@@ -1,10 +1,10 @@
 import { EXAMPLES } from "@skein/core";
 import { readShared } from "./share.js";
-import { adoptDraft, keep, library, newId, type Saved } from "./store.js";
+import { keep, library, newId, openLibrary, type Saved } from "./store.js";
 
 /** A pattern to open. `id` is where the browser keeps it, if it does. */
-export interface Opened { id: string; source: string; from?: string; /** The pattern before any change. */ original?: string | undefined; kept: boolean; tab: Tab }
-export function openSaved(s: Saved, tab: Tab = "overview"): Opened { return { id: s.id, source: s.source, from: s.from, original: s.original ?? (s.from === undefined ? undefined : EXAMPLES[s.from]), kept: true, tab }; }
+export interface Opened { id: string; source: string; from?: string; /** The pattern before any change. */ original?: string | undefined; mine?: boolean | undefined; kept: boolean; tab: Tab }
+export function openSaved(s: Saved, tab: Tab = "overview"): Opened { return { id: s.id, source: s.source, from: s.from, original: s.original ?? (s.from === undefined ? undefined : EXAMPLES[s.from]), mine: s.mine, kept: true, tab }; }
 export type Tab = "overview" | "make" | "read" | "edit";
 export interface Start { opened?: Opened; syncKey?: string; notice?: string }
 
@@ -22,6 +22,14 @@ export function openExample(key: string): Opened {
   const saved = library().find((s) => s.from === key);
   return saved ? openSaved(saved) : { id: newId(EXAMPLES[key]), source: EXAMPLES[key], from: key, original: EXAMPLES[key], kept: false, tab: "overview" };
 }
+/** The same pattern once more, from its first stitch, with its own progress, notes and photo. */
+export function openAnother(s: Saved): Opened {
+  const id = newId(s.source);
+  keep(id, { source: s.source, from: s.from, original: s.original, mine: s.mine, picture: s.picture, of: s.of ?? s.id, opened: Date.now() });
+  return openSaved(library().find((o) => o.id === id)!);
+}
+/** A newer file takes the place of a pattern. Progress, notes and photos stay, as they are kept by step. */
+export function replaceWith(ids: string[], source: string): void { for (const id of ids) keep(id, { source, original: source }); }
 export function openText(source: string, tab: Tab = "overview"): Opened {
   const same = library().find((s) => s.source.trim() === source.trim()), id = same?.id ?? newId(source);
   keep(id, { source, opened: Date.now(), ...(same ? {} : { original: source }) });
@@ -32,7 +40,7 @@ export function openText(source: string, tab: Tab = "overview"): Opened {
 export async function openInitial(): Promise<Start> {
   const syncKey = new URLSearchParams(location.search).get("key") ?? undefined;
   if (syncKey) return { syncKey };
-  adoptDraft(EXAMPLES);
+  await openLibrary();
   if (location.hash.startsWith("#p=")) {
     try {
       const source = await readShared(location.hash);

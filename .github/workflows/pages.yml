@@ -18,7 +18,9 @@ jobs:
       - uses: actions/setup-node@v5
         with: { node-version: 22, cache: pnpm }
       - run: pnpm install --frozen-lockfile
+      # This site is where the program is being worked on, so it also shows the patterns that test it.
       - run: pnpm build
+        env: { VITE_SHELF: all }
       - run: pnpm test
       - uses: actions/upload-pages-artifact@v5
         with: { path: packages/viewer/dist }

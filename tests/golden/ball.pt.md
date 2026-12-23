@@ -1,5 +1,7 @@
 # Ball
 
+- License: public domain
+
 ## Materiais
 
 - Fio: main, worsted, cor de tijolo (#c8553d), cerca de 9 m

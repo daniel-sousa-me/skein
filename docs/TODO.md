@@ -28,12 +28,25 @@ Skein is an interface for patterns that exist. People and assistants write the p
 - Portuguese terms reviewed by a native speaker, and Brazilian terms.
 - glTF export of the model.
 
+## Library
+
+Ideas from the brainstorm of the library, not yet chosen between:
+
+- A shelf of what to make next, and tags once there are many patterns.
+- All patterns, notes and progress in one file, to move to another device or to keep safe.
+- A pattern opened from an address (`?url=`), and collections: a list of patterns that anybody can publish.
+- The installed app is offered by a button only where the browser hands that over (Chrome, Edge). On an iPhone it is `Add to Home Screen` in the menu of Safari, which the app does not explain yet. Opening `.skein` files from the device works in Chrome and Edge on a computer.
+- A link in plain text that an assistant can write, so that its file opens with one tap. Shared links are compressed, which needs code.
+- The card of a pattern keeps its old picture after a newer file took its place, until the pattern is opened.
+- A shopping list across patterns.
+- Author, licence and source changed from the Overview, without the pattern file.
+- `Save as a file` on a library card does not yet ask about changes, as `More` does.
+- The documentation pages use the fonts of the device, and not the one of the app.
+
 ## Viewer
 
 - See-through patches in the yarn on a phone, close up: the likely cause is fixed, but it could only be tried without a graphics card.
 - `export --format html` still makes the older plain page, without the designs of the viewer.
-- The app without a connection, as an installed web app.
-- All patterns, notes and progress in one file, to move to another device.
 - Panels that can be made wider.
 - The app itself in Portuguese. Only patterns and the stitch guide are translated.
 
@@ -41,6 +54,8 @@ Skein is an interface for patterns that exist. People and assistants write the p
 
 Good enough to work with. Improve it when a real pattern needs it, with a general rule.
 
+- Patterns in the public domain that were written down but do not show well yet: a tam-o'-shanter of 1918, whose crown ruffles where 224 stitches are gathered into 112 and whose band needs 16 ties; a scalloped edging of 1883 (in the examples as a test pattern), whose 11 stitches on a loop of 5 chains come out as lumps; and Dillmont's close shell stitch, which is worked one way with the thread cut after each row, which the format cannot say.
+- Not in the language yet, found while writing down published patterns: stitches into the free loops that `blo` or `flo` leave (flippers, legs), a slip stitch into a finished piece, a row through two layers at once, a puff whose first leg has no yarn over, and a decrease whose legs go into chains just made.
 - Petals on long chain loops can fold over the middle.
 - Rounds that begin in the middle of a joined piece stretch the yarn.
 - Parts pass through each other, and nothing rests on the ground: the octopus stands on tiptoe.

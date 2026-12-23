@@ -1,0 +1,82 @@
+# Tux the penguin, worked in one piece from the top of the head down, with bobble eyes, a beak and a white belly in colour changes, flippers crocheted onto the body, and two webbed feet.
+pattern "Tux the penguin"
+author "Joseph Engelhardt"
+license CC BY 4.0
+source "https://github.com/jgengelhardt/crochet-FOSS-mascots"
+credit "Adapted from the Linux penguin character created by Larry Ewing (lewing@isc.tamu.edu) with The GIMP."
+yarn black: worsted #1f1f1f
+yarn white: worsted #f4f1ea
+yarn yellow: worsted #f2b61f
+hook 3.5mm
+gauge 20 sc x 22 rows = 10cm
+
+part body (rounds spiral):
+  note "Start at the top of the head."
+  R1: mr 6 (6)
+  R2: inc x6 (12)
+  R3: [sc, inc] x6 (18)
+  R4: sc 18 (18)
+  note "Bobble stitches in white make the eyes."
+  R5: sc, color white, dc4bobble, slst, dc4bobble, slst, color black, sc 13 (18)
+  R6: sc 2, color yellow, dc3bobble, slst, color black, sc 14 (18)
+  R7: sc 2, color white, sc 2, color black, sc 14 (18)
+  R8: sc, color white, sc 4, color black, sc 13 (18)
+  R9: color white, sc 6, color black, sc 12 (18)
+  note "Begin to increase for the shoulders."
+  R10: color white, [sc 2, inc] x2, color black, [sc 2, inc] x4 (24)
+  note "From here on, increase by 3 in a round. The back loop stitches of rounds 11 and 12 leave four front loops open on each side for the flippers."
+  R11: color white, sc 7, inc, color black, sc 5, inc, sc 4, inc, blo sc 4, sc (27)
+  R12: color white, sc 8, inc, color black, sc, blo sc 4, sc 3, inc, sc 8, inc (30)
+  R13: color white, sc 9, inc, color black, [sc 9, inc] x2 (33)
+  R14: color white, sc 10, inc, color black, [sc 10, inc] x2 (36)
+  R15: color white, sc 12, color black, sc 24 (36)
+  note "The white belly gets narrower."
+  R16-R17: sc, color white, sc 10, color black, sc 25 (36)
+  R18: sc 2, color white, sc 8, color black, sc 26 (36)
+  note "The small bobble in this round is the tail. The original gives 11 sc after it, which adds up to 35 and not to the 36 it states: 12 are worked here."
+  R19: sc 3, color white, sc 6, color black, sc 14, dc3bobble, sc 12 (36)
+  note "Decrease quickly for the base, in black."
+  R20: [blo sc 4, blo dec] x6 (30)
+  R21: [sc 3, dec] x6 (24)
+  R22: [sc 2, dec] x6 (18)
+  R23: [sc, dec] x6 (12)
+  R24: dec x6 (6)
+  note "Slip stitch and tie off. Add black pupils to the eyes as you like."
+  fasten off
+
+part flipper x2 (rows):
+  note "The original works each flipper straight onto the body: slip stitch into the first of a row of four front loops left open in rounds 11 and 12, chain 1, and work 3 sc into the other three loops. This file cannot start a piece on the free front loops of an earlier round, so row 0 here stands for those four loops: do not chain it. Make one flipper on each side."
+  R0: ch 4 (4)
+  R1: slst, sc 3 (4)
+  R2-R7: tch 1, sc 4 (4)
+  R8: tch 1, sc, dec, sc (3)
+  note "The original gives 2 sc for the last row, over 3 stitches, and does not say what becomes of the third."
+  R9: tch 1, sc 2, leave (2)
+
+part foot x2 (rounds spiral):
+  note "Make two feet, with three toes on each."
+  R1: color yellow, mr 6 (6)
+  R2-R3: sc 6 (6)
+  R4: [sc, inc] x3 (9)
+  R5: sc 9 (9)
+  note "The original writes round 6 as (sc, inc) x3, which gives 9 and not the 12 it states: (2 sc, inc) x3 is worked here."
+  R6: [sc 2, inc] x3 (12)
+  R7: [sc 5, inc] x2 (14)
+  note "Fold the foot in half, so that six pairs of stitches lie on each other, and work the last row through both stitches of each pair, as if the round were a line of six stitches. This file cannot write a stitch through two layers, so the row stands here on six stitches of one side, and the others are left. The original numbers this row 7 again."
+  R8: [dc4bobble, slst] x3, leave (6)
+  note "Tie off. Consider sewing a little to accent the bobble toes. Sew onto the body."
+
+shape:
+  stuff body firm
+  sew flipper[1].R0 to body.R10[20..23]
+  sew flipper[2].R0 to body.R11[11..14]
+  sew foot[1].R1 to body.R22[2]
+  sew foot[2].R1 to body.R22[5]
+  tie foot[1].R8[3] to body.R19[4] 2cm strength 0.5
+  tie foot[2].R8[3] to body.R19[9] 2cm strength 0.5
+  tie flipper[1].R9[1] to body.R18[32] 0.5cm strength 0.5
+  tie flipper[2].R9[1] to body.R18[17] 0.5cm strength 0.5
+  eye 4mm on body.R5[2]
+  eye 4mm on body.R5[4]
+  up body.R24 to body.R1
+  view 130 10

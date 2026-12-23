@@ -1,0 +1,140 @@
+{
+  "steps": 346,
+  "measurements": {
+    "boundsCm": {
+      "x": 8.819,
+      "y": 1.78,
+      "z": 0
+    },
+    "parts": [
+      {
+        "id": "edging",
+        "boundsCm": {
+          "x": 8.819,
+          "y": 1.78,
+          "z": 0
+        },
+        "stitches": 191
+      }
+    ],
+    "rows": [
+      {
+        "part": "edging",
+        "row": 0,
+        "stitches": 9,
+        "circumferenceCm": 1.628
+      },
+      {
+        "part": "edging",
+        "row": 1,
+        "stitches": 7,
+        "circumferenceCm": 1.89
+      },
+      {
+        "part": "edging",
+        "row": 2,
+        "stitches": 14,
+        "circumferenceCm": 3.351
+      },
+      {
+        "part": "edging",
+        "row": 3,
+        "stitches": 9,
+        "circumferenceCm": 2.281
+      },
+      {
+        "part": "edging",
+        "row": 4,
+        "stitches": 14,
+        "circumferenceCm": 3.385
+      },
+      {
+        "part": "edging",
+        "row": 5,
+        "stitches": 9,
+        "circumferenceCm": 2.256
+      },
+      {
+        "part": "edging",
+        "row": 6,
+        "stitches": 14,
+        "circumferenceCm": 3.475
+      },
+      {
+        "part": "edging",
+        "row": 7,
+        "stitches": 9,
+        "circumferenceCm": 2.332
+      },
+      {
+        "part": "edging",
+        "row": 8,
+        "stitches": 14,
+        "circumferenceCm": 3.565
+      },
+      {
+        "part": "edging",
+        "row": 9,
+        "stitches": 9,
+        "circumferenceCm": 2.523
+      },
+      {
+        "part": "edging",
+        "row": 10,
+        "stitches": 14,
+        "circumferenceCm": 3.561
+      },
+      {
+        "part": "edging",
+        "row": 11,
+        "stitches": 9,
+        "circumferenceCm": 2.492
+      },
+      {
+        "part": "edging",
+        "row": 12,
+        "stitches": 14,
+        "circumferenceCm": 3.642
+      },
+      {
+        "part": "edging",
+        "row": 13,
+        "stitches": 9,
+        "circumferenceCm": 2.373
+      },
+      {
+        "part": "edging",
+        "row": 14,
+        "stitches": 14,
+        "circumferenceCm": 3.574
+      },
+      {
+        "part": "edging",
+        "row": 15,
+        "stitches": 9,
+        "circumferenceCm": 2.387
+      },
+      {
+        "part": "edging",
+        "row": 16,
+        "stitches": 14,
+        "circumferenceCm": 3.57
+      }
+    ],
+    "strainMax": 0.1215,
+    "strainP95": 0.022,
+    "hotSpots": []
+  },
+  "sha256": {
+    "positions": "b3c114d0bb1edce30e15f25c4204b0df2d61210eda06c492af98632c5314ff18",
+    "strain": "44ef4db1429daabf012a5c8922953ccb54203a4ecaa8e99029d4d604ab1f8f9b",
+    "svg": {
+      "model": "945d888a350c5929ac73ef769d8fad879bcc1d8f0c0ce921dd26df9e1a63f283",
+      "preview": "49803483e791b431174bac3589475597d806c4a69c5b3cf701c0ddbeae835ca5",
+      "front": "60db89a18f731e21a3b058c54207bed53d872c9ed5edbd149ce2b3bf625fd9e0",
+      "side": "6326f230e42e1b553a14410199b643b8f15da7977cf33d7d1d4a721ce99f8967",
+      "top": "1cb664e610012ad7455bd2e8b84769007c392f7b8d2867f90ebf8b7a479b9391",
+      "iso": "b73f3f27e75fe9c86ac6c28f6a7c2ac148b2183261d04ceebeed4f0f0f54f6bc"
+    }
+  }
+}
