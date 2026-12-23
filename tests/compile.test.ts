@@ -1,6 +1,6 @@
 import { crc32, inflateSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
-import { type Pattern, cameraFor, compile, spoken, tubes, excerpt, missingText, simulateOp, renderOp, salvage, exportWritten, pageOp, workSteps, workView, yarnNeeds, simulate, accessories, renderSvg } from "@skein/core";
+import { type Pattern, cameraFor, compile, spoken, tubes, excerpt, missingText, simulateOp, renderOp, salvage, exportWritten, pageOp, workSteps, workView, inHand, yarnNeeds, simulate, accessories, renderSvg } from "@skein/core";
 import { codes, HEAD, into, names, problems, read, rows } from "./util.js";
 
 describe("examples", () => {
@@ -358,6 +358,36 @@ describe("holding the work", () => {
       }
     }
   });
+  it("has in hand only what is made, each stitch in its place", () => {
+    for (const n of names("examples")) {
+      const whole = compile(read(`examples/${n}.skein`)), p = whole.pattern!;
+      for (const step of workSteps(whole, { terms: "us" })) {
+        const hand = inHand(whole, step);
+        expect(!hand, `${n} ${step.id}`).toBe(!step.parts);
+        if (!hand) continue;
+        const q = hand.result.pattern!, taken = new Set<number>();
+        for (const s of p.stitches) {
+          const id = hand.id(s.id);
+          if (id === undefined) { expect(step.stitches, `${n} ${step.id}`).not.toContain(s.id); continue; }
+          expect([q.stitches[id].kind, q.stitches[id].row, q.stitches[id].indexInRow]).toEqual([s.kind, s.row, s.indexInRow]);
+          taken.add(id);
+        }
+        if (step.moves.length) expect(taken.size, `${n} ${step.id}`).toBe(q.stitches.length);
+      }
+    }
+  });
+  it("never has the stitch in hand at the bottom, not even in a shallow bowl", () => {
+    for (const [n, part] of [["bear", "head"], ["ball", "ball"], ["cup", "cup"], ["beanie", "hat"]]) {
+      const whole = compile(read(`examples/${n}.skein`));
+      for (const step of workSteps(whole, { terms: "us" }).filter((s) => s.id.startsWith(`${part}.R`) && s.moves.length > 5)) {
+        const hand = inHand(whole, step)!, p = hand.result.pattern!, x = simulate(p).positions, at = (i: number) => [x[3 * i], x[3 * i + 1], x[3 * i + 2]];
+        const id = hand.id(step.moves[3].stitches[0])!, { up } = workView(p, x, id), mean = [0, 1, 2].map((k) => p.stitches.reduce((sum, s) => sum + x[3 * s.id + k], 0) / p.stitches.length);
+        const height = dot(at(id).map((v, k) => v - mean[k]), up);
+        const low = Math.min(...p.stitches.map((s) => dot(at(s.id).map((v, k) => v - mean[k]), up)));
+        expect(height, `${n} ${step.id}`).toBeGreaterThan(0.5 * low);
+      }
+    }
+  });
   it("turns the piece over between rows, but not between rounds", () => {
     const eye = (n: string, row: number) => { const p = compile(read(`examples/${n}.skein`)).pattern!, x = simulate(p).positions; return workView(p, x, p.stitches.find((s) => s.row === row && s.indexInRow === 9)!.id).eye; };
     expect(dot(eye("swatch-sc", 6), eye("swatch-sc", 7))).toBeLessThan(0);
@@ -409,11 +439,11 @@ describe("patterns with errors", () => {
 });
 
 describe("the yarn and the symbols", () => {
-  const at = (source: string, look: "yarn" | "symbols") => { const p = compile(source).pattern!, x = simulate(p).positions; return { p, x, t: tubes(p, look)(x) }; };
+  const at = (source: string, look: "yarn" | "clear" | "symbols") => { const p = compile(source).pattern!, x = simulate(p).positions; return { p, x, t: tubes(p, look)(x) }; };
   const all = names("examples").map((n) => read(`examples/${n}.skein`));
   const odd = `${HEAD}part p (rows):\nR0: ch 13\nR1: skip 1, sc 12\nR2: tch 1, hdc 12\nR3: tch 2, [fpdc, bpdc] x6\nR4: tch 1, blo sc 12\nR5: tch 1, [sc 2, bobble] x4\nR6: tch 3, tr 10, dc2tog\nR7: tch 1, slst, dc3tog in next, sc 9\n`;
   it("are smooth tubes of finite size, for every stitch", () => {
-    for (const source of [...all, odd]) for (const look of ["yarn", "symbols"] as const) {
+    for (const source of [...all, odd]) for (const look of ["yarn", "clear", "symbols"] as const) {
       const { p, x, t } = at(source, look);
       expect(t.at.every(Number.isFinite) && t.across.every(Number.isFinite)).toBe(true);
       const drawn = new Set(t.stitch);

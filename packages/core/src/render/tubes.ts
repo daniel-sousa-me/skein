@@ -2,12 +2,14 @@ import { cos, sin, TAU } from "../math/trig.js";
 import { findJoints } from "../sim/joints.js";
 import { postSide } from "../sim/model.js";
 import type { Pattern, Stitch } from "../types.js";
+import { segments } from "./segments.js";
 
 /**
- * `yarn` follows the yarn through every loop. `symbols` stands the sign of each stitch from crochet
+ * `yarn` follows the yarn through every loop. `clear` draws one straight piece for the post of each stitch
+ * and one along its top, with the gaps between them open, so that single stitches are easy to count. `symbols` stands the sign of each stitch from crochet
  * charts in its place: a cross for sc, a T for hdc, a T with a slash for each yarn over beyond that.
  */
-export type Look = "yarn" | "symbols";
+export type Look = "yarn" | "clear" | "symbols";
 
 /** Smooth tubes through the model. Which samples there are depends on the pattern alone, and only their places on the shape. */
 export interface Tubes {
@@ -34,7 +36,7 @@ interface Run { knots: Knot[]; closed: boolean; smooth: boolean }
 export function tubes(pattern: Pattern, look: Look): (x: ArrayLike<number>) => Tubes {
   const { stitches } = pattern, n = stitches.length;
   const w = Float64Array.from(stitches, (s) => pattern.contexts[s.context].stitchMm);
-  const runs = look === "yarn" ? yarnRuns(pattern) : symbolRuns(pattern);
+  const runs = look === "yarn" ? yarnRuns(pattern) : look === "clear" ? clearRuns(pattern) : symbolRuns(pattern);
 
   // Neighbours along the yarn say which way the row goes, and the foot which way is up.
   const before = new Int32Array(n).fill(-1), after = new Int32Array(n).fill(-1), foot = new Int32Array(n).fill(-1), foot2 = new Int32Array(n).fill(-1), sign = new Float64Array(n).fill(1);
@@ -276,6 +278,11 @@ function hoop(pattern: Pattern, s: Stitch, r: number, runs: Run[]): void {
 function bridges(pattern: Pattern, r: number, runs: Run[]): void {
   for (const [a, b] of findJoints(pattern).links)
     runs.push({ knots: [0, 1].map((t) => ({ u: 0, v: 0, n: 0, t, r, open: 0.7, stitch: a, top: b, foot: a, under: -1 })), closed: false, smooth: false });
+}
+
+function clearRuns(pattern: Pattern): Run[] {
+  // Posts are a little darker than the tops, which `open` says.
+  return segments(pattern).map(({ a, b, kind, bulk }) => ({ knots: [a, b].map((top) => ({ u: 0, v: 0, n: 0, t: 1, r: 0.28 * bulk, open: kind === "post" ? 0.8 : 1, stitch: a, top, foot: top, under: -1 })), closed: false, smooth: false }));
 }
 
 function symbolRuns(pattern: Pattern): Run[] {

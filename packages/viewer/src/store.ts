@@ -1,4 +1,4 @@
-import type { Terms } from "@skein/core";
+import type { Look, Terms } from "@skein/core";
 import { useSyncExternalStore } from "react";
 
 /** Everything the app remembers stays in this browser. Private browsing, or a full store, only means that it forgets. */
@@ -72,9 +72,9 @@ export type Notes = Record<string, string>;
 export function readNotes(id: string): Notes { return read<Notes>(`skein.notes.${id}`) ?? {}; }
 export function writeNotes(id: string, notes: Notes): void { write(`skein.notes.${id}`, notes); }
 
-export interface Settings { terms: Terms; /** Names in place of abbreviations. */ full: boolean; /** Yarn as in the finished piece, or a sign for each stitch. */ soft: boolean; /** The first steps have been explained. */ shown: boolean }
+export interface Settings { terms: Terms; /** Names in place of abbreviations. */ full: boolean; /** How the model is drawn, and how while making, where single stitches count. */ look: Look; makeLook: Look; /** The first steps have been explained. */ shown: boolean }
 const SETTINGS = "skein.settings", listeners = new Set<() => void>();
-let settings: Settings = { terms: spoken(), full: true, soft: true, shown: false, ...read<Partial<Settings>>(SETTINGS) };
+let settings: Settings = { terms: spoken(), full: true, look: "yarn", makeLook: "clear", shown: false, ...read<Partial<Settings>>(SETTINGS) };
 if (!["us", "uk", "pt"].includes(settings.terms)) settings = { ...settings, terms: "us" };
 
 /** The terms people around here use, until they choose others. */
