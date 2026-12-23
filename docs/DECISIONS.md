@@ -40,7 +40,8 @@ Where iteration 1 departs from its spec or had to fill a gap, and why.
 - **The colour map** in the work view shows this row and those below it as squares. It lies as the work does in the hands, so on the wrong side it shows the picture from the back.
 - **Colour charts** (`grid`) are strings with one character for each stitch, because that is how a chart looks as text, and people and assistants can read and draw it. Which line a row takes, and from which side it is read, follows from the rows, so nobody has to mirror every second line by hand. The first row that uses a chart sees it from the front. The written pattern spells out the colours of every row.
 - **Flat pieces in rows** are shown with the foundation at the bottom and from the right side, like charts and photos. The right side is the one a chart, a cable or a raised stitch is made on.
-- **Bobbles, popcorns and puffs** are clusters with a side to stand out on. They take the height of the row they are in, because a dc bobble among sc bends its legs until it fits. Both looks draw its legs.
+- **A round that ends with `leave` stays open** over the stitches it leaves: its last stitch is not beside its first, and it curves as if it went on. With `close`, or with fewer than two stitches left, it is shut as any other round.
+- **Bobbles, popcorns and puffs** are clusters with a side to stand out on. They take the height of the row they are in, because a dc bobble among sc bends its legs until it fits. A bobble or popcorn is drawn as a ball that reaches over the rows above and below, and one made between two others comes to lie in front of them. Eyes and beads sit on top of the ball. Both looks draw its legs.
 - **Clusters** are one stitch for the simulator, and only the pictures show their legs.
 - **Picots** are kept apart from the fabric around them: they have no faces, add no height and do not stand up like a turning chain.
 - **Flat first.** Pieces that only spread outward settle in their plane for 100 steps before they may bend.
@@ -114,6 +115,9 @@ Where iteration 1 departs from its spec or had to fill a gap, and why.
 - **The app can be installed**, and then opens without a connection and takes `.skein` files from the device. A worker keeps the files of the build: those with their content in their name are served from there, and all else is fetched first, so that a new version shows as soon as there is a connection.
 - **Patterns that test the program are not for the public shelf.** Among them are the bear head and the little cat. They show under their own heading in development, on the Pages site (`VITE_SHELF=all`), and in a browser where `skein.shelf` is set to `all`, as the checks do.
 - **Examples from other people carry their licence.** Only patterns in the public domain or under a licence that allows it are in the repository, each with its author, licence and source.
+- **The examples stand under headings of what they are**: toys, flowers, things to wear, bags and cushions, squares and blankets, lace and mats. With dozens of them one long list says little, and headings need no search and no tags. A pattern goes in only if its picture shows what the book describes.
+- **A round behind petals is drawn outside them in the chart**, and a line of text says so. On top of each other the rounds of a rose cannot be read.
+- **Holes in lace stay open in every picture.** Only stuffing fills the gaps between the loops, on the command line as in the app.
 - **No search.** The app is small enough to find things where they are.
 - **A stitch in the guide opens a search for videos** and not one video, since those come and go. Only the name of the stitch leaves the browser, and only on a tap.
 - **A mistake in the file never closes the app.** A test cuts and breaks every line of two examples, and a guard around the pattern leads back to the library. Text that is not in the format is refused when it is added, with the reason.

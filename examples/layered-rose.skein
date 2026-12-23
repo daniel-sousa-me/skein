@@ -1,0 +1,30 @@
+# A layered rose with six rounds of six petals, each round standing behind the one before.
+pattern "Layered rose"
+author "Isabella Beeton"
+license public domain
+source "Beeton's Book of Needlework, 1870, D'Oyley No. 1, motif No. 2. https://www.gutenberg.org/ebooks/15147"
+assumed "The original names Boar's Head cotton No. 20 and no hook, gauge or colour: the hook, the gauge and the colour are chosen here."
+yarn pink: thread #d9778c
+hook 1.5mm
+gauge 44 sc x 36 rows = 10cm
+
+part rose (rounds joined):
+  R0: ch 6, join (6)
+  R1: tch 1, [sc in ring, ch 4] x6, join (30)
+  R2: tch 1, [(sc, dc 4, sc) in sp] x6, join (36)
+  note "From here on every other round is a ring of chains behind the petals. Each sc goes over the sc of the ring of chains before it, between two petals, and the next petals are worked into the chains."
+  R3: tch 1, skip 6, sc in rose.R1[1], ch 6, skip 6, sc in rose.R1[6], ch 6, skip 6, sc in rose.R1[11], ch 6, skip 6, sc in rose.R1[16], ch 6, skip 6, sc in rose.R1[21], ch 6, skip 6, sc in rose.R1[26], ch 6, join (42)
+  R4: tch 1, [(sc, dc 6, sc) in sp] x6, join (48)
+  R5: tch 1, skip 8, sc in rose.R3[1], ch 8, skip 8, sc in rose.R3[8], ch 8, skip 8, sc in rose.R3[15], ch 8, skip 8, sc in rose.R3[22], ch 8, skip 8, sc in rose.R3[29], ch 8, skip 8, sc in rose.R3[36], ch 8, join (54)
+  R6: tch 1, [(sc, dc 8, sc) in sp] x6, join (60)
+  R7: tch 1, skip 10, sc in rose.R5[1], ch 10, skip 10, sc in rose.R5[10], ch 10, skip 10, sc in rose.R5[19], ch 10, skip 10, sc in rose.R5[28], ch 10, skip 10, sc in rose.R5[37], ch 10, skip 10, sc in rose.R5[46], ch 10, join (66)
+  R8: tch 1, [(sc, dc 10, sc) in sp] x6, join (72)
+  R9: tch 1, skip 12, sc in rose.R7[1], ch 12, skip 12, sc in rose.R7[12], ch 12, skip 12, sc in rose.R7[23], ch 12, skip 12, sc in rose.R7[34], ch 12, skip 12, sc in rose.R7[45], ch 12, skip 12, sc in rose.R7[56], ch 12, join (78)
+  R10: tch 1, [(sc, dc 12, sc) in sp] x6, join (84)
+  R11: tch 1, skip 14, sc in rose.R9[1], ch 14, skip 14, sc in rose.R9[14], ch 14, skip 14, sc in rose.R9[27], ch 14, skip 14, sc in rose.R9[40], ch 14, skip 14, sc in rose.R9[53], ch 14, skip 14, sc in rose.R9[66], ch 14, join (90)
+  R12: tch 1, [(sc, dc 14, sc) in sp] x6, join (96)
+  R13: tch 1, skip 16, sc in rose.R11[1], ch 14, skip 16, sc in rose.R11[16], ch 14, skip 16, sc in rose.R11[31], ch 14, skip 16, sc in rose.R11[46], ch 14, skip 16, sc in rose.R11[61], ch 14, skip 16, sc in rose.R11[76], ch 14, join (90)
+  fasten off
+
+shape:
+  view 0 60

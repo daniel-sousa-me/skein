@@ -1,0 +1,93 @@
+# Nineteen crocheted rings joined into a flat honeycomb, the bottom of a purse worked over rings.
+pattern "Ring purse base"
+author "Isabella Beeton"
+license public domain
+source "Beeton's Book of Needlework, 1870, No. 248. https://www.gutenberg.org/ebooks/15147"
+assumed "The original is in coarse purse silk and names no hook or gauge."
+yarn maize: thread #e8c45a
+yarn cerise: thread #d0305f
+yarn black: thread #4b4458
+hook 1.5mm
+gauge 40 sc x 32 rows = 10cm
+
+part centre (rounds joined):
+  note "The original works the 38 stitches of each ring over a small metal ring. Here a ring of 26 chains stands for it."
+  R0: ch 26, join (26)
+  R1: tch 1, sc 38 in ring, join (38)
+  fasten off
+
+part inner x6 (rounds joined):
+  note "The original works half the stitches of each ring in a row, and then goes back along the other halves. Here each ring is finished by itself and sewn on."
+  R0: color cerise, ch 26, join (26)
+  R1: tch 1, sc 38 in ring, join (38)
+  fasten off
+
+part outer x12 (rounds joined):
+  R0: color black, ch 26, join (26)
+  R1: tch 1, sc 38 in ring, join (38)
+  fasten off
+  note "For the purse, the original goes on with 16 rings in maize, 16 in cerise and 16 in black, which stand up as its sides, and an open edge for the strings."
+
+shape:
+  sew inner[1].R1[3..5] to centre.R1[3..5]
+  sew inner[2].R1[3..5] to centre.R1[9..11]
+  sew inner[3].R1[3..5] to centre.R1[16..18]
+  sew inner[4].R1[3..5] to centre.R1[22..24]
+  sew inner[5].R1[3..5] to centre.R1[28..30]
+  sew inner[6].R1[3..5] to centre.R1[35..37]
+  sew outer[1].R1[3..5] to inner[1].R1[22..24]
+  sew outer[3].R1[3..5] to inner[2].R1[22..24]
+  sew outer[5].R1[3..5] to inner[3].R1[22..24]
+  sew outer[7].R1[3..5] to inner[4].R1[22..24]
+  sew outer[9].R1[3..5] to inner[5].R1[22..24]
+  sew outer[11].R1[3..5] to inner[6].R1[22..24]
+  sew outer[2].R1[1..3] to inner[1].R1[16..18]
+  sew outer[4].R1[1..3] to inner[2].R1[16..18]
+  sew outer[6].R1[1..3] to inner[3].R1[16..18]
+  sew outer[8].R1[1..3] to inner[4].R1[16..18]
+  sew outer[10].R1[1..3] to inner[5].R1[16..18]
+  sew outer[12].R1[1..3] to inner[6].R1[16..18]
+  sew inner[2].R1[36] to inner[1].R1[10]
+  sew inner[3].R1[36] to inner[2].R1[10]
+  sew inner[4].R1[36] to inner[3].R1[10]
+  sew inner[5].R1[36] to inner[4].R1[10]
+  sew inner[6].R1[36] to inner[5].R1[10]
+  sew inner[1].R1[36] to inner[6].R1[10]
+  sew outer[2].R1[7] to inner[2].R1[29]
+  sew outer[4].R1[7] to inner[3].R1[29]
+  sew outer[6].R1[7] to inner[4].R1[29]
+  sew outer[8].R1[7] to inner[5].R1[29]
+  sew outer[10].R1[7] to inner[6].R1[29]
+  sew outer[12].R1[7] to inner[1].R1[29]
+  sew outer[2].R1[32] to outer[1].R1[10]
+  sew outer[3].R1[36] to outer[2].R1[14]
+  sew outer[4].R1[32] to outer[3].R1[10]
+  sew outer[5].R1[36] to outer[4].R1[14]
+  sew outer[6].R1[32] to outer[5].R1[10]
+  sew outer[7].R1[36] to outer[6].R1[14]
+  sew outer[8].R1[32] to outer[7].R1[10]
+  sew outer[9].R1[36] to outer[8].R1[14]
+  sew outer[10].R1[32] to outer[9].R1[10]
+  sew outer[11].R1[36] to outer[10].R1[14]
+  sew outer[12].R1[32] to outer[11].R1[10]
+  sew outer[1].R1[36] to outer[12].R1[14]
+  lay centre
+  lay inner[1]
+  lay inner[2]
+  lay inner[3]
+  lay inner[4]
+  lay inner[5]
+  lay inner[6]
+  lay outer[1]
+  lay outer[2]
+  lay outer[3]
+  lay outer[4]
+  lay outer[5]
+  lay outer[6]
+  lay outer[7]
+  lay outer[8]
+  lay outer[9]
+  lay outer[10]
+  lay outer[11]
+  lay outer[12]
+  view 0 60

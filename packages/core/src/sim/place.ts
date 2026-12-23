@@ -2,7 +2,7 @@ import { noise } from "../math/random.js";
 import { cos, PI, sin, TAU } from "../math/trig.js";
 import type { Part, Pattern, SewCue } from "../types.js";
 import { uncross } from "./cross.js";
-import { atRowEnd, findJoints, foldsBack, inward, isBand, isBorder, type Floor } from "./joints.js";
+import { atRowEnd, findJoints, foldsBack, inward, isBand, isBorder, leftOpen, type Floor } from "./joints.js";
 import type { Model } from "./model.js";
 import { TUNING } from "./tuning.js";
 
@@ -149,13 +149,15 @@ export function place(crossed: Pattern, model: Model): Placement {
       let circumference = 0, height = 0;
       for (const id of counted) { circumference += model.width[id]; height = Math.max(height, model.height[id]); }
       const chain = (id: number) => !stitches[id].anchors.length;
-      let r = circumference / TAU;
+      // A round that stops early stays open over the stitches it leaves.
+      const open = row === part.rows[part.rows.length - 1] ? leftOpen(pattern, part).reduce((sum, id) => sum + model.width[id], 0) : 0;
+      let r = (circumference + open) / TAU;
       // Where chains make a round longer than its posts can reach, they stand out as loops: the
       // corners of a square. They get little of the turn and a larger radius.
       const loops = radius >= 0 && r > radius + 1.1 * height && counted.some(chain);
       if (loops) r = radius + height;
       const share = counted.map((id) => (loops && chain(id) ? 0.25 : 1));
-      const total = share.reduce((a, b) => a + b, 0);
+      const total = share.reduce((a, b) => a + b, 0) * (1 + open / circumference);
       const turnOf: number[] = [];
       share.reduce((sum, w, i) => { turnOf.push((TAU * (sum + (i ? w / 2 : 0))) / total); return sum + (i ? w : w / 2); }, 0);
       const loopOut = (i: number) => {

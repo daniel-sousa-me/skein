@@ -1,0 +1,182 @@
+{
+  "steps": 101,
+  "measurements": {
+    "boundsCm": {
+      "x": 22.606,
+      "y": 10.784,
+      "z": 0
+    },
+    "parts": [
+      {
+        "id": "stripe",
+        "boundsCm": {
+          "x": 22.606,
+          "y": 10.784,
+          "z": 0
+        },
+        "stitches": 1081
+      }
+    ],
+    "rows": [
+      {
+        "part": "stripe",
+        "row": 0,
+        "stitches": 46,
+        "circumferenceCm": 22.726
+      },
+      {
+        "part": "stripe",
+        "row": 1,
+        "stitches": 45,
+        "circumferenceCm": 22.499
+      },
+      {
+        "part": "stripe",
+        "row": 2,
+        "stitches": 45,
+        "circumferenceCm": 22.499
+      },
+      {
+        "part": "stripe",
+        "row": 3,
+        "stitches": 45,
+        "circumferenceCm": 22.499
+      },
+      {
+        "part": "stripe",
+        "row": 4,
+        "stitches": 45,
+        "circumferenceCm": 22.499
+      },
+      {
+        "part": "stripe",
+        "row": 5,
+        "stitches": 45,
+        "circumferenceCm": 22.499
+      },
+      {
+        "part": "stripe",
+        "row": 6,
+        "stitches": 45,
+        "circumferenceCm": 22.499
+      },
+      {
+        "part": "stripe",
+        "row": 7,
+        "stitches": 45,
+        "circumferenceCm": 22.5
+      },
+      {
+        "part": "stripe",
+        "row": 8,
+        "stitches": 45,
+        "circumferenceCm": 22.499
+      },
+      {
+        "part": "stripe",
+        "row": 9,
+        "stitches": 45,
+        "circumferenceCm": 22.5
+      },
+      {
+        "part": "stripe",
+        "row": 10,
+        "stitches": 45,
+        "circumferenceCm": 22.5
+      },
+      {
+        "part": "stripe",
+        "row": 11,
+        "stitches": 45,
+        "circumferenceCm": 22.499
+      },
+      {
+        "part": "stripe",
+        "row": 12,
+        "stitches": 45,
+        "circumferenceCm": 22.5
+      },
+      {
+        "part": "stripe",
+        "row": 13,
+        "stitches": 45,
+        "circumferenceCm": 22.5
+      },
+      {
+        "part": "stripe",
+        "row": 14,
+        "stitches": 45,
+        "circumferenceCm": 22.499
+      },
+      {
+        "part": "stripe",
+        "row": 15,
+        "stitches": 45,
+        "circumferenceCm": 22.5
+      },
+      {
+        "part": "stripe",
+        "row": 16,
+        "stitches": 45,
+        "circumferenceCm": 22.5
+      },
+      {
+        "part": "stripe",
+        "row": 17,
+        "stitches": 45,
+        "circumferenceCm": 22.5
+      },
+      {
+        "part": "stripe",
+        "row": 18,
+        "stitches": 45,
+        "circumferenceCm": 22.499
+      },
+      {
+        "part": "stripe",
+        "row": 19,
+        "stitches": 45,
+        "circumferenceCm": 22.5
+      },
+      {
+        "part": "stripe",
+        "row": 20,
+        "stitches": 45,
+        "circumferenceCm": 22.5
+      },
+      {
+        "part": "stripe",
+        "row": 21,
+        "stitches": 45,
+        "circumferenceCm": 22.499
+      },
+      {
+        "part": "stripe",
+        "row": 22,
+        "stitches": 45,
+        "circumferenceCm": 22.5
+      },
+      {
+        "part": "stripe",
+        "row": 23,
+        "stitches": 45,
+        "circumferenceCm": 22.5
+      }
+    ],
+    "strainMax": 0,
+    "strainP95": 0,
+    "hotSpots": []
+  },
+  "sha256": {
+    "positions": "8369a795a1b889f484341eafe5236a624f190c93b23d21167f92a174f89dc7fd",
+    "strain": "d0f01a14945fb3c66950d5e6da4d6c41781cd89f8eb70eb7c8579f24c06b6d68",
+    "svg": {
+      "model": "811c92e39549cf51b26ef239133f1d1538e7b3eee470a148942e0c6340f10e09",
+      "preview": "3c6c46acce13f7e29443171ec7edb899bc74c3de30f63c989219ef01999f8b93",
+      "front": "7c99d31b06d1f748312b010d802f3e962354d8958e9b567dbdd882ba7e72fc23",
+      "side": "5f8c0b9edcc7d671a009a2b2c1a399aabf9955a62857846a144f75a4d5be54dc",
+      "top": "a1c5e5d9cf00fcdf1c454bcb06aeebf62d3eca228b84b700cddb07bd9b50bb91",
+      "iso": "5e3136bd8a190302c270b4c31dee298c38ab27412fac70c83ac23d937480f9b5"
+    }
+  }
+}

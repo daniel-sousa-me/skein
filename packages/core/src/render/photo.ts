@@ -82,7 +82,7 @@ export function renderPhoto(pattern: Pattern, sim: SimResult, opts: SvgOptions):
   const q = Array.from({ length: n }, (_, i) => project(at(i)));
   const items: { z: number; draw: () => string }[] = [];
   // Light fabric behind the symbols.
-  const skin = fabric(pattern, faces);
+  const skin = fabric(pattern, faces, soft);
   for (let t = 0; t < skin.length; t += 3) {
     const f = [skin[t], skin[t + 1], skin[t + 2]];
     const c = scale(add(add(at(f[0]), at(f[1])), at(f[2])), 1 / 3);

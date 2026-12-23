@@ -1,0 +1,109 @@
+{
+  "steps": 101,
+  "measurements": {
+    "boundsCm": {
+      "x": 6.95,
+      "y": 0,
+      "z": 6.639
+    },
+    "parts": [
+      {
+        "id": "flower",
+        "boundsCm": {
+          "x": 6.95,
+          "y": 0,
+          "z": 6.639
+        },
+        "stitches": 468
+      }
+    ],
+    "rows": [
+      {
+        "part": "flower",
+        "row": 0,
+        "stitches": 8,
+        "circumferenceCm": 1.625
+      },
+      {
+        "part": "flower",
+        "row": 1,
+        "stitches": 40,
+        "circumferenceCm": 8.859
+      },
+      {
+        "part": "flower",
+        "row": 2,
+        "stitches": 110,
+        "circumferenceCm": 25.318
+      },
+      {
+        "part": "flower",
+        "row": 3,
+        "stitches": 115,
+        "circumferenceCm": 22.745
+      },
+      {
+        "part": "flower",
+        "row": 4,
+        "stitches": 195,
+        "circumferenceCm": 40.542
+      }
+    ],
+    "strainMax": 0.3183,
+    "strainP95": 0.2248,
+    "hotSpots": [
+      {
+        "ref": "flower.R2[40]",
+        "strain": 0.3183
+      },
+      {
+        "ref": "flower.R2[41]",
+        "strain": 0.3183
+      },
+      {
+        "ref": "flower.R2[62]",
+        "strain": 0.3148
+      },
+      {
+        "ref": "flower.R2[63]",
+        "strain": 0.3148
+      },
+      {
+        "ref": "flower.R2[18]",
+        "strain": 0.3128
+      },
+      {
+        "ref": "flower.R2[19]",
+        "strain": 0.3128
+      },
+      {
+        "ref": "flower.R2[84]",
+        "strain": 0.3106
+      },
+      {
+        "ref": "flower.R2[85]",
+        "strain": 0.3106
+      },
+      {
+        "ref": "flower.R2[106]",
+        "strain": 0.3076
+      },
+      {
+        "ref": "flower.R2[107]",
+        "strain": 0.3076
+      }
+    ]
+  },
+  "sha256": {
+    "positions": "1161e0e9343a89eb1d79c1e994dac9ff3211f085fc40c7896eea37eddfe1f594",
+    "strain": "481be9d4f47d43aa26116f3b25adc742888342640dcf01b9c8185fdd8d18aaf9",
+    "svg": {
+      "model": "72c00c852b7ce9dfde111748d3df21002a7d2097774db60a5e6703b064fb3c02",
+      "preview": "67b9c68eac25818f20eca1b2d444f07ee202a8c34ac52262cf494d7d407190a4",
+      "front": "1c793daf44b7c64f20f3372bc1474a19eff1c835f70f9c0c7216b4b5db5c4fc7",
+      "side": "f4b8918fade03b7131874fea06239061db0b572bae9d4277fd9d46cbfcaadb8c",
+      "top": "393e4cecdf38d4fd6df6c1b974ca4bf0489abcde850ab1f50f4287c9e0b446ef",
+      "iso": "d237731edc8965160e64eebbcfe091e95ff185b2c08004feeb3e650f541ef8ab"
+    }
+  }
+}

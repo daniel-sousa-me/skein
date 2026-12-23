@@ -1,0 +1,29 @@
+# A small lace flower with eight round petals and four pointed leaves, from the middle of a collar square.
+pattern "Collar square flower"
+author "Thérèse de Dillmont"
+license public domain
+source "Encyclopedia of Needlework, c. 1890, fig. 484. https://www.gutenberg.org/ebooks/20776"
+assumed "The original names no hook or gauge. It recommends unbleached thread."
+yarn rose: thread #c98a94
+hook 1.5mm
+gauge 40 sc x 44 rows = 10cm
+
+part flower (rounds joined):
+  R0: ch 4, join (4)
+  R1: tch 3 as dc, ch 2, [dc in ring, ch 2] x7, join (24)
+  R2: tch 1, [sc, (sc 3) in sp] x8, join (32)
+  note "The original begins this round with 8 chains, which leaves 5 after the first double crochet. The next round counts 6 in every space, so there are 6 here."
+  R3: tch 3 as dc, ch 6, [skip 3, dc, ch 6] x7, skip 3, join (56)
+  note "A pointed leaf on 10 chains, then two round petals, four times."
+  R4: tch 1, [ch 10, sc in ch 2, hdc in ch 4, dc in ch 6, dc in ch 8, dc in ch 10, dc in ch 12, hdc in ch 14, sc in ch 16, slst in ch 18, (sc, hdc, dc, tr 3, dc, hdc, sc) in sp, (sc, hdc, dc, tr 3, dc, hdc, sc) in sp] x4, join (148)
+  fasten off
+  note "This is the flower alone, rows 1 to 4. In the original a frame of chains and small arches makes it a square, and the squares are joined into a collar."
+
+shape:
+  lay flower
+  # Blocked: the four leaves are drawn out to their points.
+  pin flower.R4[10] at 3.30cm 0cm -0.00cm strength 0.3
+  pin flower.R4[47] at 0.00cm 0cm -3.30cm strength 0.3
+  pin flower.R4[84] at -3.30cm 0cm -0.00cm strength 0.3
+  pin flower.R4[121] at -0.00cm 0cm 3.30cm strength 0.3
+  view 45 60

@@ -1,0 +1,145 @@
+{
+  "steps": 251,
+  "measurements": {
+    "boundsCm": {
+      "x": 5.896,
+      "y": 0,
+      "z": 5.897
+    },
+    "parts": [
+      {
+        "id": "dahlia",
+        "boundsCm": {
+          "x": 5.896,
+          "y": 0,
+          "z": 5.897
+        },
+        "stitches": 840
+      }
+    ],
+    "rows": [
+      {
+        "part": "dahlia",
+        "row": 0,
+        "stitches": 8,
+        "circumferenceCm": 1.633
+      },
+      {
+        "part": "dahlia",
+        "row": 1,
+        "stitches": 48,
+        "circumferenceCm": 10.781
+      },
+      {
+        "part": "dahlia",
+        "row": 2,
+        "stitches": 96,
+        "circumferenceCm": 19.955
+      },
+      {
+        "part": "dahlia",
+        "row": 3,
+        "stitches": 48,
+        "circumferenceCm": 9.864
+      },
+      {
+        "part": "dahlia",
+        "row": 4,
+        "stitches": 112,
+        "circumferenceCm": 23.471
+      },
+      {
+        "part": "dahlia",
+        "row": 5,
+        "stitches": 48,
+        "circumferenceCm": 10.064
+      },
+      {
+        "part": "dahlia",
+        "row": 6,
+        "stitches": 112,
+        "circumferenceCm": 23.159
+      },
+      {
+        "part": "dahlia",
+        "row": 7,
+        "stitches": 56,
+        "circumferenceCm": 11.736
+      },
+      {
+        "part": "dahlia",
+        "row": 8,
+        "stitches": 128,
+        "circumferenceCm": 26.301
+      },
+      {
+        "part": "dahlia",
+        "row": 9,
+        "stitches": 56,
+        "circumferenceCm": 11.709
+      },
+      {
+        "part": "dahlia",
+        "row": 10,
+        "stitches": 128,
+        "circumferenceCm": 28.413
+      }
+    ],
+    "strainMax": 0.2241,
+    "strainP95": 0.1583,
+    "hotSpots": [
+      {
+        "ref": "dahlia.R10[16]",
+        "strain": 0.2241
+      },
+      {
+        "ref": "dahlia.R10[17]",
+        "strain": 0.2241
+      },
+      {
+        "ref": "dahlia.R10[64]",
+        "strain": 0.2225
+      },
+      {
+        "ref": "dahlia.R10[65]",
+        "strain": 0.2225
+      },
+      {
+        "ref": "dahlia.R10[48]",
+        "strain": 0.2224
+      },
+      {
+        "ref": "dahlia.R10[49]",
+        "strain": 0.2224
+      },
+      {
+        "ref": "dahlia.R10[80]",
+        "strain": 0.222
+      },
+      {
+        "ref": "dahlia.R10[81]",
+        "strain": 0.222
+      },
+      {
+        "ref": "dahlia.R10[32]",
+        "strain": 0.2215
+      },
+      {
+        "ref": "dahlia.R10[33]",
+        "strain": 0.2215
+      }
+    ]
+  },
+  "sha256": {
+    "positions": "ddd385b65209bcdc1dfd074fd7429fdbfc5e054135246d3b234f82e52df2de0c",
+    "strain": "85bc10424a2f66b9a76e80757dc68021529d196397d5ae3c2f93b3816fbf1705",
+    "svg": {
+      "model": "84ece7865255cba4590156cdabdbb3a2c1d6994e9f112b3725a3d692eaa1850e",
+      "preview": "004baf589c08b6efcdc091620b1b0356c6fbd881879e71a292f90516802c5564",
+      "front": "05ab5aaa2883835c70b8eeee9499a476cc1ae818d78ff112f86632c2b982a608",
+      "side": "49f5932144ce78955dec660d992fe772f6a94d1aa828d7c0f145b466438e525c",
+      "top": "eb35dc15f55d885e4897eca843f9d0d54dc211db949da9a9c9afbe3791c1f3f1",
+      "iso": "64a1294787202a46b06d11bd84c1a9b47bda255025d186b52ede64920c88443a"
+    }
+  }
+}

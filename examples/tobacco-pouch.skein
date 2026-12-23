@@ -1,0 +1,44 @@
+# A star in gold and black on a crimson ground, the base of a small tobacco pouch.
+pattern "Tobacco pouch"
+author "Isabella Beeton"
+license public domain
+source "Beeton's Book of Needlework, 1870, No. 278 and 279. https://www.gutenberg.org/ebooks/15147"
+assumed "The original is in black and crimson purse silk with gold thread, and names no hook or gauge."
+yarn crimson: thread #b3202e
+yarn gold: thread #e0b040
+yarn black: thread #262229
+hook 1.5mm
+gauge 40 sc x 44 rows = 10cm
+
+part pouch (rounds spiral):
+  note "The original begins with 3 chains joined into a circle, and 2 stitches in each."
+  R1: mr 6 (6)
+  R2: inc x6 (12)
+  R3: inc x12 (24)
+  R4: inc x24 (48)
+  R5: [color crimson, sc 2, color gold, sc] x16 (48)
+  R6: color gold, sc 48 (48)
+  R7: [color crimson, sc 2, color gold, sc 2] x12 (48)
+  R8: color crimson, [sc 3, inc] x12 (60)
+  R9-R10: [color crimson, sc 3, color gold, sc 2] x12 (60)
+  R11: [color crimson, inc, sc, color gold, sc, inc, sc] x12 (84)
+  note "The original gives 4 gold and 2 black for this round and for round 16. With the black over the 2 middle gold stitches there are 5 gold ones left, and only then the count of 84 stays as it is in the rounds between."
+  R12: [color gold, sc 4, color black, sc 2, color gold, sc] x12 (84)
+  R13: [color gold, sc 3, color black, sc 4] x12 (84)
+  R14: [color black, sc, color gold, sc, color black, sc 5] x12 (84)
+  R15: [color gold, sc 3, color black, sc 4] x12 (84)
+  R16: [color gold, sc 4, color black, sc 2, color gold, sc] x12 (84)
+  R17: [color crimson, sc 2, inc, color gold, sc 4] x12 (96)
+  R18: [color crimson, inc, sc 4, color gold, sc 2, color crimson, sc] x12 (108)
+  R19-R22: color crimson, sc 108 (108)
+  note "Here the original works a pattern in black and gold on crimson from its picture, which the text does not describe. Five plain rounds stand in its place."
+  R23-R27: sc 108 (108)
+  note "Two rounds of open double crochet for the cords, and a round of gold scallops. The original gives no numbers for these, so the counts are chosen here: the first open round draws the mouth in, where the cord runs."
+  R28: [dc, ch 1, skip 2] x36 (72)
+  R29: [dc, ch 2, skip 1] x36 (108)
+  R30: color gold, [sc, skip 2, (dc 5) in next, skip 2] x18 (108)
+  fasten off
+  note "To finish: a double cord of black silk through the open rounds with small balls of black and gold at its ends, a ball with a crimson and a black tassel on either side, and a lining of white kid."
+
+shape:
+  view 20 55

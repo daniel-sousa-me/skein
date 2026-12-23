@@ -1,0 +1,377 @@
+{
+  "steps": 398,
+  "measurements": {
+    "boundsCm": {
+      "x": 28.249,
+      "y": 13.679,
+      "z": 28.258
+    },
+    "parts": [
+      {
+        "id": "crown",
+        "boundsCm": {
+          "x": 28.249,
+          "y": 11.625,
+          "z": 28.258
+        },
+        "stitches": 5516
+      },
+      {
+        "id": "button",
+        "boundsCm": {
+          "x": 4.84,
+          "y": 2.808,
+          "z": 4.946
+        },
+        "stitches": 240
+      }
+    ],
+    "rows": [
+      {
+        "part": "crown",
+        "row": 1,
+        "stitches": 7,
+        "circumferenceCm": 3.393
+      },
+      {
+        "part": "crown",
+        "row": 2,
+        "stitches": 14,
+        "circumferenceCm": 6.741
+      },
+      {
+        "part": "crown",
+        "row": 3,
+        "stitches": 21,
+        "circumferenceCm": 10.191
+      },
+      {
+        "part": "crown",
+        "row": 4,
+        "stitches": 28,
+        "circumferenceCm": 13.559
+      },
+      {
+        "part": "crown",
+        "row": 5,
+        "stitches": 35,
+        "circumferenceCm": 16.952
+      },
+      {
+        "part": "crown",
+        "row": 6,
+        "stitches": 42,
+        "circumferenceCm": 20.34
+      },
+      {
+        "part": "crown",
+        "row": 7,
+        "stitches": 49,
+        "circumferenceCm": 23.727
+      },
+      {
+        "part": "crown",
+        "row": 8,
+        "stitches": 56,
+        "circumferenceCm": 27.108
+      },
+      {
+        "part": "crown",
+        "row": 9,
+        "stitches": 63,
+        "circumferenceCm": 30.484
+      },
+      {
+        "part": "crown",
+        "row": 10,
+        "stitches": 70,
+        "circumferenceCm": 33.862
+      },
+      {
+        "part": "crown",
+        "row": 11,
+        "stitches": 77,
+        "circumferenceCm": 37.255
+      },
+      {
+        "part": "crown",
+        "row": 12,
+        "stitches": 84,
+        "circumferenceCm": 40.683
+      },
+      {
+        "part": "crown",
+        "row": 13,
+        "stitches": 91,
+        "circumferenceCm": 44.157
+      },
+      {
+        "part": "crown",
+        "row": 14,
+        "stitches": 98,
+        "circumferenceCm": 47.665
+      },
+      {
+        "part": "crown",
+        "row": 15,
+        "stitches": 105,
+        "circumferenceCm": 51.177
+      },
+      {
+        "part": "crown",
+        "row": 16,
+        "stitches": 112,
+        "circumferenceCm": 54.653
+      },
+      {
+        "part": "crown",
+        "row": 17,
+        "stitches": 119,
+        "circumferenceCm": 58.057
+      },
+      {
+        "part": "crown",
+        "row": 18,
+        "stitches": 126,
+        "circumferenceCm": 61.372
+      },
+      {
+        "part": "crown",
+        "row": 19,
+        "stitches": 133,
+        "circumferenceCm": 64.601
+      },
+      {
+        "part": "crown",
+        "row": 20,
+        "stitches": 140,
+        "circumferenceCm": 67.781
+      },
+      {
+        "part": "crown",
+        "row": 21,
+        "stitches": 147,
+        "circumferenceCm": 70.94
+      },
+      {
+        "part": "crown",
+        "row": 22,
+        "stitches": 154,
+        "circumferenceCm": 74.128
+      },
+      {
+        "part": "crown",
+        "row": 23,
+        "stitches": 161,
+        "circumferenceCm": 77.379
+      },
+      {
+        "part": "crown",
+        "row": 24,
+        "stitches": 168,
+        "circumferenceCm": 80.728
+      },
+      {
+        "part": "crown",
+        "row": 25,
+        "stitches": 175,
+        "circumferenceCm": 84.162
+      },
+      {
+        "part": "crown",
+        "row": 26,
+        "stitches": 182,
+        "circumferenceCm": 87.704
+      },
+      {
+        "part": "crown",
+        "row": 27,
+        "stitches": 189,
+        "circumferenceCm": 91.697
+      },
+      {
+        "part": "crown",
+        "row": 28,
+        "stitches": 196,
+        "circumferenceCm": 92.502
+      },
+      {
+        "part": "crown",
+        "row": 29,
+        "stitches": 203,
+        "circumferenceCm": 91.022
+      },
+      {
+        "part": "crown",
+        "row": 30,
+        "stitches": 210,
+        "circumferenceCm": 88.145
+      },
+      {
+        "part": "crown",
+        "row": 31,
+        "stitches": 217,
+        "circumferenceCm": 87.774
+      },
+      {
+        "part": "crown",
+        "row": 32,
+        "stitches": 224,
+        "circumferenceCm": 85.898
+      },
+      {
+        "part": "crown",
+        "row": 33,
+        "stitches": 196,
+        "circumferenceCm": 84.047
+      },
+      {
+        "part": "crown",
+        "row": 34,
+        "stitches": 168,
+        "circumferenceCm": 69.783
+      },
+      {
+        "part": "crown",
+        "row": 35,
+        "stitches": 112,
+        "circumferenceCm": 60.284
+      },
+      {
+        "part": "crown",
+        "row": 36,
+        "stitches": 112,
+        "circumferenceCm": 57.567
+      },
+      {
+        "part": "crown",
+        "row": 37,
+        "stitches": 112,
+        "circumferenceCm": 55.617
+      },
+      {
+        "part": "crown",
+        "row": 38,
+        "stitches": 112,
+        "circumferenceCm": 54.223
+      },
+      {
+        "part": "crown",
+        "row": 39,
+        "stitches": 112,
+        "circumferenceCm": 53.218
+      },
+      {
+        "part": "crown",
+        "row": 40,
+        "stitches": 112,
+        "circumferenceCm": 52.431
+      },
+      {
+        "part": "crown",
+        "row": 41,
+        "stitches": 112,
+        "circumferenceCm": 53.212
+      },
+      {
+        "part": "crown",
+        "row": 42,
+        "stitches": 112,
+        "circumferenceCm": 53.823
+      },
+      {
+        "part": "crown",
+        "row": 43,
+        "stitches": 112,
+        "circumferenceCm": 53.227
+      },
+      {
+        "part": "crown",
+        "row": 44,
+        "stitches": 112,
+        "circumferenceCm": 52.841
+      },
+      {
+        "part": "crown",
+        "row": 45,
+        "stitches": 112,
+        "circumferenceCm": 52.581
+      },
+      {
+        "part": "crown",
+        "row": 46,
+        "stitches": 112,
+        "circumferenceCm": 52.386
+      },
+      {
+        "part": "crown",
+        "row": 47,
+        "stitches": 112,
+        "circumferenceCm": 52.224
+      },
+      {
+        "part": "button",
+        "row": 1,
+        "stitches": 8,
+        "circumferenceCm": 3.793
+      },
+      {
+        "part": "button",
+        "row": 2,
+        "stitches": 16,
+        "circumferenceCm": 7.219
+      },
+      {
+        "part": "button",
+        "row": 3,
+        "stitches": 24,
+        "circumferenceCm": 10.673
+      },
+      {
+        "part": "button",
+        "row": 4,
+        "stitches": 32,
+        "circumferenceCm": 13.626
+      },
+      {
+        "part": "button",
+        "row": 5,
+        "stitches": 40,
+        "circumferenceCm": 18.211
+      },
+      {
+        "part": "button",
+        "row": 6,
+        "stitches": 48,
+        "circumferenceCm": 22.153
+      },
+      {
+        "part": "button",
+        "row": 7,
+        "stitches": 48,
+        "circumferenceCm": 21.397
+      },
+      {
+        "part": "button",
+        "row": 8,
+        "stitches": 24,
+        "circumferenceCm": 10.364
+      }
+    ],
+    "strainMax": 0.1247,
+    "strainP95": 0.0304,
+    "hotSpots": []
+  },
+  "sha256": {
+    "positions": "5d05d5b569440d64b0235ba731d8613800ef31bd0ffdb6819016df6337af2018",
+    "strain": "c2e8efda92907b7b62d73eec0aec676bdeb6d10fa28a061465e5a46f3d9992f0",
+    "svg": {
+      "model": "050fbbd729fb540d04c734e5df6a19c8ebd445861c113a9fdc8358d289c42b29",
+      "preview": "832aca592fdfe4d377ff896950a4df786816d600b7c19669c5fd7f4ccc86c7d4",
+      "front": "f8494b471fb829da0d3994162a153061f334b7a8b9d4532fb7903d4d0b8d74fd",
+      "side": "391bc849f9f3103c035bbb0374d0171a95c8bf3d8af9a87fad02e91e63c36cd3",
+      "top": "92da88cfa989efbbe63156024070b173f22ce13ace46e0f2e38f82b0e5698d6c",
+      "iso": "34a999c71c11ee78d3d3413ddd84411fe98863038021283bce84e7a8dd014c76"
+    }
+  }
+}

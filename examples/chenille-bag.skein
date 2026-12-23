@@ -1,0 +1,57 @@
+# A deep round bag with a flat blue bottom, a ring of gold points, and bands of open crochet in scarlet, blue and white.
+pattern "Open crochet bag"
+author "Miss Lambert"
+license public domain
+source "My Crochet Sampler, 1847, An open crochet bag in chenille. https://www.gutenberg.org/ebooks/57595"
+assumed "The original names fine chenille and gold cord, but no hook or gauge. The exact shades are chosen here."
+yarn blue: worsted #2f6fb5
+yarn gold: worsted #e6ae35
+yarn black: worsted #1d1b20
+yarn scarlet: worsted #d5342e
+yarn white: worsted #f7f1e4
+hook 4mm
+gauge 18 sc x 19 rows = 10cm
+
+part bag (rounds joined):
+  R0: ch 6, join (6)
+  R1: tch 1, inc x6, join (12)
+  R2: tch 1, [sc, inc] x6, join (18)
+  R3: tch 1, sc, inc, [sc 2, inc] x5, sc, join (24)
+  R4: tch 1, [sc 3, inc] x6, join (30)
+  R5: tch 1, sc 2, inc, [sc 4, inc] x5, sc 2, join (36)
+  R6: tch 1, [sc 5, inc] x6, join (42)
+  R7: tch 1, sc 3, inc, [sc 6, inc] x5, sc 3, join (48)
+  R8: tch 1, [sc 7, inc] x6, join (54)
+  R9: tch 1, sc 4, inc, [sc 8, inc] x5, sc 4, join (60)
+  R10: tch 1, [sc 9, inc] x6, join (66)
+  R11: tch 1, sc 5, inc, [sc 10, inc] x5, sc 5, join (72)
+  R12: tch 1, [sc 11, inc] x6, join (78)
+  R13: tch 1, sc 6, inc, [sc 12, inc] x5, sc 6, join (84)
+  R14: tch 1, [sc 13, inc] x6, join (90)
+  note "This forms the bottom of the bag. Now a border of points in gold."
+  R15: tch 1, [sc 5, color gold, sc, color blue] x15, join (90)
+  R16: tch 1, color gold, sc, color blue, sc 3, color gold, sc 2, [sc, color blue, sc 3, color gold, sc 2] x14, join (90)
+  R17: tch 1, sc 2, color blue, sc, color gold, sc 3, [sc 2, color blue, sc, color gold, sc 3] x14, join (90)
+  R18: tch 1, sc 90, join (90)
+  R19: tch 1, color black, sc 90, join (90)
+  R20: color scarlet, tch 3 as dc, ch 1, skip 1, [dc, ch 1, skip 1] x44, join (90)
+  R21: color blue, tch 3 as dc, ch 1, skip 1, [dc, ch 1, skip 1] x44, join (90)
+  R22: color black, tch 1, sc 90, join (90)
+  R23: color gold, tch 1, sc 90, join (90)
+  R24: color black, tch 1, sc 90, join (90)
+  R25: color white, tch 3 as dc, ch 1, skip 1, [dc, ch 1, skip 1] x44, join (90)
+  R26: color blue, tch 3 as dc, ch 1, skip 1, [dc, ch 1, skip 1] x44, join (90)
+  R27: color black, tch 1, sc 90, join (90)
+  R28: color gold, tch 1, sc 90, join (90)
+  R29: color black, tch 1, sc 90, join (90)
+  note "The original repeats the two open rounds and the three plain ones, one after the other, to complete the bag. Here they are worked once more."
+  R30: color white, tch 3 as dc, ch 1, skip 1, [dc, ch 1, skip 1] x44, join (90)
+  R31: color blue, tch 3 as dc, ch 1, skip 1, [dc, ch 1, skip 1] x44, join (90)
+  R32: color black, tch 1, sc 90, join (90)
+  R33: color gold, tch 1, sc 90, join (90)
+  R34: color black, tch 1, sc 90, join (90)
+  fasten off
+
+shape:
+  up bag.R15 to bag.R34
+  view 20 15

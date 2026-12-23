@@ -1,0 +1,52 @@
+# An airy wool fabric of little blocks between rows of loops, as used for the back of a girl's jacket.
+pattern "Blocks and loops"
+author "Anonymous"
+license public domain
+source "Handbook of Wool Knitting and Crochet, Needlecraft Publishing Company, 1918, Girl's Jacket, the back. https://www.gutenberg.org/ebooks/26113"
+assumed "The original is made of gray Germantown yarn with a blue trim, and names no hook or gauge. It says that any color may be used: this one is violet."
+yarn violet: worsted #8d6bb8
+hook 4.5mm
+gauge 18 sc x 20 rows = 10cm
+
+part back (rows):
+  note "The original counts 52 chains and works into the 8th from the hook. That is 49 chains here and 3 for the first loop. In every row of loops, the 4 chains that turn stand here as one stitch at the edge and 3 chains. It says to repeat 10 times, but 12 loops and 52 chains need 11 repeats."
+  R0: ch 49 (49)
+  R1: tch 1 as sc, ch 3, skip 3, sc, [ch 3, skip 3, sc] x11 (49)
+  note "Three double crochet in every loop make a block. The original ends the row with 4 in the last loop: the last one goes into the turning chain here."
+  R2: tch 3 as dc, ch 1, [(dc 3) in sp, ch 1] x11, (dc 3) in sp, dc (50)
+  R3: tch 1 as sc, ch 3, sc in sp, [ch 3, sc in sp] x11, leave (49)
+  R4: tch 3 as dc, ch 1, [(dc 3) in sp, ch 1] x11, (dc 3) in sp, dc (50)
+  R5: tch 1 as sc, ch 3, sc in sp, [ch 3, sc in sp] x11, leave (49)
+  R6: tch 3 as dc, ch 1, [(dc 3) in sp, ch 1] x11, (dc 3) in sp, dc (50)
+  R7: tch 1 as sc, ch 3, sc in sp, [ch 3, sc in sp] x11, leave (49)
+  R8: tch 3 as dc, ch 1, [(dc 3) in sp, ch 1] x11, (dc 3) in sp, dc (50)
+  R9: tch 1 as sc, ch 3, sc in sp, [ch 3, sc in sp] x11, leave (49)
+  R10: tch 3 as dc, ch 1, [(dc 3) in sp, ch 1] x11, (dc 3) in sp, dc (50)
+  R11: tch 1 as sc, ch 3, sc in sp, [ch 3, sc in sp] x11, leave (49)
+  R12: tch 3 as dc, ch 1, [(dc 3) in sp, ch 1] x11, (dc 3) in sp, dc (50)
+  R13: tch 1 as sc, ch 3, sc in sp, [ch 3, sc in sp] x11, leave (49)
+  R14: tch 3 as dc, ch 1, [(dc 3) in sp, ch 1] x11, (dc 3) in sp, dc (50)
+  R15: tch 1 as sc, ch 3, sc in sp, [ch 3, sc in sp] x11, leave (49)
+  R16: tch 3 as dc, ch 1, [(dc 3) in sp, ch 1] x11, (dc 3) in sp, dc (50)
+  R17: tch 1 as sc, ch 3, sc in sp, [ch 3, sc in sp] x11, leave (49)
+  R18: tch 3 as dc, ch 1, [(dc 3) in sp, ch 1] x11, (dc 3) in sp, dc (50)
+  R19: tch 1 as sc, ch 3, sc in sp, [ch 3, sc in sp] x11, leave (49)
+  R20: tch 3 as dc, ch 1, [(dc 3) in sp, ch 1] x11, (dc 3) in sp, dc (50)
+  R21: tch 1 as sc, ch 3, sc in sp, [ch 3, sc in sp] x11, leave (49)
+  R22: tch 3 as dc, ch 1, [(dc 3) in sp, ch 1] x11, (dc 3) in sp, dc (50)
+  R23: tch 1 as sc, ch 3, sc in sp, [ch 3, sc in sp] x11, leave (49)
+  R24: tch 3 as dc, ch 1, [(dc 3) in sp, ch 1] x11, (dc 3) in sp, dc (50)
+  note "The original goes on until there are 24 rows of blocks: here there are 12. Then it divides the width into three parts, 4 blocks for the neck and 4 for each front, and works the fronts down again to the same length. Border, sleeves and collar follow in the same stitch."
+  fasten off
+
+shape:
+  lay back
+  # Blocked to an even width.
+  tie back.R0[1] to back.R0[49] 26.6cm
+  tie back.R1[1] to back.R1[49] 26.4cm
+  tie back.R2[1] to back.R2[50] 26.6cm
+  tie back.R3[1] to back.R3[49] 26.4cm
+  tie back.R4[1] to back.R4[50] 26.6cm
+  tie back.R6[1] to back.R6[50] 26.6cm
+  tie back.R8[1] to back.R8[50] 26.6cm
+  view 10 15

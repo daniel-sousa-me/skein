@@ -1,0 +1,229 @@
+{
+  "steps": 101,
+  "measurements": {
+    "boundsCm": {
+      "x": 27.749,
+      "y": 18.331,
+      "z": 0
+    },
+    "parts": [
+      {
+        "id": "back",
+        "boundsCm": {
+          "x": 27.749,
+          "y": 18.331,
+          "z": 0
+        },
+        "stitches": 1237
+      }
+    ],
+    "rows": [
+      {
+        "part": "back",
+        "row": 0,
+        "stitches": 49,
+        "circumferenceCm": 27.217
+      },
+      {
+        "part": "back",
+        "row": 1,
+        "stitches": 49,
+        "circumferenceCm": 29.148
+      },
+      {
+        "part": "back",
+        "row": 2,
+        "stitches": 50,
+        "circumferenceCm": 27.645
+      },
+      {
+        "part": "back",
+        "row": 3,
+        "stitches": 49,
+        "circumferenceCm": 27.009
+      },
+      {
+        "part": "back",
+        "row": 4,
+        "stitches": 50,
+        "circumferenceCm": 27.35
+      },
+      {
+        "part": "back",
+        "row": 5,
+        "stitches": 49,
+        "circumferenceCm": 26.789
+      },
+      {
+        "part": "back",
+        "row": 6,
+        "stitches": 50,
+        "circumferenceCm": 27.711
+      },
+      {
+        "part": "back",
+        "row": 7,
+        "stitches": 49,
+        "circumferenceCm": 26.976
+      },
+      {
+        "part": "back",
+        "row": 8,
+        "stitches": 50,
+        "circumferenceCm": 27.762
+      },
+      {
+        "part": "back",
+        "row": 9,
+        "stitches": 49,
+        "circumferenceCm": 27.204
+      },
+      {
+        "part": "back",
+        "row": 10,
+        "stitches": 50,
+        "circumferenceCm": 27.751
+      },
+      {
+        "part": "back",
+        "row": 11,
+        "stitches": 49,
+        "circumferenceCm": 27.215
+      },
+      {
+        "part": "back",
+        "row": 12,
+        "stitches": 50,
+        "circumferenceCm": 27.759
+      },
+      {
+        "part": "back",
+        "row": 13,
+        "stitches": 49,
+        "circumferenceCm": 27.217
+      },
+      {
+        "part": "back",
+        "row": 14,
+        "stitches": 50,
+        "circumferenceCm": 27.761
+      },
+      {
+        "part": "back",
+        "row": 15,
+        "stitches": 49,
+        "circumferenceCm": 27.215
+      },
+      {
+        "part": "back",
+        "row": 16,
+        "stitches": 50,
+        "circumferenceCm": 27.764
+      },
+      {
+        "part": "back",
+        "row": 17,
+        "stitches": 49,
+        "circumferenceCm": 27.214
+      },
+      {
+        "part": "back",
+        "row": 18,
+        "stitches": 50,
+        "circumferenceCm": 27.767
+      },
+      {
+        "part": "back",
+        "row": 19,
+        "stitches": 49,
+        "circumferenceCm": 27.216
+      },
+      {
+        "part": "back",
+        "row": 20,
+        "stitches": 50,
+        "circumferenceCm": 27.771
+      },
+      {
+        "part": "back",
+        "row": 21,
+        "stitches": 49,
+        "circumferenceCm": 27.219
+      },
+      {
+        "part": "back",
+        "row": 22,
+        "stitches": 50,
+        "circumferenceCm": 27.776
+      },
+      {
+        "part": "back",
+        "row": 23,
+        "stitches": 49,
+        "circumferenceCm": 27.223
+      },
+      {
+        "part": "back",
+        "row": 24,
+        "stitches": 50,
+        "circumferenceCm": 27.782
+      }
+    ],
+    "strainMax": 0.2083,
+    "strainP95": 0.0223,
+    "hotSpots": [
+      {
+        "ref": "back.R1[28]",
+        "strain": 0.2083
+      },
+      {
+        "ref": "back.R1[29]",
+        "strain": 0.2083
+      },
+      {
+        "ref": "back.R1[24]",
+        "strain": 0.2083
+      },
+      {
+        "ref": "back.R1[25]",
+        "strain": 0.2083
+      },
+      {
+        "ref": "back.R1[32]",
+        "strain": 0.208
+      },
+      {
+        "ref": "back.R1[33]",
+        "strain": 0.208
+      },
+      {
+        "ref": "back.R1[20]",
+        "strain": 0.208
+      },
+      {
+        "ref": "back.R1[21]",
+        "strain": 0.208
+      },
+      {
+        "ref": "back.R1[36]",
+        "strain": 0.2073
+      },
+      {
+        "ref": "back.R1[37]",
+        "strain": 0.2073
+      }
+    ]
+  },
+  "sha256": {
+    "positions": "0b3825496530a7880cce8e4a756278d9eaefbe1d189838f6c7c72885687439f2",
+    "strain": "1f60cc827811cb8e92d3be066515ec0bf075d5395aea562cc8dee1293864b1d6",
+    "svg": {
+      "model": "87001987afb8a1c685685b8d2f04d6aca3144551cfed869a4656463133c0468c",
+      "preview": "b5430f7a2845ad3b07cc88ed7088b3cbb86d1334eca782168d64d17ddd88a328",
+      "front": "4fca2ce8c4d60465a6bbd2d14e9429852eedec5996e620ce223296b9b18c6630",
+      "side": "9f6359fa4e928761ec8fb6ddc4aec47602c875388552bcba05f152da5b3af13f",
+      "top": "b6b655a1c16e87df9081fd164ac7ade62588f519c9ff03ca2e0eb2995e6dbe3d",
+      "iso": "1ee69c62ac5812f805fbdbc880187e38b89e0801b8f98393d2b90c317db04e43"
+    }
+  }
+}

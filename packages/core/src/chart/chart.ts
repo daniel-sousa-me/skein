@@ -123,6 +123,7 @@ function draw(pattern: Pattern, part: Part, chart: Chart, title: string, opts: {
   if (part.mode === "rounds-spiral") paragraph(say("chartSpiral"));
   if (part.rows[0].offers !== undefined) paragraph(say("chartBorrowed"));
   if (chart.signs.some((s) => s.stitch.below)) paragraph(say("chartBelow"));
+  if (chart.behind) paragraph(say("chartBehind"));
   if (chart.signs.some((s) => s.stitch.kind === "rsc")) paragraph(say(!loop ? "chartCrabRow" : chart.unrolled === undefined ? "chartCrab" : "chartCrabFlat"));
   if (chart.signs.some((s) => !s.stitch.counted && s.stitch.kind === "ch")) paragraph(say(loop ? "chartLooseRounds" : "chartLoose"));
   const spaces = chart.signs.filter((s) => s.stitch.anchors[0]?.site === "space");

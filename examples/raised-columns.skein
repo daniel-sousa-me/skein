@@ -1,0 +1,49 @@
+# A warm, close fabric for a jacket, with long raised stitches that climb the ground of short stitches in columns.
+pattern "Raised column stitch"
+author "Anonymous"
+license public domain
+source "Handbook of Wool Knitting and Crochet, Needlecraft Publishing Company, 1918, one of the stitches given with the Crocheted Jacket. https://www.gutenberg.org/ebooks/26113"
+assumed "The original asks for fourfold Germantown wool for the jacket and names no hook or gauge. The color is a choice."
+yarn green: worsted #4d8f7a
+hook 4.5mm
+gauge 18 sc x 20 rows = 10cm
+
+part fabric (rows):
+  note "Chain a number of stitches divisible by 3. The original leaves the size open: here it is 33 chains and 29 rows."
+  R0: ch 33 (33)
+  R1: skip 1, sc 32 (32)
+  R2: tch 1, sc 32 (32)
+  note "The first long stitches go into the stitches of row 1. Miss the stitch of row 2 behind each of them."
+  R3: tch 1, sc 2, [dc in below 2, sc 2] x10 (32)
+  R4: tch 1, sc 32 (32)
+  note "From here on, insert the hook under the long stitch of two rows below, so that it stands out."
+  R5: tch 1, sc 2, [fpdc in below 2, sc 2] x10 (32)
+  R6: tch 1, sc 32 (32)
+  R7: tch 1, sc 2, [fpdc in below 2, sc 2] x10 (32)
+  R8: tch 1, sc 32 (32)
+  R9: tch 1, sc 2, [fpdc in below 2, sc 2] x10 (32)
+  R10: tch 1, sc 32 (32)
+  R11: tch 1, sc 2, [fpdc in below 2, sc 2] x10 (32)
+  R12: tch 1, sc 32 (32)
+  R13: tch 1, sc 2, [fpdc in below 2, sc 2] x10 (32)
+  R14: tch 1, sc 32 (32)
+  R15: tch 1, sc 2, [fpdc in below 2, sc 2] x10 (32)
+  R16: tch 1, sc 32 (32)
+  R17: tch 1, sc 2, [fpdc in below 2, sc 2] x10 (32)
+  R18: tch 1, sc 32 (32)
+  R19: tch 1, sc 2, [fpdc in below 2, sc 2] x10 (32)
+  R20: tch 1, sc 32 (32)
+  R21: tch 1, sc 2, [fpdc in below 2, sc 2] x10 (32)
+  R22: tch 1, sc 32 (32)
+  R23: tch 1, sc 2, [fpdc in below 2, sc 2] x10 (32)
+  R24: tch 1, sc 32 (32)
+  R25: tch 1, sc 2, [fpdc in below 2, sc 2] x10 (32)
+  R26: tch 1, sc 32 (32)
+  R27: tch 1, sc 2, [fpdc in below 2, sc 2] x10 (32)
+  R28: tch 1, sc 32 (32)
+  R29: tch 1, sc 2, [fpdc in below 2, sc 2] x10 (32)
+  fasten off
+
+shape:
+  lay fabric
+  view 15 10

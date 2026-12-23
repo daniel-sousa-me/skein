@@ -1,0 +1,121 @@
+{
+  "steps": 347,
+  "measurements": {
+    "boundsCm": {
+      "x": 7.711,
+      "y": 0,
+      "z": 6.037
+    },
+    "parts": [
+      {
+        "id": "lozenge",
+        "boundsCm": {
+          "x": 7.711,
+          "y": 0,
+          "z": 6.037
+        },
+        "stitches": 615
+      }
+    ],
+    "rows": [
+      {
+        "part": "lozenge",
+        "row": 0,
+        "stitches": 5,
+        "circumferenceCm": 1.238
+      },
+      {
+        "part": "lozenge",
+        "row": 1,
+        "stitches": 34,
+        "circumferenceCm": 8.828
+      },
+      {
+        "part": "lozenge",
+        "row": 2,
+        "stitches": 52,
+        "circumferenceCm": 13.159
+      },
+      {
+        "part": "lozenge",
+        "row": 3,
+        "stitches": 64,
+        "circumferenceCm": 14.438
+      },
+      {
+        "part": "lozenge",
+        "row": 4,
+        "stitches": 76,
+        "circumferenceCm": 16.433
+      },
+      {
+        "part": "lozenge",
+        "row": 5,
+        "stitches": 84,
+        "circumferenceCm": 19.12
+      },
+      {
+        "part": "lozenge",
+        "row": 6,
+        "stitches": 300,
+        "circumferenceCm": 74.996
+      }
+    ],
+    "strainMax": 0.2167,
+    "strainP95": 0.0474,
+    "hotSpots": [
+      {
+        "ref": "lozenge.R1[17]",
+        "strain": 0.2167
+      },
+      {
+        "ref": "lozenge.R1[18]",
+        "strain": 0.2167
+      },
+      {
+        "ref": "lozenge.R1[12]",
+        "strain": 0.1973
+      },
+      {
+        "ref": "lozenge.R1[13]",
+        "strain": 0.1973
+      },
+      {
+        "ref": "lozenge.R1[29]",
+        "strain": 0.1951
+      },
+      {
+        "ref": "lozenge.R1[30]",
+        "strain": 0.1951
+      },
+      {
+        "ref": "lozenge.R2[21]",
+        "strain": 0.1667
+      },
+      {
+        "ref": "lozenge.R2[22]",
+        "strain": 0.1667
+      },
+      {
+        "ref": "lozenge.R2[47]",
+        "strain": 0.165
+      },
+      {
+        "ref": "lozenge.R2[48]",
+        "strain": 0.165
+      }
+    ]
+  },
+  "sha256": {
+    "positions": "4f577e580e110bf59cb37b1167885dcacdf2a5c74e7232f554dc963acdb0f67f",
+    "strain": "367d7e90c75b00dd51400f0869505e26b95bb750c033eb3f53beeb8e4fb2823c",
+    "svg": {
+      "model": "6dff013206d2d567688a8227ee3aac866a6f68534e2224ffe099134bda5937f8",
+      "preview": "b9d21ad7b5709157a4080a2d2e7dc3bb3c278d42f08f19c41de9f9df456ae98c",
+      "front": "1aeccceaa572398f17a310e74ac3184597edab990ad398da20d639a8ba1013e9",
+      "side": "5977ccdf6bae82fc124505fda2c4c758e47af3962f625ff790161de1b1b83426",
+      "top": "9ec2d937626cdd31444849c0c8eee6d2016f08e76b4079b0c0ed0eb9036521da",
+      "iso": "59c0b73abf607b305262cff57f0c7d5c7d0c5bf8baf435ebe2dbd5e6515f1cc0"
+    }
+  }
+}

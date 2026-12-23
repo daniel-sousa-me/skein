@@ -1,7 +1,7 @@
 import { KNOWN_SITES } from "../data/stitches.js";
 import { cos, TAU } from "../math/trig.js";
 import type { Anchor, Pattern, Stitch } from "../types.js";
-import { atRowEnd, findJoints, foldsBack, inward } from "./joints.js";
+import { atRowEnd, findJoints, foldsBack, inward, leftOpen } from "./joints.js";
 import { uncross } from "./cross.js";
 import { TUNING } from "./tuning.js";
 
@@ -332,6 +332,9 @@ export function buildModel(crossed: Pattern): Model {
     }
     for (let i = 0; i + 1 < y.length; i++) add(y[i], y[i + 1], rest[i], TUNING.yarn, YARN);
     const loops = modes.get(strand.part) !== "rows" && working.has(strands.indexOf(strand));
+    // A round that stops early is not closed, and curves as if it went on.
+    const part = loops ? pattern.parts.find((p) => p.strands[0] === strands.indexOf(strand))! : undefined, left = part ? leftOpen(pattern, part) : [];
+    const open = left.length ? course[part!.rows[part!.rows.length - 1].stitches[0]] : -1;
     const seams: [number, number][] = [];              // the last and the first stitch of each round
     if (loops) {
       // The last stitch of a round lies beside the first, although no yarn runs between them.
@@ -339,7 +342,7 @@ export function buildModel(crossed: Pattern): Model {
       for (const id of y) if (stitches[id].counted) { if (!first.has(course[id])) first.set(course[id], id); last.set(course[id], id); }
       for (const [k, b] of first) {
         const a = last.get(k)!;
-        if (size(a) >= 3) seams.push([a, b]);
+        if (size(a) >= 3 && k !== open) seams.push([a, b]);
       }
       for (const [a, b] of seams) add(a, b, (width[a] + width[b]) / 2, TUNING.yarn, SEAM);
     }
@@ -347,11 +350,11 @@ export function buildModel(crossed: Pattern): Model {
       const base = stitches[b].anchors[0]?.stitch ?? footOf(b);
       if (base === undefined) return;                  // a foundation chain is loose until it is worked into
       let bulge = 0;
-      const n = loops ? size(b) : 0;
+      const n = loops ? size(b) + (course[b] === open ? left.length : 0) : 0;
       if (n >= 3) {
         // A round is at ease as a circle. How much the circle grows from the round before says whether
         // its curve lies within the fabric (a disc) or stands out of it (a tube).
-        const grow = isRing(base) ? 1 : Math.max(-1, Math.min(1, ((n - below(b, base)) * width[b]) / TAU / height[b]));
+        const grow = isRing(base) ? 1 : Math.max(-1, Math.min(1, ((n - below(b, base)) * width[b]) / TAU / (height[b] || 1e-9)));
         bulge = ((n * width[b]) / TAU) * (1 - cos(TAU / n)) * Math.sqrt(1 - grow * grow);
       }
       bends.push({ m: b, a, b: c, w: after / (before + after), frame: [a, c, b, base], rest: bulge + postSide(stitches[b]) * TUNING.relief * width[b], compliance: bendCompliance(b) });

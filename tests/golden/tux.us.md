@@ -11,7 +11,7 @@
 - Yarn: white, worsted, cream (#f4f1ea), about 6 m (7 yd)
 - Yarn: yellow, worsted, mustard (#f2b61f), about 8 m (9 yd)
 - Hook: 3.5 mm
-- Safety eyes: 2 x 4 mm
+- Safety eyes: 2 x 5 mm
 - Stuffing
 - Blunt yarn needle, to sew and to hide the ends
 - Stitch marker, or a bit of other yarn, for the start of each round
@@ -100,7 +100,7 @@ Fasten off.
 - Body: stuff firmly.
 - Sew flipper 1 to round 10 of the body from stitch 20 to 23.
 - Sew flipper 2 to round 11 of the body from stitch 11 to 14.
-- Sew foot 1 to round 22 of the body at stitch 2.
-- Sew foot 2 to round 22 of the body at stitch 5.
-- Fix one 4 mm eye to round 5 of the body at stitch 2.
-- Fix one 4 mm eye to round 5 of the body at stitch 4.
+- Sew foot 1 to round 20 of the body at stitch 2.
+- Sew foot 2 to round 20 of the body at stitch 7.
+- Fix one 5 mm eye to round 5 of the body at stitch 2.
+- Fix one 5 mm eye to round 5 of the body at stitch 4.

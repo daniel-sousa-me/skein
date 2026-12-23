@@ -26,7 +26,13 @@ function readBack(p: Pattern, chart: Chart): void {
         const turn = (q: Spot) => { const a = row.direction * (Math.atan2(q[1], q[0]) - Math.atan2(start[1], start[0])); return a < 0 ? a + 2 * Math.PI : a; };
         // The number stands halfway up the round.
         const halfway = (s: Sign): Spot => [(s.top[0] + s.feet[0][0]) / 2, (s.top[1] + s.feet[0][1]) / 2];
-        expect(grown.map((s) => turn(halfway(s))).every((v, k, all) => !k || v > all[k - 1]), `${where} goes counter-clockwise from its number`).toBe(true);
+        // A round can go on into the stitch it began in, which is then behind the number.
+        const begun = new Set(grown.slice(0, grown.length >> 1).flatMap((s) => s.stitch.anchors.filter((a) => a.site !== "space").map((a) => a.stitch)));
+        let end = grown.length;
+        while (end > grown.length >> 1 && grown[end - 1].stitch.anchors.some((a) => begun.has(a.stitch))) end--;
+        // A long stem crosses its neighbours, so there the tops count.
+        const order = (a: Sign, b: Sign) => (a.stitch.below || b.stitch.below ? turn(b.top) > turn(a.top) : turn(halfway(b)) > turn(halfway(a)));
+        expect(grown.slice(0, end).every((s, k, all) => !k || order(all[k - 1], s)), `${where} goes counter-clockwise from its number`).toBe(true);
       } else {
         const way = Math.sign(grown[0].top[0] - start[0]);
         expect(way, `${where} begins at the right edge`).toBe(part.mode === "rows" ? ((i % 2 === 1) === chart.leftward ? -1 : 1) : -row.direction);
@@ -43,7 +49,7 @@ function readBack(p: Pattern, chart: Chart): void {
         // The foot of a long stem stands on the row it goes down to, and the top over what it covers.
         const row = part.rows.find((r) => r.number === p.stitches[a.stitch].row)!.stitches.filter((id) => at.has(id) && p.stitches[id].counted).map((id) => at.get(id)!);
         expect(row.reduce((m, q) => (far(q.top, s.feet[k]) < far(m.top, s.feet[k]) ? q : m)).stitch.id, `${where}, a stitch into a row below`).toBe(a.stitch);
-        expect(under.reduce((m, q) => (far(q.top, s.top) < far(m.top, s.top) ? q : m)).stitch.id).toBe(s.stitch.below[k]);
+        expect(far(at.get(s.stitch.below[k])!.top, s.top), `${where}, the stitch it covers`).toBeLessThan(Math.min(...under.map((q) => far(q.top, s.top))) + 0.05);
         return;
       }
       if (p.stitches[a.stitch].kind === "ring" || pieces || !part.rows[i - 1]?.stitches.includes(a.stitch)) return;

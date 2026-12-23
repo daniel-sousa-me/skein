@@ -1,0 +1,77 @@
+{
+  "steps": 101,
+  "measurements": {
+    "boundsCm": {
+      "x": 4.756,
+      "y": 0,
+      "z": 4.825
+    },
+    "parts": [
+      {
+        "id": "marigold",
+        "boundsCm": {
+          "x": 4.756,
+          "y": 0,
+          "z": 4.825
+        },
+        "stitches": 280
+      }
+    ],
+    "rows": [
+      {
+        "part": "marigold",
+        "row": 0,
+        "stitches": 10,
+        "circumferenceCm": 2.139
+      },
+      {
+        "part": "marigold",
+        "row": 1,
+        "stitches": 20,
+        "circumferenceCm": 4.748
+      },
+      {
+        "part": "marigold",
+        "row": 2,
+        "stitches": 100,
+        "circumferenceCm": 21.652
+      },
+      {
+        "part": "marigold",
+        "row": 3,
+        "stitches": 80,
+        "circumferenceCm": 16.023
+      },
+      {
+        "part": "marigold",
+        "row": 4,
+        "stitches": 70,
+        "circumferenceCm": 21.434
+      }
+    ],
+    "strainMax": 0.1678,
+    "strainP95": 0.094,
+    "hotSpots": [
+      {
+        "ref": "marigold.R1[2]",
+        "strain": 0.1678
+      },
+      {
+        "ref": "marigold.R1[3]",
+        "strain": 0.1678
+      }
+    ]
+  },
+  "sha256": {
+    "positions": "0104e2d5cec93e815b2f590a0d34a6289f4e06dd69d7531b41d656095c27a91c",
+    "strain": "07a9ada93442ad040e1431fdc0ada38760eb4a133d583e0da03225064f803926",
+    "svg": {
+      "model": "a94080f6fb969ad8d93506be319871d5404b85bc833fe9534a758b3ce44435ea",
+      "preview": "6e123555cb423727d832d494d284af0325456adb5c084f18b8156b09436fc86e",
+      "front": "f58b2793ef2b7a801b0901b359e0a625222b2a1d003794e8a24978fddf64945d",
+      "side": "045f26bd7f6839d6ec849925fabcb19ac8def4ebb8d4c2d5479e133506553db4",
+      "top": "3927585f0ca82f906c7f38e6786df452285f8f2fdc3834747fc9dc92309cfa44",
+      "iso": "cabba47cb974ae3768680a1014d5ac3aa2c5aed676493dcb1b084f5b5cde973a"
+    }
+  }
+}

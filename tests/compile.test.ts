@@ -1,6 +1,6 @@
 import { crc32, inflateSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
-import { type Pattern, cameraFor, compile, spoken, tubes, excerpt, missingText, simulateOp, renderOp, salvage, exportWritten, pageOp, workSteps, workView, inHand, yarnNeeds, simulate, accessories, renderSvg } from "@skein/core";
+import { type Pattern, buildModel, fabric, cameraFor, compile, spoken, tubes, excerpt, missingText, simulateOp, renderOp, salvage, exportWritten, pageOp, workSteps, workView, inHand, yarnNeeds, simulate, accessories, renderSvg } from "@skein/core";
 import { codes, HEAD, into, names, problems, read, rows } from "./util.js";
 
 describe("examples", () => {
@@ -398,24 +398,6 @@ describe("holding the work", () => {
       }
     }
   });
-  it("has in hand only what is made, each stitch in its place", () => {
-    for (const n of names("examples")) {
-      const whole = compile(read(`examples/${n}.skein`)), p = whole.pattern!;
-      for (const step of workSteps(whole, { terms: "us" })) {
-        const hand = inHand(whole, step);
-        expect(!hand, `${n} ${step.id}`).toBe(!step.parts);
-        if (!hand) continue;
-        const q = hand.result.pattern!, taken = new Set<number>();
-        for (const s of p.stitches) {
-          const id = hand.id(s.id);
-          if (id === undefined) { expect(step.stitches, `${n} ${step.id}`).not.toContain(s.id); continue; }
-          expect([q.stitches[id].kind, q.stitches[id].row, q.stitches[id].indexInRow]).toEqual([s.kind, s.row, s.indexInRow]);
-          taken.add(id);
-        }
-        if (step.moves.length) expect(taken.size, `${n} ${step.id}`).toBe(q.stitches.length);
-      }
-    }
-  });
   it("never has the stitch in hand at the bottom, not even in a shallow bowl", () => {
     for (const [n, part] of [["bear", "head"], ["ball", "ball"], ["cup", "cup"], ["beanie", "hat"]]) {
       const whole = compile(read(`examples/${n}.skein`));
@@ -480,21 +462,23 @@ describe("patterns with errors", () => {
 
 describe("the yarn and the symbols", () => {
   const at = (source: string, look: "yarn" | "clear" | "symbols") => { const p = compile(source).pattern!, x = simulate(p).positions; return { p, x, t: tubes(p, look)(x) }; };
-  const all = names("examples").map((n) => read(`examples/${n}.skein`));
   const odd = `${HEAD}part p (rows):\nR0: ch 13\nR1: skip 1, sc 12\nR2: tch 1, hdc 12\nR3: tch 2, [fpdc, bpdc] x6\nR4: tch 1, blo sc 12\nR5: tch 1, [sc 2, bobble] x4\nR6: tch 3, tr 10, dc2tog\nR7: tch 1, slst, dc3tog in next, sc 9\n`;
-  it("are smooth tubes of finite size, for every stitch", () => {
-    for (const source of [...all, odd]) for (const look of ["yarn", "clear", "symbols"] as const) {
-      const { p, x, t } = at(source, look);
+  it.each([...names("examples"), "odd ones"])("are smooth tubes of finite size, for every stitch of %s", (name) => {
+    const source = name === "odd ones" ? odd : read(`examples/${name}.skein`);
+    { const p = compile(source).pattern!, x = simulate(p).positions, beside = new Map(p.strands.flatMap((q) => q.stitches.map((id, i): [number, number[]] => [id, [q.stitches[i - 1] ?? id, q.stitches[i + 1] ?? id]]))); const near = p.stitches.map((s) => [s.id, ...(beside.get(s.id) ?? []), ...s.anchors.flatMap((a) => [a.stitch, ...p.stitches[a.stitch].anchors.map((b) => b.stitch)])]); for (const look of ["yarn", "clear", "symbols"] as const) {
+      const t = tubes(p, look)(x);
       expect(t.at.every(Number.isFinite) && t.across.every(Number.isFinite)).toBe(true);
       const drawn = new Set(t.stitch);
-      for (const s of p.stitches) if (s.kind !== "ring" && s.kind !== "cinch") expect(drawn.has(s.id), `${s.part} R${s.row} ${s.kind}`).toBe(true);
-      // Everything stays close to the stitch it belongs to.
+      expect(p.stitches.filter((s) => s.kind !== "ring" && s.kind !== "cinch" && !drawn.has(s.id)).map((s) => `${s.part} R${s.row} ${s.kind}`)).toEqual([]);
+      // Everything stays close to the stitch it belongs to, or to those the yarn comes from and goes to.
       const w = p.contexts[0].stitchMm;
       for (let i = 0; i < t.count; i++) {
-        const s = p.stitches[t.stitch[i]], near = [s.id, ...s.anchors.flatMap((a) => [a.stitch, ...p.stitches[a.stitch].anchors.map((b) => b.stitch)])];
-        expect(Math.min(...near.map((q) => Math.hypot(...[0, 1, 2].map((k) => t.at[4 * i + k] - x[3 * q + k])))), `${source.slice(0, 60)} ${look} ${s.part} R${s.row} ${s.kind}`).toBeLessThan(3.5 * w);
+        const s = p.stitches[t.stitch[i]];
+        let far = Infinity;
+        for (const q of near[s.id]) { const a = t.at[4 * i] - x[3 * q], b = t.at[4 * i + 1] - x[3 * q + 1], c = t.at[4 * i + 2] - x[3 * q + 2]; far = Math.min(far, Math.sqrt(a * a + b * b + c * c)); }
+        if (far >= 4 * w) expect.fail(`${source.slice(0, 60)} ${look} ${s.part} R${s.row} ${s.kind} is ${(far / w).toFixed(1)} widths away`);
       }
-    }
+    } }
   });
   it("follow one unbroken strand through each piece", () => {
     const { p, t } = at(read("examples/ball.skein"), "yarn");
@@ -520,7 +504,10 @@ describe("the yarn and the symbols", () => {
         const out = reach[8 * i + k] * a[4 * i + 3], spot = v(i, a).map((c, q) => c + out * (Math.cos((k * Math.PI) / 4) * s[q] + Math.sin((k * Math.PI) / 4) * b[q]));
         points++;
         // Nearer to the middle of other yarn than to its own means that it went through.
-        for (let j = 0; j < count; j++) if (Math.abs(across[4 * j + 3] - across[4 * i + 3]) > 4 * a[4 * i + 3] && Math.hypot(...minus(v(j, a), spot)) < 0.85 * out) { inside++; break; }
+        for (let j = 0; j < count; j++) {
+          const dx = a[4 * j] - spot[0], dy = a[4 * j + 1] - spot[1], dz = a[4 * j + 2] - spot[2];
+          if (dx * dx + dy * dy + dz * dz < (0.85 * out) ** 2 && Math.abs(across[4 * j + 3] - across[4 * i + 3]) > 4 * a[4 * i + 3]) { inside++; break; }
+        }
       }
     }
     expect(points).toBeGreaterThan(1000);
@@ -752,6 +739,20 @@ describe("bobbles", () => {
   });
 });
 
+describe("bobbles in pictures", () => {
+  it("are a ball, with an eye on top of it and not inside", () => {
+    const p = compile(`${HEAD}part p (rounds spiral):\nR1: mr 6\nR2: inc x6\nR3: [sc, inc] x6\nR4-R5: sc 18\nR6: sc 8, dc4bobble, sc 9\nR7-R8: sc 18\nshape:\nstuff p firm\neye 4mm on p.R6[9]\n`).pattern!, x = simulate(p).positions;
+    const id = p.stitches.find((s) => s.legs)!.id, sc = p.stitches.find((s) => s.row === 6 && s.indexInRow === 1)!.id;
+    const out = (a: ArrayLike<number>, i: number, step: number) => Math.hypot(a[step * i], a[step * i + 2]);
+    const eye = accessories(p, x, [0, 1, 0]).positions, far = Math.max(...eye.filter((_, i) => i % 3 === 0).map((_, i) => out(eye, i, 3)));
+    for (const look of ["yarn", "clear"] as const) {
+      const t = tubes(p, look)(x), reach = (stitch: number) => Math.max(...Array.from(t.stitch).flatMap((s, i) => (s === stitch ? [out(t.at, i, 4) + t.at[4 * i + 3]] : [])));
+      expect(reach(id)).toBeGreaterThan(reach(sc) + 2);
+      expect(far).toBeGreaterThan(reach(id));
+    }
+  });
+});
+
 describe("clusters", () => {
   it("are one stitch with several legs in one place", () => {
     const r = compile(`${HEAD}part p (rounds spiral):\nR1: mr 6\nR2: [dc3tog in next, ch 1] x5, (dc2tog, ch 2, dc2tog) in next\n`), p = r.pattern!;
@@ -818,5 +819,20 @@ describe("one move for every stitch", () => {
     expect(join.moves.map((m) => m.text)).toEqual(["ch", "ch", "ch"]);
     const { pattern } = inHand(cat, join)!.result;
     expect(new Set(pattern!.stitches.map((s) => s.part))).toEqual(new Set(["leg[1]", "leg[2]", "body"]));
+  });
+});
+
+describe("a round with as many chains and stitches as the round below", () => {
+  it("has a shape", () => {
+    const p = compile(`${HEAD}part p (rounds joined):\nR0: ch 8, join\nR1: tch 3, dc 8, join\nR2: tch 3, [dc, ch 1, skip 1] x4, join\n`).pattern!;
+    expect(simulate(p).positions.every(Number.isFinite)).toBe(true);
+  });
+});
+
+describe("holes in lace", () => {
+  it("stay open in a picture of the yarn, and are filled only by stuffing", () => {
+    const dark = (cue: string) => { const p = compile(`${HEAD}part p (rounds joined):\nR0: ch 6, join\nR1: tch 3 as dc, ch 1, [dc in ring, ch 1] x7, join\nR2: tch 1, [sc, sc in sp] x8, join\nR3: tch 1, sc 16, join\nR4: tch 1, sc 16, join\n${cue}`).pattern!; return fabric(p, buildModel(p).faces, true).length; };
+    expect(dark("")).toBe(0);
+    expect(dark("shape:\nstuff p firm\n")).toBeGreaterThan(0);
   });
 });

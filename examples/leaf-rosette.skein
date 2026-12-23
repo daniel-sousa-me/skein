@@ -1,0 +1,23 @@
+# A rosette of seven leaves inside a ring of round scallops.
+pattern "Seven leaf rosette"
+author "Isabella Beeton"
+license public domain
+source "Beeton's Book of Needlework, 1870, No. 281. https://www.gutenberg.org/ebooks/15147"
+assumed "The original names the cotton but no hook, gauge or colour."
+yarn green: thread #5f8f4e
+hook 1.5mm
+gauge 40 sc x 32 rows = 10cm
+
+part rosette (rounds joined):
+  note "The original chains 11 for each leaf, works back over 9 of them, and closes the 7 leaves into a circle at the end. Here the 7 chains between the leaves are made first, as a ring, and every leaf then has 10 chains. The stitches are the same."
+  R0: ch 7, join (7)
+  note "For each leaf, leave out the last chain and work back over the other 9. The numbers count the stitches already made on the chain too."
+  R1: [ch 10, sc in ch 2, dc in ch 4, tr in ch 6, tr in ch 8, dtr in ch 10, tr in ch 12, tr in ch 14, dc in ch 16, sc in ch 18, slst] x7, join (140)
+  note "Fasten the thread on again at the point of a leaf."
+  R2: [skip 9, slst, ch 12, skip 10] x7, join (91)
+  R3: tch 1, [(sc 24) in sp] x7, join (168)
+  fasten off
+
+shape:
+  lay rosette
+  view 0 60

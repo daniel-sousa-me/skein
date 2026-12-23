@@ -31,6 +31,8 @@ export interface Chart {
   ring?: number;
   /** The first round that is drawn as a row, because the piece no longer widens as a circle does. */
   unrolled?: number;
+  /** Whether a round goes back to one further in, behind petals. It is drawn outside of what it goes behind. */
+  behind?: boolean;
   /** The way from the last stitch of the circle to the rows below it, for the eye to follow. */
   link?: Spot[];
   /** In rows: whether the first row after the foundation goes from right to left. */
@@ -98,8 +100,10 @@ export function layChart(pattern: Pattern, part: Part): Chart {
 
     // Chains that make a ring lie on it.
     if (loop && !before && join && rest.every(free) && row.offers === undefined) {
-      const r = Math.max(0.55, (rest.length * CHAIN) / TAU);
-      rest.forEach((s, i) => add(s, row.number, [((i + 0.5) * TAU) / rest.length, r], [], [1, 0]));
+      // Where the next round goes into the chains, and not into the ring, there is a gap for its beginning.
+      const own = part.rows[index + 1]?.stitches.some((id) => stitches[id].anchors.some((a) => mine.has(a.stitch))) ? Math.min(1 + SLOT, 0.14 * rest.length * CHAIN) : 0;
+      const r = Math.max(0.55, (rest.length * CHAIN + own) / TAU);
+      rest.forEach((s, i) => add(s, row.number, [((i + 0.5) * (TAU - own / r)) / rest.length, r], [], [1, 0]));
       add(join, row.number, [0, r], [], [1, 0]);
       before = row;
       return;
@@ -129,7 +133,7 @@ export function layChart(pattern: Pattern, part: Part): Chart {
     const nodes: Node[] = [], spurs: { after: number; chains: Stitch[]; worked: Stitch[] }[] = [];
     let chains: Stitch[] = [];
     for (const s of rest) {
-      if (free(s)) { if (spurs.length && !chains.length && spurs[spurs.length - 1].after < 0) spurs.pop(); chains.push(s); continue; }
+      if (free(s)) { chains.push(s); continue; }
       if (s.anchors.some((a) => mine.has(a.stitch))) {
         // Worked back into chains of this row, as a picot or a leaf is.
         if (chains.length) spurs.push({ after: nodes.length - 1, chains, worked: [s] });
@@ -165,6 +169,13 @@ export function layChart(pattern: Pattern, part: Part): Chart {
       if (n.s.below && under.length) n.floor = under.reduce((t, f) => t + f[1], 0) / under.length;
       if (under.length) n.want = under.reduce((t, f) => t + f[0], 0) / under.length;
     }
+    if (loop && before && index > 1 && nodes.length && !nodes.some((n) => n.s.below || n.s.anchors.some((a) => a.site === "space" || before!.stitches.includes(a.stitch)))) {
+      const outside = Math.max(...chart.signs.map((q) => length(...q.top))) + 0.5;
+      for (const n of nodes) n.feet = n.feet.map(([a]) => [a, outside]);
+      chart.behind = true;
+    }
+    // The end of a round can go into its first stitches again.
+    if (loop) nodes.forEach((n, i) => { const last = nodes[i - 1]?.want; if (n.want !== undefined && last !== undefined && (n.want - last) * forward < -PI) n.want += forward * TAU; });
     if (!nodes.length) {
       // A foundation chain, or chains alone.
       const from = turning.length || !before ? 0 : tops.get(`${before.stitches[before.stitches.length - 1]}`)?.[0] ?? 0;
@@ -179,7 +190,9 @@ export function layChart(pattern: Pattern, part: Part): Chart {
     const together = (a: Node, b: Node) => a.s.anchors.length === 1 && b.s.anchors.length === 1 && b.feet.length > 0 && (a.s.anchors[0].stitch === b.s.anchors[0].stitch || (a.s.anchors[0].site === "space" && b.s.anchors[0].site === "space"));
     /** Tall stitches that share a place fan out, and need less room. */
     const gaps = nodes.map((n, i) => (!i ? 0 : !n.chains.length && together(nodes[i - 1], n) ? ((TALL[n.s.kind] ?? 1) > 1 && (TALL[nodes[i - 1].s.kind] ?? 1) > 1 ? 0.62 : 0.8) : 0.88) + TIGHT * n.chains.length + (i ? spurRoom(i - 1) : 0));
-    const closing = 1 + TIGHT * trailing.length + spurRoom(nodes.length - 1) + (turning.length ? 0.9 : 0) + (loop ? SLOT : 0);
+    /** A leaf or picot that the row begins with stands before the first stitch, and what comes before it further out. */
+    const lead = spurs.some((p) => p.after < 0) ? spurRoom(-1) + 0.4 + CHAIN * nodes[0].chains.length : 0;
+    const closing = 1 + lead + TIGHT * trailing.length + spurRoom(nodes.length - 1) + (turning.length ? 0.9 : 0) + (loop ? SLOT : 0);
     const need = gaps.reduce((a, b) => a + b, 0) + closing;
     const ringed = nodes.some((n) => !n.feet.length);
     // Raised stitches reach down to a post, and end level with the others.
@@ -219,10 +232,14 @@ export function layChart(pattern: Pattern, part: Part): Chart {
       const feet = n.feet.length ? n.feet : [[n.at, inner] as Place];
       if (i === 0 && turning.length) {
         // A turning chain stands at the edge, beside the first stitch.
-        const foot = feet[0], side = -forward * 0.95, edge = Math.min(foot[0] * forward, top[0] * forward) * forward;
+        const foot = feet[0], side = -forward * 0.95, edge = (Math.min(foot[0] * forward, top[0] * forward) - lead * unit(top[1])) * forward;
         // More chains than the stitch is tall go on along the row, as those that stand for a stitch and a space do.
         if (turning.length * CHAIN > top[1] - foot[1] + 1) arc(turning, [edge + 2.2 * side * unit(foot[1]), foot[1]], [edge + 0.55 * side * unit(top[1]), top[1]], row.number);
-        else turning.forEach((s, j) => { const v = foot[1] + ((j + 0.5) * (top[1] - foot[1])) / turning.length; add(s, row.number, [edge + side * unit(v), v], [], [0, 1]); });
+        else turning.forEach((s, j) => {
+          const t = (j + 0.5) / turning.length, v = foot[1] + t * (top[1] - foot[1]);
+          // In a round it leans as much as the stitch does.
+          add(s, row.number, [(loop ? foot[0] + t * (top[0] - foot[0]) - forward * lead * unit(top[1]) : edge) + side * unit(v), v], [], [0, 1]);
+        });
       }
       if (n.chains.length) {
         const prev = nodes[i - 1];
@@ -232,10 +249,10 @@ export function layChart(pattern: Pattern, part: Part): Chart {
       add(n.s, row.number, top, feet, [forward, 0]);
       for (const p of spurs) if (p.after === i) spur(p.chains, p.worked, top, row.number);
     });
-    for (const p of spurs) if (p.after < 0) spur(p.chains, p.worked, [nodes[0].at - forward * unit(topOf(nodes[0])), topOf(nodes[0])], row.number);
+    for (const p of spurs) if (p.after < 0) spur(p.chains, p.worked, [nodes[0].at - forward * lead * unit(topOf(nodes[0])), topOf(nodes[0])], row.number);
     if (trailing.length) {
       const last = nodes[nodes.length - 1], a: Place = [last.at + forward * 0.5 * unit(topOf(last)), topOf(last)];
-      arc(trailing, a, loop ? [nodes[0].at + TAU - (0.5 + (turning.length ? 0.9 : 0)) * unit(topOf(nodes[0])), topOf(nodes[0])] : [a[0] + forward * CHAIN * trailing.length, a[1]], row.number);
+      arc(trailing, a, loop ? [nodes[0].at + TAU - (0.5 + lead + (turning.length ? 0.9 : 0)) * unit(topOf(nodes[0])), topOf(nodes[0])] : [a[0] + forward * CHAIN * trailing.length, a[1]], row.number);
     }
     if (join) {
       const f = nodes[0];
@@ -243,8 +260,8 @@ export function layChart(pattern: Pattern, part: Part): Chart {
     }
     const f = nodes[0], v = (base(f) + topOf(f)) / 2;
     // The number stands clear of the legs of a decrease that the row begins with.
-    const out = loop ? f.at : f.feet.reduce((x, p) => (forward > 0 ? Math.min(x, p[0]) : Math.max(x, p[0])), f.at);
-    chart.starts.push({ row: row.number, at: spot([out - forward * (1.15 + (!turning.length ? 0 : turning.length * CHAIN > topOf(f) - base(f) + 1 ? 2.2 : 0.8)) * unit(v), v]) });
+    const out = loop ? (f.feet.length ? (f.at + f.feet[0][0]) / 2 : f.at) - forward * lead * unit(topOf(f)) : f.feet.reduce((x, p) => (forward > 0 ? Math.min(x, p[0]) : Math.max(x, p[0])), f.at);
+    chart.starts.push({ row: row.number, at: spot([out - forward * (1.15 + (loop ? 0 : lead) + (!turning.length ? 0 : turning.length * CHAIN > topOf(f) - base(f) + 1 ? 2.2 : 0.8)) * unit(v), v]) });
     before = row;
   });
 
@@ -287,6 +304,9 @@ export function layChart(pattern: Pattern, part: Part): Chart {
   /** Whether a round leaves much of its circle empty. */
   function sparse(row: PartRow, last: PartRow): boolean {
     const line = row.stitches.map((id) => stitches[id]).filter((s) => s.counted), worked = line.filter((s) => !free(s));
+    // A round behind petals goes back to an earlier one, and starts no sides. Nor does one around petals or leaves, which are flat.
+    if (chart.behind || !worked.some((s) => s.anchors.some((a) => last.stitches.includes(a.stitch)))) return false;
+    if (last.stitches.some((id) => stitches[id].kind !== "slst" && stitches[id].anchors.some((a) => last.stitches.includes(a.stitch)))) return false;
     const r = Math.max(...last.stitches.map((id) => tops.get(`${id}`)![1])) + worked.reduce((t, s) => t + (TALL[s.kind] ?? 1), 0) / Math.max(1, worked.length);
     return line.length + SLOT < 0.72 * TAU * r;
   }
@@ -304,7 +324,8 @@ export function layChart(pattern: Pattern, part: Part): Chart {
     const bend: Spot = [Math.max(from[0], to[0], r) + 2.2, (from[1] + to[1]) / 2];
     chart.link = Array.from({ length: 33 }, (_, i): Spot => { const t = i / 32, u = 1 - t; return [u * u * from[0] + 2 * u * t * bend[0] + t * t * to[0], u * u * from[1] + 2 * u * t * bend[1] + t * t * to[1]]; });
   }
-  if (motif) settle(chart, pattern);
+  if (motif && !chart.behind) settle(chart, pattern);
+  if (rounds) clear(chart);
   if (!rounds) chart.leftward = mirror * (part.rows[1] ?? part.rows[0]).direction < 0;
   return chart;
 }
@@ -383,6 +404,7 @@ function settle(chart: Chart, pattern: Pattern): void {
   const start = flat[last[0]], quarter = Math.abs(start[0]) >= Math.abs(start[1]) ? (start[0] > 0 ? 0 : 2) : start[1] > 0 ? 3 : 1;
   flat = flat.map((p) => spin(p, (quarter * PI) / 2));
 
+  const kept = chart.signs.map((q) => ({ top: q.top, feet: q.feet, along: q.along })), numbers = chart.starts.map((q) => q.at);
   // The signs keep their size, so a piece drawn larger has more room between them. It grows until the
   // chains and numbers where rounds begin stand clear.
   let scale = AIRY, most = -1;
@@ -392,6 +414,49 @@ function settle(chart: Chart, pattern: Pattern): void {
     if (room > 0.45) break;
   }
   drawAt(chart, pattern, (id) => { const p = flat[at(id)]; return [p[0] * scale, p[1] * scale]; });
+  // Lace that crumples on the table has stitches out of order there, and reads better as circles.
+  if (!inOrder(chart)) {
+    chart.signs.forEach((q, i) => Object.assign(q, kept[i]));
+    chart.starts.forEach((q, i) => { q.at = numbers[i]; });
+  }
+}
+
+/** How far a number stands from the signs around it. */
+const CLEAR = 0.75;
+
+/** Moves the numbers that stand on a sign to the nearest clear place, in or out from the middle. */
+function clear(chart: Chart): void {
+  const lines = chart.signs.flatMap((q) => (q.feet.length ? q.feet : [[q.top[0] + q.along[0] * 0.3, q.top[1] + q.along[1] * 0.3] as Spot, [q.top[0] - q.along[0] * 0.3, q.top[1] - q.along[1] * 0.3] as Spot]).map((f): [Spot, Spot] => [q.top, f]));
+  const room = (p: Spot) => lines.reduce((m, [a, b]) => {
+    const x = b[0] - a[0], y = b[1] - a[1], t = Math.max(0, Math.min(1, ((p[0] - a[0]) * x + (p[1] - a[1]) * y) / (x * x + y * y || 1)));
+    return Math.min(m, length(a[0] + x * t - p[0], a[1] + y * t - p[1]));
+  }, Infinity);
+  for (const start of chart.starts) {
+    const p = start.at, r = length(...p);
+    let best = room(p);
+    if (best > CLEAR || !r) continue;
+    for (let k = 1; k <= 15 && best <= CLEAR; k++) for (const step of [0.2 * k, -0.2 * k]) for (const aside of [0, -0.3]) {
+      const at: Spot = [p[0] + (p[0] * step - p[1] * aside) / r, p[1] + (p[1] * step + p[0] * aside) / r], here = r + step > 0.3 ? room(at) : 0;
+      if (here > best) { best = here; start.at = at; }
+    }
+  }
+}
+
+/** Whether each round goes once around the middle from its number, without a step back. */
+function inOrder(chart: Chart): boolean {
+  return chart.part.rows.slice(1).every((row) => {
+    const start = chart.starts.find((q) => q.row === row.number)?.at, mine = new Set(row.stitches);
+    const line = chart.signs.filter((q) => mine.has(q.stitch.id) && q.stitch.counted && q.feet.length && !q.stitch.anchors.some((a) => mine.has(a.stitch))).sort((a, b) => a.stitch.id - b.stitch.id);
+    if (!start) return true;
+    let last = -1;
+    return line.every((q) => {
+      const x = (q.top[0] + q.feet[0][0]) / 2, y = (q.top[1] + q.feet[0][1]) / 2, across = (start[0] * y - start[1] * x) * row.direction, on = start[0] * x + start[1] * y, all = Math.abs(across) + Math.abs(on);
+      // Grows with the angle from the number, from 0 to 4.
+      const way = across >= 0 ? 1 - on / all : 3 + on / all, ahead = way > last;
+      last = way;
+      return ahead;
+    });
+  });
 }
 
 /** Puts the signs of a motif to their places, and tells how much room there is where rounds begin. */

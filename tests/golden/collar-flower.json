@@ -1,0 +1,68 @@
+{
+  "steps": 101,
+  "measurements": {
+    "boundsCm": {
+      "x": 6.824,
+      "y": 0,
+      "z": 6.826
+    },
+    "parts": [
+      {
+        "id": "flower",
+        "boundsCm": {
+          "x": 6.824,
+          "y": 0,
+          "z": 6.826
+        },
+        "stitches": 264
+      }
+    ],
+    "rows": [
+      {
+        "part": "flower",
+        "row": 0,
+        "stitches": 4,
+        "circumferenceCm": 0.997
+      },
+      {
+        "part": "flower",
+        "row": 1,
+        "stitches": 24,
+        "circumferenceCm": 6.339
+      },
+      {
+        "part": "flower",
+        "row": 2,
+        "stitches": 32,
+        "circumferenceCm": 7.614
+      },
+      {
+        "part": "flower",
+        "row": 3,
+        "stitches": 56,
+        "circumferenceCm": 12.883
+      },
+      {
+        "part": "flower",
+        "row": 4,
+        "stitches": 148,
+        "circumferenceCm": 38.025
+      }
+    ],
+    "strainMax": 0.1181,
+    "strainP95": 0.0935,
+    "hotSpots": []
+  },
+  "sha256": {
+    "positions": "85d383b5df8c22f3058903719520b821fa49a2cc8477211e0fb71907cf3cc0be",
+    "strain": "ae6992465549f512cef1b6a4c494f3dc9aacf8c440faaf217eefe3fb5eb20e5a",
+    "svg": {
+      "model": "41554ccb81288bd931ecd68d9263c675032f7bf7e01a093d931202816e8a27ed",
+      "preview": "e198508363025dc28accf7ecf3d65ad7f5b3ff6cf4f702056fe65914f3f7f91d",
+      "front": "6a0dc15f05835449db5b61a6bdc460ca0c80cd0fa0d6e5b507e7e3326f7b6a1a",
+      "side": "f575dcc41e80c80582c18b887d8d9e60a335f9cd1d1806a79a87da19b260c520",
+      "top": "0c9ab4fbd226c8c8075d13f5828124f8dea4a4af4f67e4e59e15d6ea97a0e9f3",
+      "iso": "1cf9ea0c36210d5a97210eed5321d0ac22ee47d8982fa56a79fa153cc25bd8d0"
+    }
+  }
+}

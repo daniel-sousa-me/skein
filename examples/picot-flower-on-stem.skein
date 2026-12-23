@@ -1,0 +1,49 @@
+# A flower of six open petals edged with picots, on a stem with picots along both sides.
+pattern "Picot flower on a stem"
+author "Isabella Beeton"
+license public domain
+source "Beeton's Book of Needlework, 1870, D'Oyley No. 10, motif No. 2. https://www.gutenberg.org/ebooks/15147"
+assumed "The original names Boar's Head cotton No. 20 and no hook, gauge or colour: the hook, the gauge and the colours are chosen here."
+yarn red: thread #d6504f
+yarn green: thread #5d9a56
+hook 1.5mm
+gauge 48 sc x 30 rows = 10cm
+
+part flower (rounds joined):
+  R0: ch 10, join (10)
+  R1: tch 1, [sc in ring, ch 13] x6, join (84)
+  R2: tch 1, [(sc 17) in sp] x6, join (102)
+  note "The original does not say what becomes of the last 2 of the 17 stitches on each petal: they are missed here."
+  R3: tch 1, [skip 1, [sc 2, ch 5, slst in ch 5] x6, sc 2, skip 2] x6, join (300)
+  fasten off
+
+part stem (rows):
+  note "The original goes on from the flower with this chain. Here the stem is a piece of its own, sewn on between two petals. It is green only to look like a stem: the original is in one thread."
+  R0: color green, ch 30 (30)
+  R1: tch 1, [sc 5, ch 5, slst in ch 5] x5, sc 5 (60)
+  fasten off
+
+part edge (rows):
+  note "The original gives the 5 sc and the picot five times, which takes 25 of the 30 chains: the last 5 sc are plain here. This is the other side of the same chain, worked to correspond."
+  R0: color green, on stem.R0 (30)
+  R1: tch 1, [sc 5, ch 5, slst in ch 5] x5, sc 5 (60)
+  fasten off
+
+shape:
+  lay flower
+  lay stem
+  lay edge
+  sew stem.R0[1] to flower.R3[50..51] turn 90
+  # Blocked: the stem is held straight and its picots are pulled out.
+  pin stem.R0[30] at 4.02cm 0.28cm -6.52cm strength 0.4
+  pin stem.R1[8] at 2.77cm 0.28cm -6.30cm strength 0.2
+  pin edge.R1[8] at 4.38cm 0.28cm -5.30cm strength 0.2
+  pin stem.R1[19] at 2.22cm 0.28cm -5.41cm strength 0.2
+  pin edge.R1[19] at 3.84cm 0.28cm -4.41cm strength 0.2
+  pin stem.R1[30] at 1.67cm 0.28cm -4.53cm strength 0.2
+  pin edge.R1[30] at 3.29cm 0.28cm -3.53cm strength 0.2
+  pin stem.R1[41] at 1.13cm 0.28cm -3.64cm strength 0.2
+  pin edge.R1[41] at 2.75cm 0.28cm -2.64cm strength 0.2
+  pin stem.R1[52] at 0.58cm 0.28cm -2.76cm strength 0.2
+  pin edge.R1[52] at 2.20cm 0.28cm -1.76cm strength 0.2
+  view 150 60

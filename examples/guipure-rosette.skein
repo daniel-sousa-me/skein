@@ -1,0 +1,22 @@
+# A small rosette with eight spokes and a picot edge, in imitation of old guipure lace.
+pattern "Guipure rosette"
+author "Isabella Beeton"
+license public domain
+source "Beeton's Book of Needlework, 1870, No. 286. https://www.gutenberg.org/ebooks/15147"
+assumed "The original names no hook, gauge or colour."
+yarn ochre: thread #c98a2b
+hook 1.5mm
+gauge 40 sc x 32 rows = 10cm
+
+part rosette (rounds joined):
+  R0: ch 6, join (6)
+  R1: tch 3 as dc, ch 5, slst in ch 5, ch 1, [dc in ring, ch 5, slst in ch 5, ch 1] x7, join (64)
+  R2: tch 3 as dc, ch 6, skip 7, [dc, ch 6, skip 7] x7, join (56)
+  note "The original puts all 8 single crochets of a loop over its 6 chains. Here they are spread along them."
+  R3: tch 1, [skip 1, sc 2, ch 5, slst in ch 5, (sc 2) in next, ch 5, slst in ch 5, (sc 2) in next, ch 5, slst in ch 5, sc 2] x8, join (208)
+  fasten off
+  note "The original is a trimming with 42 of these rosettes around the neck and 14 around each sleeve, joined at the middle picots of two loops, with a border along both edges."
+
+shape:
+  lay rosette
+  view 0 60

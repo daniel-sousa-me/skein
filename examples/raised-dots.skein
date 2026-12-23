@@ -1,0 +1,33 @@
+# A warm plain fabric with raised dots in even rows, for a blanket or a cushion.
+pattern "Raised dots"
+author "Thérèse de Dillmont"
+license public domain
+source "Encyclopedia of Needlework, c. 1890, fig. 430. https://www.gutenberg.org/ebooks/20776"
+assumed "The original names no hook or gauge."
+yarn plum: worsted #c79bc0
+hook 4mm
+gauge 20 sc x 22 rows = 10cm
+
+part swatch (rows):
+  R0: ch 32 (32)
+  R1: skip 1, sc 31 (31)
+  R2-R3: tch 1, sc 31 (31)
+  note "A dot is 6 dc in one stitch, closed together. The dots stand out on the right side."
+  R4: tch 1, sc 3, [dc6bobble, sc 3] x7 (31)
+  R5-R7: tch 1, sc 31 (31)
+  R8: tch 1, sc 3, [dc6bobble, sc 3] x7 (31)
+  R9-R11: tch 1, sc 31 (31)
+  R12: tch 1, sc 3, [dc6bobble, sc 3] x7 (31)
+  R13-R15: tch 1, sc 31 (31)
+  R16: tch 1, sc 3, [dc6bobble, sc 3] x7 (31)
+  R17-R19: tch 1, sc 31 (31)
+  R20: tch 1, sc 3, [dc6bobble, sc 3] x7 (31)
+  R21-R23: tch 1, sc 31 (31)
+  R24: tch 1, sc 3, [dc6bobble, sc 3] x7 (31)
+  R25-R27: tch 1, sc 31 (31)
+  fasten off
+  note "The original gives the first dots, three plain rows, and the next dots. The sample repeats this six times."
+
+shape:
+  lay swatch
+  view 25 12

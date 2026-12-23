@@ -1,0 +1,72 @@
+# A wide, flat tam-o'-shanter in single crochet, blue with a gray band and a big covered button on the crown.
+pattern "Tam-o'-shanter"
+author "Anonymous"
+license public domain
+source "Handbook of Wool Knitting and Crochet, Needlecraft Publishing Company, 1918, Tam-o'-Shanter in Double Crochet. https://www.gutenberg.org/ebooks/26113"
+assumed "The original names no hook size and no gauge. Seven more stitches in every round lie nearly flat only when the stitches are a little taller than wide, as in loose work with a large hook, so that is the gauge given here."
+yarn blue: worsted #1f6fc4
+yarn gray: worsted #b9bcc2
+hook 5mm
+gauge 20 sc x 17 rows = 10cm
+
+part crown (rounds spiral):
+  note "Double crochet in the original is single crochet today. Take both loops of every stitch."
+  R1: mr 7 (7)
+  R2: inc x7 (14)
+  R3: [sc, inc] x7 (21)
+  R4: [sc 2, inc] x7 (28)
+  R5: [sc 3, inc] x7 (35)
+  R6: [sc 4, inc] x7 (42)
+  R7: [sc 5, inc] x7 (49)
+  R8: [sc 6, inc] x7 (56)
+  R9: [sc 7, inc] x7 (63)
+  R10: [sc 8, inc] x7 (70)
+  R11: [sc 9, inc] x7 (77)
+  R12: [sc 10, inc] x7 (84)
+  R13: [sc 11, inc] x7 (91)
+  R14: [sc 12, inc] x7 (98)
+  R15: [sc 13, inc] x7 (105)
+  R16: [sc 14, inc] x7 (112)
+  R17: [sc 15, inc] x7 (119)
+  R18: [sc 16, inc] x7 (126)
+  R19: [sc 17, inc] x7 (133)
+  R20: [sc 18, inc] x7 (140)
+  R21: [sc 19, inc] x7 (147)
+  R22: [sc 20, inc] x7 (154)
+  R23: [sc 21, inc] x7 (161)
+  R24: [sc 22, inc] x7 (168)
+  R25: [sc 23, inc] x7 (175)
+  R26: [sc 24, inc] x7 (182)
+  R27: [sc 25, inc] x7 (189)
+  R28: [sc 26, inc] x7 (196)
+  R29: [sc 27, inc] x7 (203)
+  R30: [sc 28, inc] x7 (210)
+  R31: [sc 29, inc] x7 (217)
+  R32: [sc 30, inc] x7 (224)
+  note "The original widens until there are 30 stitches between the widenings, or more for a larger crown, and calls the next round the 33rd: that makes 32 stitches in each of the seven sections here. Now draw it in for the head."
+  R33: [sc 7, skip 1] x28 (196)
+  R34: [sc 6, skip 1] x28 (168)
+  R35: [sc 2, skip 1] x56 (112)
+  R36-R45: sc 112 (112)
+  note "Change to gray Angora wool, and fasten off the last round neatly."
+  R46-R47: color gray, sc 112 (112)
+
+part button (rounds spiral):
+  note "Cover a large, flat button mold. Work around and around until the circle covers the mold, say 6 rounds, then once around without widening."
+  R1: mr 8 (8)
+  R2: inc x8 (16)
+  R3: [sc, inc] x8 (24)
+  R4: [sc 2, inc] x8 (32)
+  R5: [sc 3, inc] x8 (40)
+  R6: [sc 4, inc] x8 (48)
+  R7: sc 48 (48)
+  note "Slip in the mold, then miss 1 and work 1 until the cover is closed."
+  R8: [skip 1, sc] x24 (24)
+  note "The original finishes the edge of the button and the top of the band with a knotted cord of gray Angora wool, sewn on. It is not worked here."
+
+shape:
+  stiff crown 5
+  tie button.R1[1] to crown.R1[1] 1.2cm
+  sew button.R8 to crown.R3
+  up crown.R47 to crown.R1
+  view 20 12

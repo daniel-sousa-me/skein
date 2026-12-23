@@ -1,0 +1,38 @@
+# A layered flower with five rounds of eight narrow pointed petals.
+pattern "Pointed dahlia"
+author "Isabella Beeton"
+license public domain
+source "Beeton's Book of Needlework, 1870, D'Oyley No. 5, motif No. 2. https://www.gutenberg.org/ebooks/15147"
+assumed "The original names Boar's Head cotton No. 20 and no hook, gauge or colour: the hook, the gauge and the colour are chosen here."
+yarn wine: thread #b5446e
+hook 1.5mm
+gauge 48 sc x 32 rows = 10cm
+
+part dahlia (rounds joined):
+  R0: ch 8, join (8)
+  R1: tch 1, [sc in ring, ch 5] x8, join (48)
+  note "Each point: make the chains, miss the one next to the hook, and work back along the others, one stitch into each, toward the round. The chain numbers count from the hook over the stitches just made as well, so 2, 4, 6 are the 2nd, 3rd and 4th chain."
+  note "Rounds 3, 5, 7 and 9 are rings of chains that lie behind the points: skip the points and work each sc over the sc of the ring of chains before it. The next points go between them, into the chains."
+  R2: tch 1, [sc, skip 5, ch 6, sc in ch 2, sc in ch 4, dc in ch 6, dc in ch 8, dc in ch 10] x8, join (96)
+  R3: tch 1, skip 12, sc in dahlia.R1[1], ch 5, skip 12, sc in dahlia.R1[7], ch 5, skip 12, sc in dahlia.R1[13], ch 5, skip 12, sc in dahlia.R1[19], ch 5, skip 12, sc in dahlia.R1[25], ch 5, skip 12, sc in dahlia.R1[31], ch 5, skip 12, sc in dahlia.R1[37], ch 5, skip 12, sc in dahlia.R1[43], ch 5, join (48)
+  R4: tch 1, [sc in sp, ch 7, sc in ch 2, sc in ch 4, dc in ch 6, dc in ch 8, dc in ch 10, tr in ch 12] x8, join (112)
+  R5: tch 1, skip 14, sc in dahlia.R3[1], ch 5, skip 14, sc in dahlia.R3[7], ch 5, skip 14, sc in dahlia.R3[13], ch 5, skip 14, sc in dahlia.R3[19], ch 5, skip 14, sc in dahlia.R3[25], ch 5, skip 14, sc in dahlia.R3[31], ch 5, skip 14, sc in dahlia.R3[37], ch 5, skip 14, sc in dahlia.R3[43], ch 5, join (48)
+  R6: tch 1, [sc in sp, ch 7, sc in ch 2, sc in ch 4, dc in ch 6, dc in ch 8, dc in ch 10, tr in ch 12] x8, join (112)
+  R7: tch 1, skip 14, sc in dahlia.R5[1], ch 6, skip 14, sc in dahlia.R5[7], ch 6, skip 14, sc in dahlia.R5[13], ch 6, skip 14, sc in dahlia.R5[19], ch 6, skip 14, sc in dahlia.R5[25], ch 6, skip 14, sc in dahlia.R5[31], ch 6, skip 14, sc in dahlia.R5[37], ch 6, skip 14, sc in dahlia.R5[43], ch 6, join (56)
+  R8: tch 1, [sc in sp, ch 8, sc in ch 2, sc in ch 4, dc in ch 6, dc in ch 8, dc in ch 10, tr in ch 12, tr in ch 14] x8, join (128)
+  R9: tch 1, skip 16, sc in dahlia.R7[1], ch 6, skip 16, sc in dahlia.R7[8], ch 6, skip 16, sc in dahlia.R7[15], ch 6, skip 16, sc in dahlia.R7[22], ch 6, skip 16, sc in dahlia.R7[29], ch 6, skip 16, sc in dahlia.R7[36], ch 6, skip 16, sc in dahlia.R7[43], ch 6, skip 16, sc in dahlia.R7[50], ch 6, join (56)
+  R10: tch 1, [sc in sp, ch 8, sc in ch 2, sc in ch 4, dc in ch 6, dc in ch 8, dc in ch 10, tr in ch 12, tr in ch 14] x8, join (128)
+  fasten off
+
+shape:
+  lay dahlia
+  # Blocked: each repeat is pinned out to the same measure, as lace is on a board.
+  pin dahlia.R10[8] at 3.04cm 0cm -0.99cm strength 0.4
+  pin dahlia.R10[24] at 1.45cm 0cm -2.85cm strength 0.4
+  pin dahlia.R10[40] at -0.99cm 0cm -3.04cm strength 0.4
+  pin dahlia.R10[56] at -2.85cm 0cm -1.45cm strength 0.4
+  pin dahlia.R10[72] at -3.04cm 0cm 0.99cm strength 0.4
+  pin dahlia.R10[88] at -1.45cm 0cm 2.85cm strength 0.4
+  pin dahlia.R10[104] at 0.99cm 0cm 3.04cm strength 0.4
+  pin dahlia.R10[120] at 2.85cm 0cm 1.45cm strength 0.4
+  view 0 60

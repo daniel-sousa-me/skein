@@ -60,9 +60,10 @@ export function symbolColors(yarn: Rgb): { sign: Rgb; fabric: Rgb } {
   return { sign: mix(yarn, INK_, Math.max(0, light - 0.3) * 0.75), fabric: mix(yarn, WHITE, 0.62 - 0.25 * light) };
 }
 
-/** Triangles of closed fabric, three stitches each. Between loose chains there is a hole. */
-export function fabric(pattern: Pattern, faces: ArrayLike<number>): number[] {
+/** Triangles of closed fabric, three stitches each. Between loose chains there is a hole. Among strands of yarn (`soft`), only stuffing fills the gaps between the loops: through other fabric one can see. */
+export function fabric(pattern: Pattern, faces: ArrayLike<number>, soft = false): number[] {
+  const full = new Set(pattern.cues.flatMap((c) => (c.type === "stuff" ? c.parts : [])));
   const loose = (i: number) => pattern.stitches[i].anchors.length === 0 && pattern.stitches[i].kind === "ch", out: number[] = [];
-  for (let t = 0; t < faces.length; t += 3) if (![0, 1, 2].some((k) => loose(faces[t + k]))) out.push(faces[t], faces[t + 1], faces[t + 2]);
+  for (let t = 0; t < faces.length; t += 3) if ((!soft || full.has(pattern.stitches[faces[t]].part)) && ![0, 1, 2].some((k) => loose(faces[t + k]))) out.push(faces[t], faces[t + 1], faces[t + 2]);
   return out;
 }

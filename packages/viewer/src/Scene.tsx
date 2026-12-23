@@ -554,12 +554,7 @@ class YarnMesh {
 
     // The gaps between plain bars stay open.
     this.skin.visible = look !== "clear";
-    this.triangles = fabric(pattern, buildModel(pattern).faces);
-    if (soft) {
-      // Only stuffing fills the gaps between the loops. Through other fabric one can see.
-      const full = new Set(pattern.cues.flatMap((c) => (c.type === "stuff" ? c.parts : [])));
-      this.triangles = this.triangles.filter((_, i) => full.has(pattern.stitches[this.triangles[i - (i % 3)]].part));
-    }
+    this.triangles = fabric(pattern, buildModel(pattern).faces, soft);
     this.skin.geometry.dispose();
     this.skin.geometry = new THREE.BufferGeometry();
     for (const name of ["position", "color"]) this.skin.geometry.setAttribute(name, new THREE.BufferAttribute(new Float32Array(3 * pattern.stitches.length), 3));

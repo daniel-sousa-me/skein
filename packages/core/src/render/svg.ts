@@ -28,7 +28,7 @@ export function renderSvg(pattern: Pattern, sim: SimResult, opts: SvgOptions): s
     bottom = Math.min(bottom, py[i]); top = Math.max(top, py[i]);
     far = Math.min(far, depth[i]); near = Math.max(near, depth[i]);
   }
-  const extra = accessories(pattern, x, camera.sky);
+  const extra = accessories(pattern, x, camera.sky, false);
   const spots = Array.from({ length: extra.positions.length / 3 }, (_, i) => [camera.right, camera.up, camera.eye].map((axis) => extra.positions[3 * i] * axis[0] + extra.positions[3 * i + 1] * axis[1] + extra.positions[3 * i + 2] * axis[2]));
   for (const [u, v] of spots) { left = Math.min(left, u); rightmost = Math.max(rightmost, u); bottom = Math.min(bottom, v); top = Math.max(top, v); }
   if (n === 0) left = rightmost = bottom = top = far = near = 0;

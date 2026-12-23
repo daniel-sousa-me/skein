@@ -1,0 +1,29 @@
+# A round lace motif that alternates loops of chains with small solid scallops, made for an antimacassar.
+pattern "Antimacassar circle"
+author "Isabella Beeton"
+license public domain
+source "Beeton's Book of Needlework, 1870, No. 276. https://www.gutenberg.org/ebooks/15147"
+assumed "The original names the cotton but no hook, gauge or colour."
+yarn blue: thread #4f7fb0
+hook 1.5mm
+gauge 40 sc x 32 rows = 10cm
+
+part circle (rounds joined):
+  R0: ch 4, join (4)
+  R1: (tch 3 as dc, ch 1, dc) in next, ch 1, [(dc, ch 1, dc) in next, ch 1] x3, join (16)
+  R2: (tch 3 as dc, dc 2) in next, ch 2, skip 1, [(dc 3) in next, ch 2, skip 1] x7, join (40)
+  R3: tch 1, [sc in sp, ch 7] x8, join (64)
+  R4: tch 1, [(sc 2, dc 5, sc 2) in sp] x8, join (72)
+  R5: tch 3 as dc, ch 9, skip 8, [dc, ch 9, skip 8] x7, join (80)
+  note "In rounds 6 and 8 the original gives only the 4 chains between the single crochets. The slip stitch that closes each of them into a picot is added. The small loop at the end of each scallop in round 6 comes first here, so that round 7 can begin there."
+  note "The 5 chains between the scallops are closed into a small loop with a slip stitch in the 2nd of them."
+  R6: [ch 5, slst in ch 4, ch 1, skip 1, sc 2, ch 4, slst in ch 4, sc 2, ch 4, slst in ch 4, (sc 2) in next, ch 4, slst in ch 4, sc 2, ch 4, slst in ch 4, sc 2] x8, join (296)
+  note "Each double crochet goes into the tip of a small loop."
+  R7: [skip 3, dc, ch 12, skip 33] x8, join (104)
+  R8: [skip 1, sc 2, ch 4, slst in ch 4, sc 2, ch 1, skip 1, (sc, dc 5, sc) in next, ch 1, skip 1, sc 2, ch 4, slst in ch 4, sc 2, ch 5, skip 1] x8, join (256)
+  fasten off
+  note "The original sews 120 of these circles together, 12 in the length and 10 in the width, and hangs tassels around the edge."
+
+shape:
+  lay circle
+  view 0 60

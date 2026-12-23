@@ -1,0 +1,116 @@
+{
+  "steps": 403,
+  "measurements": {
+    "boundsCm": {
+      "x": 8.398,
+      "y": 3.271,
+      "z": 8.814
+    },
+    "parts": [
+      {
+        "id": "dahlia",
+        "boundsCm": {
+          "x": 8.398,
+          "y": 3.271,
+          "z": 8.814
+        },
+        "stitches": 2465
+      }
+    ],
+    "rows": [
+      {
+        "part": "dahlia",
+        "row": 0,
+        "stitches": 20,
+        "circumferenceCm": 5.009
+      },
+      {
+        "part": "dahlia",
+        "row": 1,
+        "stitches": 30,
+        "circumferenceCm": 6.497
+      },
+      {
+        "part": "dahlia",
+        "row": 2,
+        "stitches": 36,
+        "circumferenceCm": 7.96
+      },
+      {
+        "part": "dahlia",
+        "row": 3,
+        "stitches": 108,
+        "circumferenceCm": 26.73
+      },
+      {
+        "part": "dahlia",
+        "row": 4,
+        "stitches": 111,
+        "circumferenceCm": 27.417
+      },
+      {
+        "part": "dahlia",
+        "row": 5,
+        "stitches": 144,
+        "circumferenceCm": 33.922
+      },
+      {
+        "part": "dahlia",
+        "row": 6,
+        "stitches": 180,
+        "circumferenceCm": 42.99
+      },
+      {
+        "part": "dahlia",
+        "row": 7,
+        "stitches": 216,
+        "circumferenceCm": 50.749
+      },
+      {
+        "part": "dahlia",
+        "row": 8,
+        "stitches": 252,
+        "circumferenceCm": 59.614
+      },
+      {
+        "part": "dahlia",
+        "row": 9,
+        "stitches": 288,
+        "circumferenceCm": 68.268
+      },
+      {
+        "part": "dahlia",
+        "row": 10,
+        "stitches": 324,
+        "circumferenceCm": 77.312
+      },
+      {
+        "part": "dahlia",
+        "row": 11,
+        "stitches": 360,
+        "circumferenceCm": 87.127
+      },
+      {
+        "part": "dahlia",
+        "row": 12,
+        "stitches": 396,
+        "circumferenceCm": 97.749
+      }
+    ],
+    "strainMax": 0.0429,
+    "strainP95": 0.0209,
+    "hotSpots": []
+  },
+  "sha256": {
+    "positions": "b35c6ee95dbba4d4ab3822c0a2ff1c8d8c4424dd6a10b9f15f4692dab5def405",
+    "strain": "dfce15ba1403c90e908db5fc4e822da85fe04a84a2b51a2b057f36e624c24201",
+    "svg": {
+      "model": "05eb75994b53f516f902b3566553e6ca40256956346c713a6517f836f0e7a2d6",
+      "preview": "5fa7e260be167abfc753064c951da4ea3de106d9e802fdb9af3e7b22003c9129",
+      "front": "92895ce0a7220eb5b446574177b2b04ea936307c909d08a5d044e6a9db7835f3",
+      "side": "f1605e1ecc97ebe5b4674b68f965604048105b2ff516c2c885c3eac0c356adc2",
+      "top": "fc80970f455715ebfb877bc24c2f5a1ab6cd507af61e638cb8f10ba95e64e0a4",
+      "iso": "66e9728a6617876c407a5dcc3e05901518e4925049fc4d544393d0677ce0551c"
+    }
+  }
+}

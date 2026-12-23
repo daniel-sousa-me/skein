@@ -11,7 +11,7 @@
 - Fio: white, worsted, creme (#f4f1ea), cerca de 6 m
 - Fio: yellow, worsted, mostarda (#f2b61f), cerca de 8 m
 - Agulha: 3.5 mm
-- Olhos de segurança: 2 x 4 mm
+- Olhos de segurança: 2 x 5 mm
 - Enchimento
 - Agulha de lã sem bico, para coser e esconder as pontas
 - Marcador de pontos, ou um pedaço de outro fio, para o início de cada volta
@@ -100,7 +100,7 @@ Rematar.
 - Body: encher com firmeza.
 - Coser flipper 1 a: body, volta 10, do ponto 20 ao 23.
 - Coser flipper 2 a: body, volta 11, do ponto 11 ao 14.
-- Coser foot 1 a: body, volta 22, ponto 2.
-- Coser foot 2 a: body, volta 22, ponto 5.
-- Fixar um olho de 4 mm em: body, volta 5, ponto 2.
-- Fixar um olho de 4 mm em: body, volta 5, ponto 4.
+- Coser foot 1 a: body, volta 20, ponto 2.
+- Coser foot 2 a: body, volta 20, ponto 7.
+- Fixar um olho de 5 mm em: body, volta 5, ponto 2.
+- Fixar um olho de 5 mm em: body, volta 5, ponto 4.

@@ -2,6 +2,7 @@ import { cos, PI, sin, TAU } from "../math/trig.js";
 import { buildModel } from "../sim/model.js";
 import { add, cross, dot, length, scale, sub, type Vec } from "../sim/place.js";
 import type { Cut, Pattern } from "../types.js";
+import { ballTop } from "./tubes.js";
 import { parseColor, type Rgb } from "./segments.js";
 
 /** What is not crochet: eyes, beads, glued shapes and embroidery, as triangles in mm. */
@@ -24,8 +25,11 @@ const FINE = 3.5;
 
 const facesOf = new WeakMap<Pattern, Int32Array>();
 
-/** `sky` is the way up, which is where the pupils of googly eyes fall away from. */
-export function accessories(pattern: Pattern, x: ArrayLike<number>, sky: Vec): Accessories {
+/**
+ * `sky` is the way up, which is where the pupils of googly eyes fall away from. A picture that draws bobbles
+ * without their ball says so with `raised`.
+ */
+export function accessories(pattern: Pattern, x: ArrayLike<number>, sky: Vec, raised = true): Accessories {
   const out: Accessories = { positions: [], normals: [], colors: [], glossy: [], painted: [] };
   const cues = pattern.cues.filter((c) => c.type === "eye" || c.type === "bead" || c.type === "glue" || c.type === "embroider");
   if (!cues.length) return out;
@@ -50,6 +54,13 @@ export function accessories(pattern: Pattern, x: ArrayLike<number>, sky: Vec): A
   };
   const mm = (id: number) => pattern.contexts[stitches[id].context].stitchMm;
 
+  /** Where something lies on a stitch, `out` stitch widths above the fabric. On a bobble it lies on top of the ball. */
+  const seat = (id: number, out: number): Vec => {
+    const { n } = frame(id), s = stitches[id], base = s.anchors[0]?.stitch;
+    if (!raised || !s.pops || base === undefined) return add(at(id), scale(n, out * mm(id)));
+    return add(scale(add(at(id), at(base)), 0.5), scale(n, s.pops * ballTop(pattern, s) * mm(id)));
+  };
+
   const triangle = (p: Vec[], n: Vec[], color: Rgb, glossy: boolean, painted = false) => {
     const turned = dot(cross(sub(p[1], p[0]), sub(p[2], p[0])), add(add(n[0], n[1]), n[2])) < 0;
     for (const k of turned ? [0, 2, 1] : [0, 1, 2]) { out.positions.push(...p[k]); out.normals.push(...n[k]); }
@@ -67,7 +78,7 @@ export function accessories(pattern: Pattern, x: ArrayLike<number>, sky: Vec): A
 
   /** Half an egg on the fabric: `r` wide, `h` high, and sunk in a little so that no gap shows. */
   const dome = (id: number, r: number, h: number, color: Rgb) => {
-    const { n, column, row } = frame(id), c = add(at(id), scale(n, 0.2 * mm(id)));
+    const { n, column, row } = frame(id), c = seat(id, 0.2);
     const surface = (u: number, v: number, lift = 1): [Vec, Vec] => {
       const w = Math.sqrt(Math.max(0, 1 - (u * u + v * v) / (r * r)));
       const p = add(c, add(scale(add(scale(row, u), scale(column, v)), lift), scale(n, h * w * lift)));
