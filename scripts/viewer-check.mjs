@@ -205,18 +205,18 @@ try {
     await phone.getByLabel("Names of stitches").selectOption("us");
     await phone.getByRole("button", { name: "Start making" }).click();
     const now = phone.locator(".open"), row = async () => `${await now.locator(".n").innerText()}: ${await now.locator(".open-words").innerText()}`, next = phone.getByRole("button", { name: "Next stitch" }), at = phone.locator(".count"), count = async () => (await at.innerText()).split("\n").slice(0, 2).join(" "), done = phone.getByRole("button", { name: "Round done" });
-    await phone.getByText(/^Make the stitch in the middle/).waitFor();
+    await phone.getByText(/^Make the marked stitch/).waitFor();
     await phone.getByRole("button", { name: "How to: Magic ring" }).click();
     await snap(phone, "phone-guide");
     await phone.keyboard.press("Escape");
     // A row is in symbols or in words, and the choice is kept.
     assert.equal(await now.locator(".open-words").count(), 0);
-    assert.ok(await phone.locator(".row .strip").count() > 3);
+    assert.ok(await phone.locator(".row .signs").count() > 3);
     await phone.getByRole("button", { name: "Show words" }).click();
-    assert.equal(await phone.locator(".strip, .tape").count(), 0);
+    assert.equal(await phone.locator(".strip, .tape, .signs").count(), 0);
     for (let i = 0; i < 6; i++) await next.click();
     await phone.getByText("Count them, then go on").waitFor();
-    assert.equal(await phone.getByText(/^Make the stitch in the middle/).count(), 0);
+    assert.equal(await phone.getByText(/^Make the marked stitch/).count(), 0);
     await phone.getByRole("button", { name: "Go on", exact: true }).click();
     assert.match(await row(), /^2: Repeat 1 of 6\s+increase/i);
     for (let i = 0; i < 6; i++) await done.click();
@@ -448,7 +448,7 @@ try {
     assert.match(await chart.locator(".what .unseen").textContent(), /^single crochet in red$/i);
     // What is made has the colour of its yarn, and what is to come has a band of it.
     assert.deepEqual(await chart.locator(".row[data-past] .strip").last().locator(".made").evaluateAll((all) => all.map((p) => p.getAttribute("fill")).sort()), ["rgb(200 55 61)", "rgb(239 233 220)"]);
-    assert.ok(await chart.locator(".open .tape rect[fill='rgb(200 55 61)']").count() > 0);
+    assert.ok(await chart.locator(".open .signs rect[fill='rgb(200 55 61)']").count() > 0);
     await snap(chart, "phone-chart");
   });
   await chart.context().close();

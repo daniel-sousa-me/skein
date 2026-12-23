@@ -363,9 +363,9 @@ describe("holding the work", () => {
       expect(row(2).phrases![1]).toMatchObject({ times: 6, phrases: [{ times: 2, phrases: [{ text: "sc" }, { text: "hdc" }] }, { text: "sc 2" }] });
       expect(row(2).moves[4].path).toEqual([{ item: 1, at: 1, of: 6 }, { item: 0, at: 2, of: 2 }, { item: 1 }]);
       expect(row(3).phrases![1].phrases).toEqual([
-        { text: "sc", item: 0 }, { text: "skip 2", item: 2, edge: "first" },
+        { text: "sc", item: 0 }, { text: "skip 2", skip: 2, item: 2, edge: "first" },
         { text: "in next st", item: 2, place: true, phrases: [{ text: "dc 2", item: 0 }, { text: "ch 1", item: 1 }, { text: "dc 2", item: 2 }] },
-        { text: "skip 2", item: 2, edge: "last" },
+        { text: "skip 2", skip: 2, item: 2, edge: "last" },
       ]);
       expect(row(5).phrases![1].phrases![2]).toMatchObject({ place: true, phrases: [{ text: "sc" }, { times: 1, phrases: [{ text: "ch 1" }, { text: "sc" }] }] });
     });

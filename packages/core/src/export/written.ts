@@ -39,6 +39,10 @@ export interface Phrase {
   item?: number;
   /** What makes no stitch goes with the first or the last move of the phrase that has the same number. */
   edge?: "first" | "last";
+  /** What such an edge is, for those who draw it: stitches skipped, a yarn taken up, or the work turned. */
+  skip?: number;
+  yarn?: string;
+  turn?: true;
   /** The instructions of a block. */
   phrases?: Phrase[];
   /** A block that is repeated, how often. */
@@ -285,12 +289,12 @@ class Writer {
     let turn = !rounds && index > 0;
     const list = (items: Item[], path: number[]): Phrase[] => {
       const out: Phrase[] = [], top = !path.length;
-      let before: string[] = [];
-      const add = (p: Phrase) => { out.push(...before.map((text): Phrase => ({ text, item: p.item, edge: "first" })), p); before = []; };
+      let before: Phrase[] = [];
+      const add = (p: Phrase) => { out.push(...before.map((b): Phrase => ({ ...b, item: p.item, edge: "first" })), p); before = []; };
       items.forEach((it, item) => {
         if (top && first && it === head && it.type === "color") return;
-        if (top && turn && it.type !== "tch" && it.type !== "color") { if (index > 1) before.push(this.say(how)); turn = false; }
-        if (it.type === "skip" || it.type === "color") { before.push(this.item(it, rounds)); return; }
+        if (top && turn && it.type !== "tch" && it.type !== "color") { if (index > 1) before.push({ text: this.say(how), ...(how === "turn" && { turn: true as const }) }); turn = false; }
+        if (it.type === "skip" || it.type === "color") { before.push({ text: this.item(it, rounds), ...(it.type === "skip" ? { skip: it.n } : { yarn: it.yarn }) }); return; }
         const here = [...path, item];
         if (it.type === "repeat") {
           const of = moves.filter((m) => here.every((n, k) => m.path?.[k]?.item === n)).map((m) => m.path![path.length].of ?? 1);
@@ -299,15 +303,15 @@ class Writer {
           return;
         }
         if (it.type === "group" && (it.items.length > 1 || it.items[0].type === "repeat")) {
-          if (rounds && it.items[0].type === "tch" && it.target.type === "sp") before.push(this.say("toSpace", { st: this.term("slst") }));
+          if (rounds && it.items[0].type === "tch" && it.target.type === "sp") before.push({ text: this.say("toSpace", { st: this.term("slst") }) });
           add({ text: this.into("", it.target, rounds).replace(/^[\s,]+/, ""), item, place: true, phrases: list(it.items, here) });
           return;
         }
-        add({ text: `${this.item(it, rounds)}${top && turn && it.type === "tch" ? `, ${this.say(how)}` : ""}`, item });
+        add({ text: `${this.item(it, rounds)}${top && turn && it.type === "tch" ? `, ${this.say(how)}` : ""}`, item, ...(top && turn && how === "turn" && it.type === "tch" && { turn: true as const }) });
         if (top && it.type === "tch") turn = false;
       });
       const last = out[out.length - 1]?.item;
-      out.push(...before.map((text): Phrase => ({ text, ...(last !== undefined && { item: last, edge: "last" as const }) })));
+      out.push(...before.map((b): Phrase => ({ ...b, ...(last !== undefined && { item: last, edge: "last" as const }) })));
       return out;
     };
     const items = this.coloured(row.items), all = list(items, []);

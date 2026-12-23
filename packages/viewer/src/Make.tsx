@@ -1,6 +1,7 @@
 import { guide, techniques, yarnColor, type Pattern, type Terms, type WorkStep } from "@skein/core";
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { drawable, Signs } from "./Signs.js";
 import { Lines, Said } from "./Phrases.js";
 import { duration, rowWord, shareOf, useTime } from "./progress.js";
 import { markColors } from "./Scene.js";
@@ -69,17 +70,25 @@ export function Make({ id, pattern, steps, index, done, terms, notes, stage, onG
 
   // The row in hand always comes to rest in the same place, one row from the top. The name of its piece is on the model.
   const [away, setAway] = useState<"up" | "down">(), [top, setTop] = useState(0), first = useRef(true);
+  /** Where the list is going while it still moves, so that quick taps do not stop it halfway. */
+  const goal = useRef<{ top: number; until: number }>(undefined);
   const settle = useCallback((smooth: boolean) => {
     const at = block.current, before = at?.previousElementSibling as HTMLElement | null;
-    if (at) list.current!.scrollTo({ top: at.offsetTop - (list.current!.clientHeight < at.offsetHeight + 60 || before?.classList.contains("part-name") ? 0 : before?.offsetHeight ?? 0), behavior: smooth && !matchMedia("(prefers-reduced-motion: reduce)").matches ? "smooth" : "instant" });
+    if (!at) return;
+    const top = at.offsetTop - (list.current!.clientHeight < at.offsetHeight + 60 || before?.classList.contains("part-name") ? 0 : before?.offsetHeight ?? 0);
+    goal.current = { top, until: performance.now() + 700 };
+    list.current!.scrollTo({ top, behavior: smooth && !matchMedia("(prefers-reduced-motion: reduce)").matches ? "smooth" : "instant" });
   }, []);
   useLayoutEffect(() => { if (!wide) return; settle(!first.current && Math.abs(index - began.current.index) < 4); first.current = false; began.current = { index, done }; }, [index, wide, big, form, settle]);
-  // In a long row in words, the line in hand is kept in sight.
+  // In a long row, what is in hand is kept in sight.
   useEffect(() => {
-    const l = list.current!, now = block.current?.querySelectorAll<HTMLElement>(".phrases [data-now]");
+    const l = list.current!, now = block.current?.querySelectorAll<HTMLElement>(":is(.phrases, .open-signs) [data-now]");
     if (!now?.length || away) return;
-    const a = { top: now[0].getBoundingClientRect().top, bottom: now[now.length - 1].getBoundingClientRect().bottom }, b = l.getBoundingClientRect(), by = a.bottom + 56 > b.bottom ? a.bottom + 56 - b.bottom : a.top < b.top ? a.top - b.top - 56 : 0;
-    if (by) l.scrollBy({ top: by, behavior: "smooth" });
+    const from = goal.current && performance.now() < goal.current.until ? goal.current.top : l.scrollTop, zero = l.getBoundingClientRect().top - l.scrollTop;
+    const a = now[0].getBoundingClientRect().top - zero, b = now[now.length - 1].getBoundingClientRect().bottom - zero, top = b + 56 > from + l.clientHeight ? b + 56 - l.clientHeight : a < from ? Math.max(0, a - 56) : from;
+    if (top === from) return;
+    goal.current = { top, until: performance.now() + 700 };
+    l.scrollTo({ top, behavior: "smooth" });
   /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [done, index, form]);
   useEffect(() => { if (away) settle(true); /* only when the work goes on */ /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [done]);
   const scrolled = () => {
@@ -111,18 +120,16 @@ export function Make({ id, pattern, steps, index, done, terms, notes, stage, onG
             <div key={s.id} ref={block} data-step={i} className="open" data-counts={counts || undefined} aria-current="step">
               {counts && <div className="open-head">
                 <span className="n">{number ?? <Icon name="hook" />}</span>
-                {!signs && <Count pattern={pattern} step={step} done={done} plain />}
-                {!signs && help}
+                <Count pattern={pattern} step={step} done={done} plain={!signs || drawable(step)} />
+                {help}
                 <button type="button" className="square" aria-label={signs ? "Show words" : "Show symbols"} title={signs ? "Show words" : "Show symbols"} onClick={() => change({ rows: signs ? "words" : "symbols" })}><Icon name={signs ? "words" : "symbols"} /></button>
               </div>}
-              {counts && (signs ? <Tape line={line} done={done} wide={wide} big={big} onMove={(m) => jump(index, m)} /> : <div className="open-words" lang={lang}>{step.phrases ? <Lines phrases={step.phrases} move={move} full={full} /> : <p>{words}</p>}</div>)}
-              {(signs || !counts || !move) && <div className="say" aria-live="polite">
+              {counts && (signs ? drawable(step) ? <div className="open-signs"><Signs pattern={pattern} step={step} line={line} done={done} p={big ? 38 : 30} onMove={(m) => jump(index, m)} /></div> : <Tape line={line} done={done} wide={wide} big={big} onMove={(m) => jump(index, m)} /> : <div className="open-words" lang={lang}>{step.phrases ? <Lines phrases={step.phrases} move={move} full={full} /> : <p>{words}</p>}</div>)}
+              {(signs || !counts || !move) && <div className="say" data-signs={(signs && counts) || undefined} aria-live="polite">
                 {counts && !signs ? <div className="what"><b>{total ? "Count them, then go on" : "Go on when you are ready"}</b></div> : counts ? <>
-                  <Count pattern={pattern} step={step} done={done} />
                   <div className="what" data-signs lang={lang}>
                     {!move ? <b>{total ? "Count them, then go on" : "Go on when you are ready"}</b> : <><span className="unseen">{move.text}</span><b aria-hidden="true">{beside(step, done).map((t) => <span key={t}>{cap(t)}</span>)}</b></>}
                   </div>
-                  {help}
                 </> : <div className="what sentence">
                   <b lang={lang}>{sentence(step)}</b>
                   {how.length > 0 && <button type="button" className="link" onClick={() => onGuide(how[0])}>How to: {guide(how[0], terms).title}</button>}
@@ -135,7 +142,7 @@ export function Make({ id, pattern, steps, index, done, terms, notes, stage, onG
       </div>
       {away ? <button type="button" className="return square" aria-label={`Back to ${where.replace(/ of .*/, "").toLowerCase()}`} title={`Back to ${where.replace(/ of .*/, "").toLowerCase()}`} onClick={() => settle(true)}><Icon name={away} /></button>
         : left?.jump && left.to === index && <button type="button" className="return square" aria-label={origin} title={origin} onClick={undo}><Icon name="undo" /></button>}
-      {!shown && counts && !left && <p className="hint">Make the stitch in the middle, then tap <Icon name="right" />. If you would rather count yourself, make the whole {word} and tap <Icon name="down" />. <Icon name="help" /> shows what a symbol means. On the model, <i style={{ background: marks?.now }} /> is this stitch, and the pale ones are the rest of the {word}.</p>}
+      {!shown && counts && !left && <p className="hint">Make the marked stitch, then tap <Icon name="right" />. If you would rather count yourself, make the whole {word} and tap <Icon name="down" />. <Icon name="help" /> shows what a symbol means. On the model, <i style={{ background: marks?.now }} /> is this stitch, and the pale ones are the rest of the {word}.</p>}
       {/* The arrows go the way things move: up and down through the rows, left and right along the stitches. */}
       <div className="keys">
         <Key name={counts ? names[0] : "Step back"} icon="up" disabled={index === 0 && done === 0} onClick={rowBack} />
@@ -192,7 +199,7 @@ const Row = memo(function Row({ pattern, step, i, past, signs, drawn, room, big,
   return (
     <button type="button" className="row" data-step={i} data-past={past || undefined} aria-label={`Go to ${placeName(step, rowWord(pattern, step))}: ${words}`} onClick={() => onTap(i)}>
       <span className="n">{number ?? (counts && <Icon name="hook" />)}</span>
-      <span className="row-main">{line ? <Strip line={line} done={past ? Infinity : -1} room={room} big={big} /> : (!signs || !counts) && <span className="w" lang={lang}>{!counts ? sentence(step) : step.phrases ? <Said phrases={step.phrases} /> : words}</span>}</span>
+      <span className="row-main">{line && !past && drawable(step) ? <Signs pattern={pattern} step={step} line={line} p={big ? 19 : 16} /> : line ? <Strip line={line} done={past ? Infinity : -1} room={room} big={big} /> : (!signs || !counts) && <span className="w" lang={lang}>{!counts ? sentence(step) : step.phrases ? <Said phrases={step.phrases} /> : words}</span>}</span>
       <span className="c">{noted ? <Icon name="note" /> : total}</span>
     </button>
   );
@@ -209,11 +216,11 @@ function Count({ pattern, step, done, plain: alone }: { pattern: Pattern; step: 
 
 /** What the symbol of a stitch does not say: where it goes when that is not simply the next stitch, and what to do before it. */
 function beside(step: WorkStep, done: number): string[] {
-  const { text, stitches } = step.moves[done], out: string[] = [], before = BEFORE.exec(text), rest = before ? before[2] : text;
+  const { text, stitches } = step.moves[done], out: string[] = [], drawn = drawable(step), before = BEFORE.exec(text), rest = before ? before[2] : text;
   // In rows the work is turned after the chains that begin a row, before its first stitch.
   const start = step.moves.findIndex((m) => !/^(?:.+, )?\d+ (?:chains?|correntes?)\b/.test(m.text));
-  if (done === start && /, (?:turn|virar)\b/.test(step.text)) out.push(/, virar\b/.test(step.text) ? "virar primeiro" : "turn first");
-  if (before) out.push(`first ${lower(before[1])}`);
+  if (!drawn && done === start && /, (?:turn|virar)\b/.test(step.text)) out.push(/, virar\b/.test(step.text) ? "virar primeiro" : "turn first");
+  if (before && !drawn) out.push(`first ${lower(before[1])}`);
   if (stitches.length > 5) out.push(short(rest)[0].replace(/ (?:in the next stitch|no próximo ponto)$/, ""));
   else {
     const place = /(?:^|\s)((?:in|into) (?:the|a|chain) .+|(?:no|na|nos|nas|num|numa) .+)$/.exec(rest)?.[1];

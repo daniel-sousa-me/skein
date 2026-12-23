@@ -27,11 +27,19 @@ function cellOf(pattern: Pattern, move: Move): Omit<Cell, "x" | "gaps"> {
   const crowds: number[] = [];
   const chain = (some: Stitch[]) => { for (const s of some.slice(0, CHAINS)) { signs.push({ stitch: s, row: 0, feet: [], top: [x + 0.45, 0.3], along: [1, 0] }); crowds.push(1); colors.push(color(s)); x += 0.9; } };
   let fed = false;
-  for (const group of feet.values()) {
+  for (const same of feet.values()) {
+    // Chains between stitches that share a foot are part of the fan.
+    const inner = same.length > 1 ? loose.filter((s) => s.id > same[0].id && s.id < same[same.length - 1].id) : [], group = inner.length ? [...same, ...inner].sort((a, b) => a.id - b.id) : same;
+    if (inner.length) fed = true;
     // Chains in the middle of a corner are drawn in the middle.
     if (!fed && group[0].id > (loose[0]?.id ?? Infinity)) { chain(loose); fed = true; }
     const n = group.length, wide = Math.max(1, group[0].anchors.length > 1 ? 1 : n * 0.92);
     for (const [i, s] of group.entries()) {
+      if (inner.includes(s)) {
+        signs.push({ stitch: s, row: 0, feet: [], top: [x + wide / 2 + (i - (n - 1) / 2) * 0.86, (TALL[same[0].kind] ?? 1) * 0.87], along: [1, 0] });
+        crowds.push(1); colors.push(color(s));
+        continue;
+      }
       const many = s.anchors.length, h = many > 1 ? Math.max(1, TALL[s.kind] ?? 1) : TALL[s.kind] ?? 1;
       tall = Math.max(tall, h);
       signs.push({
@@ -63,9 +71,9 @@ export function lineOf(pattern: Pattern, step: WorkStep): Line {
   return { cells, units: x, gaps, mixed: Object.keys(pattern.yarns).length > 1 };
 }
 
-const n2 = (n: number) => Math.round(n * 100) / 100;
+export const n2 = (n: number) => Math.round(n * 100) / 100;
 /** A sign as a path, with its foot at `y`. */
-function sign(c: Cell, x: number, y: number, k: number, which: boolean, high = k): string {
+export function sign(c: Cell, x: number, y: number, k: number, which: boolean, high = k): string {
   let d = "";
   c.ink.forEach((p, i) => { if (c.filled[i] === which) d += p.map(([a, b], j) => `${j ? "L" : "M"}${n2(x + a * k)} ${n2(y - b * high)}`).join(""); });
   return d;
@@ -76,7 +84,7 @@ export function vee(x: number, y: number, s: number, high = s): string {
   return `M${p(0.488, 0.98)}C${p(0.325, 0.875)} ${p(0.13, 0.575)} ${p(0.05, 0.24)} ${p(0.02, 0.11)} ${p(0.095, 0.02)} ${p(0.205, 0.02)} ${p(0.315, 0.02)} ${p(0.385, 0.095)} ${p(0.415, 0.215)}L${p(0.488, 0.525)}ZM${p(0.512, 0.98)}C${p(0.675, 0.875)} ${p(0.87, 0.575)} ${p(0.95, 0.24)} ${p(0.98, 0.11)} ${p(0.905, 0.02)} ${p(0.795, 0.02)} ${p(0.685, 0.02)} ${p(0.615, 0.095)} ${p(0.585, 0.215)}L${p(0.512, 0.525)}Z`;
 }
 /** Draws what is made, one path for each colour. */
-function Made({ cells, at, plain }: { cells: Cell[]; /** Too small for an outline. */ plain?: boolean; at(c: Cell): (i: number) => string }) {
+export function Made({ cells, at, plain }: { cells: Cell[]; /** Too small for an outline. */ plain?: boolean; at(c: Cell): (i: number) => string }) {
   const by = new Map<string, string>();
   for (const c of cells) { const d = at(c); c.colors.forEach((k, i) => by.set(k, (by.get(k) ?? "") + d(i))); }
   return <>{[...by].map(([k, d]) => <path key={k} d={d} fill={k} className="made" data-faint={plain ? undefined : faint(k)} style={{ "--yarn": k } as CSSProperties} />)}</>;

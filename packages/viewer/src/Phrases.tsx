@@ -2,7 +2,7 @@ import type { Move, Phrase } from "@skein/core";
 
 const cap = (s: string) => s && s[0].toUpperCase() + s.slice(1);
 
-type Path = NonNullable<Move["path"]>;
+export type Path = NonNullable<Move["path"]>;
 
 /** Whether a move is the first, or the last, that a phrase asks for. */
 function atEdge(edge: "first" | "last", p: Phrase, [here, ...rest]: Path, run: Move["run"]): boolean {
@@ -13,21 +13,29 @@ function atEdge(edge: "first" | "last", p: Phrase, [here, ...rest]: Path, run: M
   return next?.item === rest[0].item && atEdge(edge, next, rest, run);
 }
 
+/** Where each phrase of a list stands: in hand, made, or still to come. Words and symbols both go by this. */
+export function standing(all: Phrase[], path: Path | undefined, run: Move["run"], over: boolean): { here: boolean; past: boolean; /** The path within a block in hand. */ inside?: Path }[] {
+  const at = path?.[0], now = at ? all.findIndex((p) => !p.edge && p.item === at.item) : -1;
+  return all.map((p, i) => {
+    const here = i === now || (now >= 0 && p.edge !== undefined && p.item === at!.item && atEdge(p.edge, all[now], path!, run));
+    return { here, past: over || (i < now && !here), ...(here && p.phrases && path!.length > 1 && { inside: path!.slice(1) }) };
+  });
+}
+
 /** A row in words: a line for each instruction, and a block for what is repeated or worked in one place, to any depth. */
 export function Lines({ phrases, move, full = false }: { phrases: Phrase[]; /** The move in hand. */ move?: Move; /** All of it is made. */ full?: boolean }) {
   const list = (all: Phrase[], path: Path | undefined, over: boolean) => {
-    const at = path?.[0], now = at ? all.findIndex((p) => !p.edge && p.item === at.item) : -1;
+    const at = path?.[0], where = standing(all, path, move?.run, over);
     return (
       <ul className="phrases">{all.map((p, i) => {
-        const here = i === now || (now >= 0 && p.edge !== undefined && p.item === at!.item && atEdge(p.edge, all[now], path!, move!.run));
-        const past = over || (i < now && !here);
-        if (!p.phrases) return <li key={i} data-now={here || undefined} data-past={past || undefined}><span>{cap(p.text)}</span>{i === now && move?.run && <small>{move.run.at} of {move.run.of}</small>}</li>;
+        const { here, past, inside } = where[i];
+        if (!p.phrases) return <li key={i} data-now={here || undefined} data-past={past || undefined}><span>{cap(p.text)}</span>{here && !p.edge && move?.run && <small>{move.run.at} of {move.run.of}</small>}</li>;
         // A block that is made in one go is in hand as a whole.
-        const inside = here && path!.length > 1, times = p.times !== undefined && (inside && at!.of ? `Repeat ${at!.at} of ${at!.of}` : p.times === 1 ? "Once" : `Repeat ${p.times} times`);
+        const times = p.times !== undefined && (inside && at!.of ? `Repeat ${at!.at} of ${at!.of}` : p.times === 1 ? "Once" : `Repeat ${p.times} times`);
         return (
           <li key={i} className="block" data-place={p.place} data-now={(here && !inside) || undefined} data-past={past || undefined}>
             <b>{[cap(p.text), times].filter(Boolean).join(": ")}</b>
-            {list(p.phrases, inside ? path!.slice(1) : undefined, past)}
+            {list(p.phrases, inside, past)}
           </li>
         );
       })}</ul>
