@@ -7,8 +7,8 @@ import { useSettings, type Notes } from "./store.js";
 import { Icon, Segmented, Sheet } from "./ui.js";
 
 const DESIGNS: Record<Design, [name: string, detail: string, picture: ReactNode]> = {
-  magazine: ["Magazine", "A cover, and colour on every page.", <><path className="fill" d="M10 4h22v32H10Z" /><circle className="paper" cx="21" cy="20" r="7" /><path className="paper" d="M13 8h13v3H13Z" /><rect className="line" x="36" y="4" width="22" height="32" /><path className="fill" d="M39 8h16v4H39Z" /><path className="line" d="M40 17h14M40 22h14M40 27h14M40 32h10" /></>],
-  leaflet: ["Leaflet", "The picture on top and the rows below, on as few pages as they need.", <><rect className="line" x="20" y="3" width="26" height="36" /><path className="fill" d="M20 3h26v13H20Z" /><circle className="paper" cx="39" cy="9.500" r="4" /><path className="paper" d="M23 7h9v3h-9Z" /><path className="line" d="M23 21h8M23 26h8M23 31h8M23 36h8M35 21h8M35 26h8M35 31h8" /></>],
+  magazine: ["Magazine", "A cover with a doily, then the pattern.", <><rect className="line" x="8" y="4" width="24" height="34" /><circle className="art" cx="20" cy="22" r="8.500" /><circle className="fill" cx="20" cy="22" r="4.500" /><path className="art" d="M10 35q2-3 4 0q2-3 4 0q2-3 4 0q2-3 4 0q2-3 4 0" /><path className="line" d="M12 9h12" strokeWidth="3" /><rect className="line" x="36" y="4" width="24" height="34" /><path className="art" d="M40 9h16M40 24h16" strokeDasharray="2 1.500" /><path className="line" d="M40 14h16M40 19h16M40 29h16M40 34h10" /></>],
+  leaflet: ["Leaflet", "The picture on top and the rows below, on as few pages as they need.", <><rect className="line" x="20" y="3" width="26" height="36" /><circle className="art" cx="39" cy="10" r="4.500" /><circle className="fill" cx="39" cy="10" r="2.400" /><path className="line" d="M24 9h8" strokeWidth="3" /><path className="art" d="M22 18q2-3 4 0q2-3 4 0q2-3 4 0q2-3 4 0q2-3 4 0" /><path className="line" d="M23 23h8M23 28h8M23 33h8M35 23h8M35 28h8" /></>],
   plain: ["Plain", "Black on white, to save ink.", <><rect className="line" x="20" y="3" width="26" height="36" /><path className="line" d="M24 9h12" strokeWidth="3" /><path className="line" d="M24 16h18M24 21h18M24 26h18M24 31h12" /></>],
 };
 const LETTERS = { small: 0.86, usual: 1, large: 1.3 };
@@ -18,7 +18,7 @@ interface Props {
   /** Whether it was asked for from the charts. */
   start: { charts: boolean };
   /** The colours to choose from, with what can be read on each. */
-  colors: { name: string; main: string; on: string }[];
+  colors: { name: string; main: string }[];
   photo: string | undefined;
   /** The model as it is turned now. Missing until its yarn is laid. */
   picture(): string | undefined;
@@ -41,7 +41,7 @@ export function Print({ source, result, measured, notes, start, colors, photo, p
 
   const frame = useRef<HTMLIFrameElement>(null), desk = useRef<HTMLDivElement>(null), room = useWidth(desk), [doc, setDoc] = useState<Document>(), [flow, setFlow] = useState<HTMLElement | null>(null);
   const toChart = useRef(false);
-  const { main, on } = colors[tint], css = useMemo(() => paperStyle(choice, main, on), [choice, main, on]), shown = show === "photo" ? photo : show === "model" ? model : undefined;
+  const { main } = colors[tint], css = useMemo(() => paperStyle(choice, main), [choice, main]), shown = show === "photo" ? photo : show === "model" ? model : undefined;
   // The letters have to be there before anything is measured.
   useEffect(() => {
     if (!doc || !flow) return;
@@ -63,10 +63,10 @@ export function Print({ source, result, measured, notes, start, colors, photo, p
     <Sheet label="Print" className="print-sheet" onClose={onClose}>
       <div className="print-choices">
         <h2>Print</h2>
-        <div className="layouts" role="radiogroup" aria-label="Design" style={{ "--main": main, "--on-main": on } as React.CSSProperties}>{(Object.keys(DESIGNS) as Design[]).map((d) => (
+        <div className="layouts" role="radiogroup" aria-label="Design" style={{ "--main": main } as React.CSSProperties}>{(Object.keys(DESIGNS) as Design[]).map((d) => (
           <button key={d} type="button" role="radio" aria-checked={d === choice.design} title={DESIGNS[d][1]} onClick={() => change({ design: d })}><svg viewBox="6 0 56 42" data-plain={d === "plain" || undefined} aria-hidden="true">{DESIGNS[d][2]}</svg><b>{DESIGNS[d][0]}</b></button>
         ))}</div>
-        {choice.design !== "plain" && <div className="print-row"><b>Colour</b><span className="tints" role="radiogroup" aria-label="Colour">{colors.map((c, i) => <button key={c.name} type="button" role="radio" aria-checked={i === tint} aria-label={c.name} title={c.name} style={{ background: c.main, color: c.on }} onClick={() => setTint(i)}>{i === tint && <Icon name="check" />}</button>)}</span></div>}
+        {choice.design !== "plain" && <div className="print-row"><b>Colour</b><span className="tints" role="radiogroup" aria-label="Colour">{colors.map((c, i) => <button key={c.name} type="button" role="radio" aria-checked={i === tint} aria-label={c.name} title={c.name} style={{ background: c.main, color: "#fff" }} onClick={() => setTint(i)}>{i === tint && <Icon name="check" />}</button>)}</span></div>}
         <div className="print-row"><b>Paper</b><Segmented label="Paper" value={choice.size} onChange={(size) => change({ size })} options={(Object.keys(SIZES) as Size[]).map((s) => ({ value: s, label: SIZES[s][0] }))} /></div>
         <div className="print-row"><b>Chart</b><Segmented label="Chart" value={choice.chart} onChange={(chart) => { toChart.current = chart !== "none"; change({ chart }); }} options={[{ value: "none", label: "None" }, { value: "with", label: "With rows" }, { value: "only", label: "Alone" }]} /></div>
         {choice.chart !== "only" && <div className="print-row"><b>Rows</b><Segmented label="Rows" value={choice.rows} onChange={(rows) => change({ rows })} options={[{ value: "words", label: "Words" }, { value: "symbols", label: "Symbols" }, { value: "both", label: "Both" }]} /></div>}
