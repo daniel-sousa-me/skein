@@ -9,6 +9,8 @@ export class Engine {
   pattern: Pattern | undefined;
   frame: Frame | undefined;
   onFrame: (() => void) | undefined;
+  /** The yarn of the shape on screen has been laid. */
+  onRoom: (() => void) | undefined;
   onResult: ((result: Frame["result"]) => void) | undefined;
   /** Takes a small picture of the model as it stands. */
   capture: (() => string | undefined) | undefined;
@@ -41,7 +43,7 @@ export class Engine {
     const frame = this.known.get(ahead ?? this.of);
     if (!frame) return;
     frame.room = room;
-    if (frame === this.frame) this.onFrame?.();
+    if (frame === this.frame) this.onRoom?.();
   }
 
   /** Starts a solve, and says so. A change of colour, or in the text only, needs none. */

@@ -59,6 +59,16 @@ const readout = (page) => page.locator(".readout").innerText();
 const settled = (page) => page.waitForFunction(() => /\d cm/.test(document.querySelector(".readout")?.textContent ?? ""));
 // The editor only draws the lines in sight, so the page is no measure of its text.
 const text = (page) => page.evaluate(() => window.skeinText());
+/** Where a stitch is on the screen, once the picture has come to rest. Without a graphics card that can take a while. */
+async function resting(page, id) {
+  await settled(page);
+  for (let last;;) {
+    const p = await page.evaluate((i) => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done(window.skeinScreen(i))))), id);
+    if (last && Math.hypot(p.x - last.x, p.y - last.y) < 0.5) return p;
+    last = p;
+    await page.waitForTimeout(250);
+  }
+}
 const snap = (page, name) => (shots ? page.screenshot({ path: join(shots, `${name}.png`) }) : undefined);
 /** The three views of a pattern. Its file is behind the menu. */
 const tab = async (page, name) => {
@@ -167,8 +177,7 @@ try {
     await tab(phone, "Code");
     await phone.getByRole("button", { name: "Make the model larger" }).click();
     await phone.getByRole("button", { name: "Pull into shape" }).click();
-    await phone.waitForTimeout(400);
-    const p = await phone.evaluate((i) => window.skeinScreen(i), id);
+    const p = await resting(phone, id);
     await swipe(phone, p, { x: p.x + 40, y: p.y - 70 });
     await phone.locator(".chip.pulling").waitFor();
     await settled(phone);
@@ -184,7 +193,7 @@ try {
   });
   await step("phone: `Let go` puts the model back", async () => {
     const before = await readout(phone);
-    const p = await phone.evaluate((i) => window.skeinScreen(i), 100);
+    const p = await resting(phone, 100);
     await swipe(phone, p, { x: p.x - 60, y: p.y + 40 });
     await phone.locator(".chip.pulling").waitFor();
     await changed(phone, before);

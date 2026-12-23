@@ -208,6 +208,8 @@ function Model({ engine, tool, paint, look: look_, lit, progress, picked, pull, 
       invalidate();
     };
     engine.onFrame = settle;
+    // The other looks do not show how the yarn lies.
+    engine.onRoom = () => { if (now.current.look === "yarn") settle(); };
     draw();
     // Lets the automated tests find a stitch on the screen.
     (window as unknown as { skeinScreen?: unknown }).skeinScreen = (id: number) => {
@@ -248,7 +250,7 @@ function Model({ engine, tool, paint, look: look_, lit, progress, picked, pull, 
     (window as unknown as { skeinPicture?: unknown }).skeinPicture = () => (engine.frame?.room ? engine.capture?.() : undefined);
     const seen = new ResizeObserver(() => { if (follow.current) requestAnimationFrame(() => { look(); invalidate(); }); });
     seen.observe(gl.domElement);
-    return () => { engine.onFrame = engine.capture = engine.turnTo = undefined; seen.disconnect(); };
+    return () => { engine.onFrame = engine.onRoom = engine.capture = engine.turnTo = undefined; seen.disconnect(); };
   }, [engine, yarn, handle, stage, extras, pointer, camera, gl, scene, invalidate]);
 
   useEffect(() => { engine.onFrame?.(); }, [engine, paint, look_, lit, progress, picked, pull]);
