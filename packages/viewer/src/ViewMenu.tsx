@@ -1,14 +1,14 @@
 import type { CompileResult } from "@skein/core";
 import type { Paint } from "./Scene.js";
-import { Menu } from "./ui.js";
+import { Looks, Menu } from "./ui.js";
 
 /** One part by itself, and the row after which it is shown. */
 export interface Only { part: string; row?: number }
 
 const PAINTS: Record<Paint, [label: string, detail: string]> = {
-  yarn: ["Yarn", "As it will look."],
-  stitch: ["Kinds of stitch", "A colour for each, with how many there are."],
-  strain: ["Stretch", "Red where the yarn is pulled tight."],
+  yarn: ["Yarn colours", "As in the pattern."],
+  stitch: ["Stitch types", "A colour for each, with how many there are."],
+  strain: ["Tension", "Red where the yarn is pulled tight."],
 };
 
 interface Props { parts: NonNullable<CompileResult["ast"]>["parts"] | undefined; paint: Paint; only: string | undefined; photo: boolean; onPaint(p: Paint): void; onOnly(o: Only | undefined): void; onPhoto(): void; onRemovePhoto(): void }
@@ -17,6 +17,7 @@ interface Props { parts: NonNullable<CompileResult["ast"]>["parts"] | undefined;
 export function ViewMenu({ parts, paint, only, photo, onPaint, onOnly, onPhoto, onRemovePhoto }: Props) {
   return (
     <Menu label="View options" icon="view" side="right">{(close) => <div className="view-menu">
+      <div><b>Look</b><Looks making={false} /></div>
       <div><b>Colours</b>{(Object.keys(PAINTS) as Paint[]).map((p) => <button key={p} type="button" className="menu-item" aria-pressed={paint === p} onClick={() => onPaint(p)}><b>{PAINTS[p][0]}</b><small>{PAINTS[p][1]}</small></button>)}</div>
       {parts && <div><b>Show</b><select aria-label="Parts to show" value={only ?? ""} onChange={(e) => onOnly(e.target.value ? { part: e.target.value } : undefined)}>
         <option value="">Whole piece</option>

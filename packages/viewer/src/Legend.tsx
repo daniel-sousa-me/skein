@@ -15,7 +15,7 @@ export function Legend({ pattern, terms }: { pattern: Pattern; terms: Terms }) {
   const counts = new Map<string, number>();
   for (const s of pattern.stitches) if (SIGNS[s.kind]) counts.set(s.kind, (counts.get(s.kind) ?? 0) + 1);
   return (
-    <ul className="legend" aria-label="Kinds of stitch" lang={terms === "pt" ? "pt" : "en"}>
+    <ul className="legend" aria-label="Stitch types" lang={terms === "pt" ? "pt" : "en"}>
       {Object.keys(SIGNS).filter((k) => counts.has(k)).map((k) => (
         <li key={k}>
           <svg viewBox="0 0 24 24" fill="none" stroke={`rgb(${kindColor(k).join()})`} strokeWidth="2.6" strokeLinecap="round" aria-hidden="true"><path d={SIGNS[k]} /></svg>

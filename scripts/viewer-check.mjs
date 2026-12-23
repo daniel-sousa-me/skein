@@ -153,7 +153,7 @@ try {
     await tab(phone, "Read");
     await phone.locator(".written-body .linked").waitFor();
     await phone.getByLabel("Terms").selectOption("pt");
-    await phone.getByText("Volta 3:").waitFor();
+    await phone.getByText("Volta 3", { exact: true }).waitFor();
     await snap(phone, "phone-written");
     await phone.getByRole("button", { name: "More", exact: true }).click();
     await phone.getByRole("button", { name: "Print" }).click();
@@ -212,13 +212,13 @@ try {
     // A row is in symbols or in words, and the choice is kept.
     assert.equal(await now.locator(".open-words").count(), 0);
     assert.ok(await phone.locator(".row .strip").count() > 3);
-    await phone.getByRole("button", { name: "Words", exact: true }).click();
+    await phone.getByRole("button", { name: "Show words" }).click();
     assert.equal(await phone.locator(".strip, .tape").count(), 0);
     for (let i = 0; i < 6; i++) await next.click();
     await phone.getByText("Count them, then go on").waitFor();
     assert.equal(await phone.getByText(/^Make the stitch in the middle/).count(), 0);
     await phone.getByRole("button", { name: "Go on", exact: true }).click();
-    assert.match(await row(), /^2: increase, 6 times/i);
+    assert.match(await row(), /^2: Repeat 1 of 6\s+increase/i);
     for (let i = 0; i < 6; i++) await done.click();
     for (let i = 0; i < 9; i++) await next.click();
     assert.match(await row(), /^8: 30 single/);
@@ -276,7 +276,7 @@ try {
     await tab(phone, "Read");
     await phone.getByText("with the small hook").waitFor();
     await phone.getByLabel("Terms").selectOption("us short");
-    await phone.locator(".written-body button", { hasText: /^Rnd 3:/ }).first().click();
+    await phone.locator(".written-body button", { hasText: /^Rnd 3/ }).first().click();
     await phone.getByRole("button", { name: "Make it from here" }).click();
     assert.match(await row(), /^3: /);
     // The list shows the work as it stands, and leads back to it.
@@ -400,17 +400,17 @@ try {
     await wide.getByRole("button", { name: "Help", exact: true }).click();
     await wide.getByLabel("Go to").selectOption({ label: "Grammar" });
     await wide.getByRole("button", { name: "Close help" }).click();
-    await wide.getByRole("group", { name: "Look" }).getByRole("button", { name: "Yarn" }).click();
+    await view(wide, (v) => v.getByRole("button", { name: "Realistic" }).click());
     await wide.waitForTimeout(300);
     await snap(wide, "wide-yarn");
-    await wide.getByRole("group", { name: "Look" }).getByRole("button", { name: "Symbols" }).click();
+    await view(wide, (v) => v.getByRole("button", { name: /^Chart/ }).click());
     await snap(wide, "wide-symbols");
-    await view(wide, (v) => v.getByRole("button", { name: "Stretch" }).click());
+    await view(wide, (v) => v.getByRole("button", { name: "Tension" }).click());
     await wide.locator(".cm-line", { hasText: "# A stuffed head" }).click();
     await wide.getByRole("button", { name: /^Show the tightest stitch, \d+%/ }).waitFor();
     await snap(wide, "wide-strain");
-    await view(wide, (v) => v.getByRole("button", { name: "Kinds of stitch" }).click());
-    assert.match(await wide.getByRole("list", { name: "Kinds of stitch" }).innerText(), /single crochet\s*\d+/);
+    await view(wide, (v) => v.getByRole("button", { name: "Stitch types" }).click());
+    assert.match(await wide.getByRole("list", { name: "Stitch types" }).innerText(), /single crochet\s*\d+/);
     await snap(wide, "wide-stitches");
   });
   await wide.context().close();

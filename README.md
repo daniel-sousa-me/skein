@@ -33,7 +33,7 @@ The viewer opens on your patterns, with how far you are in each. `Add a pattern`
 
 The viewer also runs without a server of its own: `packages/viewer/dist` is a plain web page that works from any folder. Every push to `main` puts it on GitHub Pages, at <https://daniel-sousa-me.github.io/skein/>. Patterns stay in your browser there. They can be opened from files and saved to them, and a shared link holds the whole pattern.
 
-The model has three looks: `Yarn` as the finished piece will be, `Clear` with one plain bar for each stitch, and `Symbols` with the signs of crochet charts.
+The model has three looks, behind the view button: `Realistic` as the finished piece will be, `Simple` with one plain bar for each stitch, and `Chart` with the symbols of crochet charts.
 
 A photo of the original can stand beside the model (`View`), to compare the two. It stays in your browser.
 

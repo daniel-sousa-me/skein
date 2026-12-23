@@ -18,7 +18,7 @@ import { keep, nameOf, readNotes, useSettings, writeNotes, type Notes } from "./
 import { Sync, type SyncStatus } from "./sync.js";
 import { piecesOf, Shape } from "./score.js";
 import { mainYarn, stageOf } from "./stage.js";
-import { Icon, Looks, Mark, Menu, MenuItem, NARROW } from "./ui.js";
+import { Icon, Mark, Menu, MenuItem, NARROW } from "./ui.js";
 import { RowSlider, ViewMenu, type Only } from "./ViewMenu.js";
 
 const NONE: ReadonlySet<number> = new Set();
@@ -66,7 +66,6 @@ export function Workspace({ opened, syncKey, onHome, onGuide }: Props) {
   const whole = compiled.ok ? compiled : partial?.result;
   const name = shown?.pattern?.name, id = opened?.id ?? name ?? "";
   const steps = useMemo(() => (shown ? workSteps(shown, { terms, full }) : []), [shown, terms, full]);
-  const brief = useMemo(() => (shown && full ? workSteps(shown, { terms, full: false }) : steps), [shown, terms, full, steps]);
   const [place, setPlace] = useState<Place | undefined>(() => readPlace(id));
   useEffect(() => { if (syncKey) setPlace(readPlace(id)); }, [syncKey, id]);
   const over = place?.step === "finished";
@@ -260,7 +259,7 @@ export function Workspace({ opened, syncKey, onHome, onGuide }: Props) {
               <h1>{name} is finished!</h1><p>That was {shown?.pattern?.stitches.filter((s) => s.counted).length.toLocaleString("en")} stitches in all.</p>
               <button type="button" className="primary" aria-label="Add a photo of it" title="Add a photo of it" onClick={() => photoInput.current?.click()}><Icon name="camera" /></button>
               <button type="button" className="link" onClick={() => { setFinished(false); goTo(steps.length - 1); }}>Back to the last step</button></div>
-          ) : step && shown ? <Make id={id} pattern={shown.pattern!} steps={steps} brief={brief} index={at} done={done} terms={terms} notes={notes} stage={stage} onGo={goTo} onNote={note} onGuide={onGuide} onFinish={() => { put({ step: "finished", done: 0 }); setFinished(true); }} /> : empty)}
+          ) : step && shown ? <Make id={id} pattern={shown.pattern!} steps={steps} index={at} done={done} terms={terms} notes={notes} stage={stage} onGo={goTo} onNote={note} onGuide={onGuide} onFinish={() => { put({ step: "finished", done: 0 }); setFinished(true); }} /> : empty)}
         </section>
         <section className="pane" hidden={tab !== "read"} aria-label="Read">
           {tab === "read" && (panel ? <Read result={panel} form={form} line={line} steps={steps} notes={notes} sizes={shown!.ast?.sizes} size={shown!.ast?.size} onSize={compiled.ok ? (s) => editor.current!.edit(sizeEdit(source, s)) : undefined} onForm={setForm} onPrint={print} onGuide={onGuide}
@@ -283,7 +282,6 @@ export function Workspace({ opened, syncKey, onHome, onGuide }: Props) {
       <section className="model" aria-label="Model">
         <Scene engine={engine} label={`3D model of ${name ?? "the pattern"}${size && !making ? `, ${size.x.toFixed(0)} by ${size.y.toFixed(0)} by ${size.z.toFixed(0)} cm` : ""}`} tool={tool} paint={paint} look={step ? makeLook : look} lit={progress?.lit ?? lit} progress={progress} picked={picked} pull={pull} fit={fit} onPick={step ? ignore : pick} onPull={drag} onTurned={setTurned} />
         {step ? <div className="over-stage" ref={setStage} /> : <>
-          <Looks making={false} />
           <div className="stage-tools">
             {tab === "edit" && of === undefined && <button type="button" aria-pressed={tool === "pull"} title="Drag a stitch to pull the fabric into shape" onClick={() => setTool(tool === "pull" ? "turn" : "pull")}>Pull into shape</button>}
             <ViewMenu parts={whole?.ast?.parts} paint={paint} only={of === undefined ? undefined : only?.part} photo={!!photo.url} onPaint={setPaint} onOnly={showOnly} onPhoto={() => photoInput.current?.click()} onRemovePhoto={photo.remove} />

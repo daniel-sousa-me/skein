@@ -345,6 +345,16 @@ describe("holding the work", () => {
       expect(height(id), `${r.number} of ${last}`).toBeGreaterThan(mean);
     }
   });
+  it("takes a row apart into phrases that say the same, and gives every move its phrase", () => {
+    type Phrase = NonNullable<ReturnType<typeof workSteps>[number]["phrases"]>[number];
+    const said = (all: Phrase[]): string => all.map((p) => (p.phrases ? `${said(p.phrases)} x${p.times}` : p.text)).join(", ");
+    const find = (all: Phrase[], [a, ...rest]: number[]): Phrase | undefined => { const p = all.find((q) => q.item === a); return p && rest.length ? find(p.phrases!, rest) : p; };
+    for (const n of names("examples")) for (const s of workSteps(compile(read(`examples/${n}.skein`)), { terms: "us" })) {
+      if (!s.phrases) continue;
+      expect(said(s.phrases).replace(/ x\d+/g, " x"), `${n} ${s.id}`).toBe(s.text.replace(/^[^:]*: /, "").replace(/ \(\d+\)$/, "").replace(/[[\]]/g, "").replace(/ x\d+| (?:around|across)/g, " x"));
+      for (const m of s.moves) expect(find(s.phrases, m.item!), `${n} ${s.id} ${m.text}`).toBeDefined();
+    }
+  });
   it("does not flip a flat piece over at a row of fans, or tip it at the ends of a row", () => {
     const whole = compile(HEAD + "part p (rows):\n  R0: ch 37 (37)\n  R1: skip 1, sc 36 (36)\n  R2-R8: tch 1, sc 36 (36)\n  R9: tch 1, [sc, skip 2, (dc 7) in next, skip 2] x6 (48)\n  R10: tch 1, sc 48 (48)\n  R11: tch 2, [dc3tog in next, ch 1, skip 1] x24 (48)\n  R12: tch 1, sc 48 (48)\n  fasten off\n");
     expect(whole.diagnostics).toEqual([]);

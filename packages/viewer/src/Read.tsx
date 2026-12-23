@@ -2,6 +2,7 @@ import { charts, CONVENTIONS, guide, techniques, writtenLines, type CompileResul
 import { useEffect, useMemo, useRef } from "react";
 import { Charts } from "./Charts.js";
 import { change, useSettings, type Notes } from "./store.js";
+import { Lines, Said } from "./Phrases.js";
 import { Icon, Segmented } from "./ui.js";
 
 export type Form = "text" | "chart" | "counts";
@@ -42,12 +43,12 @@ export function Read({ result, form, line, steps, notes, sizes, size, onSize, on
           const m = /^(# |## |- )?(.*)$/.exec(l.text)!;
           const Tag = m[1] === "# " ? "h1" : m[1] === "## " ? "h2" : "p";
           const linked = l.source !== undefined && l.source === line;
-          const numbered = /^[^:([]{2,24}\d:/.test(m[2]), className = [numbered ? "item round-line" : m[1] === "- " ? "item" : Tag === "p" && l.source !== undefined ? "item plain" : "", linked ? "linked" : ""].join(" ").trim();
+          const numbered = l.row !== undefined, className = [numbered ? "item round-line" : m[1] === "- " ? "item" : Tag === "p" && l.source !== undefined ? "item plain" : "", linked ? "linked" : ""].join(" ").trim();
           if (l.source === undefined || Tag !== "p") return <Tag key={i} className={className}>{m[2]}</Tag>;
-          const does = makes.has(l.source);
+          const does = makes.has(l.source), { row } = l;
           return (
             <div key={i} className={className}>
-              <button type="button" onClick={() => onLine(l.source!)}>{/^[^:([]{2,24}\d:/.test(m[2]) ? <><b>{m[2].slice(0, m[2].indexOf(":") + 1)}</b>{m[2].slice(m[2].indexOf(":") + 1)}</> : m[2]}</button>
+              <button type="button" onClick={() => onLine(l.source!)}>{row ? <><b>{row.label}</b><span>{l.text.length > 70 ? <Lines phrases={row.phrases} /> : <Said phrases={row.phrases} />}</span><small>{row.count}</small></> : m[2]}</button>
               {does && written.get(l.source)?.map((n, k) => <em key={k} className="read-note" lang="">{n}</em>)}
             </div>
           );
