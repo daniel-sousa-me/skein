@@ -1,3 +1,4 @@
+import { Icon } from "./ui.js";
 import { colorName, extras, guide, techniques, yarnNeeds, type CompileResult, type WorkStep } from "@skein/core";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Frame } from "./protocol.js";
@@ -5,8 +6,6 @@ import { duration, readTime, stepName } from "./progress.js";
 import { piecesOf } from "./score.js";
 import { Pieces } from "./Make.js";
 import { ballEdit, colorEdit, gaugeEdit, hookEdit, sizeEdit } from "./source.js";
-import { StitchSign } from "./Legend.js";
-import { Icon } from "./ui.js";
 import { about, change, useSettings, type Notes } from "./store.js";
 
 /** The number and name that yarn labels have for a thickness. */
@@ -40,13 +39,14 @@ export function Overview({ id, source, result, size, sound, share, where, notes,
   const hue = (color: string) => colorName(color, terms === "pt" ? "uk" : terms);
   /** What the pattern calls a yarn, if that says more than its colour. */
   const called = (yarn: string, color: string) => (yarn === "main" || hue(color).replace("gray", "grey") === yarn.replace(/_/g, " ").replace("gray", "grey") ? "" : `“${yarn.replace(/_/g, " ")}” in the pattern, `);
+  const go = finished ? "Look at the steps" : share > 0 ? "Continue" : "Start making";
   return (
     <div className="overview">
       <h1>{pattern.name}</h1>
       {text && <p className="about">{text}</p>}
       <p className="facts"><span>{stitches.toLocaleString("en")} stitches</span>{ast.parts.length > 1 && <span>{ast.parts.length} pieces</span>}</p>
       <div className="start">
-        <button type="button" className="primary" onClick={onMake}>{finished ? "Look at the steps" : share > 0 ? "Continue" : "Start making"}<Icon name="right" /></button>
+        <button type="button" className="primary" aria-label={go} title={go} onClick={onMake}><Icon name="right" /></button>
         {share > 0 && <div><small>{finished ? "Finished" : `${where}, ${Math.floor(share * 100)}% done`}{spent >= 60e3 && `, ${duration(spent)} so far`}</small></div>}
         {share > 0 && <button type="button" className="link" onClick={onRestart}>Start again</button>}
       </div>
@@ -85,7 +85,7 @@ export function Overview({ id, source, result, size, sound, share, where, notes,
 
       <h2>What you will do</h2>
       <p className="soft-text">Tap one to see how it goes, or see <button type="button" className="link" onClick={() => onGuide("all")}>how to crochet</button> from the start.</p>
-      <div className="chips" lang={lang}>{techniques(pattern).map((t) => <button key={t} type="button" onClick={() => onGuide(t)}><StitchSign kind={t} />{guide(t, terms).title}</button>)}</div>
+      <div className="chips" lang={lang}>{techniques(pattern).map((t) => <button key={t} type="button" onClick={() => onGuide(t)}>{guide(t, terms).title}</button>)}</div>
       <label className="field">Names of stitches<select value={terms} onChange={(e) => change({ terms: e.target.value as typeof terms })}><option value="us">as in the US</option><option value="uk">as in the UK</option><option value="pt">em português</option></select></label>
 
       <h2>Your notes</h2>

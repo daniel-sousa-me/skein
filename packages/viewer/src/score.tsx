@@ -119,15 +119,22 @@ export const Strip = memo(function Strip({ line, done, room, big, onMove }: Stri
 
 /** The row in hand, large, sliding under a fixed place in the middle. */
 export function Tape({ line, done, wide, big, onMove }: { line: Line; done: number; wide: number; big: boolean; onMove(i: number): void }) {
-  const h = big ? 84 : 66, p = big ? 68 : 52, gap = big ? 24 : 18, lens = big ? 16 : 12, tile = h - 4, { cells } = line;
+  const h = big ? 84 : 66, p = big ? 68 : 52, gap = big ? 24 : 18, lens = 4, tile = h - 4, { cells } = line;
   const place = useMemo(() => { let x = 0, g = 0; return cells.map((c) => { x += (c.gaps - g) * gap; g = c.gaps; const w = Math.max(0.8, Math.min(2.4, c.units)) * p, at = x; x += w; return { x: at, w }; }).concat({ x, w: p }); }, [cells, p, gap]);
-  const scale = scaleOf(line, wide - 2 * (big ? 76 : 52), big), now = cells[done], here = place[done], mid = lens + h / 2;
-  // The magnifying glass opens from the stitch in the line above.
-  const from = now ? wide / 2 - scale.wide / 2 + (now.x + now.units / 2) * scale.p + now.gaps * scale.gap : wide / 2 + scale.wide / 2;
+  const now = cells[done], here = place[done], mid = lens + h / 2, drag = useRef<number>(undefined), swiped = useRef(false);
   const around = 2 + Math.ceil(wide / p / 1.4), first = Math.max(0, done - around);
   return (
-    <svg className="tape" width={wide} height={h + lens} aria-hidden="true">
-      <path className="lens" d={`M${n2(from - 6)} 0L0 ${lens}V${h + lens}H${wide}V${lens}L${n2(from + 6)} 0Z`} />
+    <svg className="tape" width={wide} height={h + lens + 4} aria-hidden="true"
+      onPointerDown={(e) => { drag.current = e.clientX; swiped.current = false; }}
+      onClickCapture={(e) => { if (swiped.current) e.stopPropagation(); }}
+      onPointerUp={(e) => {
+        // A swipe along the row goes as far as it was pulled.
+        const by = (drag.current ?? e.clientX) - e.clientX, to = here.x + here.w / 2 + by;
+        if (Math.abs(by) < 12) return;
+        swiped.current = true;
+        onMove(cells.reduce((best, _, i) => (Math.abs(place[i].x + place[i].w / 2 - to) < Math.abs(place[best].x + place[best].w / 2 - to) ? i : best), 0));
+      }}>
+      <rect className="swipe" width={wide} height={h + lens + 4} fill="transparent" />
       <rect className="tile" x={wide / 2 - Math.max(tile, here.w) / 2} y={mid - tile / 2} width={Math.max(tile, here.w)} height={tile} rx="10" />
       {!now && <path className="ink current" strokeWidth="5" d={`M${wide / 2 - tile * 0.22} ${mid + tile * 0.02}l${tile * 0.15} ${tile * 0.16}l${tile * 0.29} ${-tile * 0.33}`} />}
       <g className="slide" style={{ transform: `translateX(${n2(wide / 2 - here.x - here.w / 2)}px)` }}>

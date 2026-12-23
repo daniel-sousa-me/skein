@@ -2,7 +2,7 @@ import { charts, CONVENTIONS, guide, techniques, writtenLines, type CompileResul
 import { useEffect, useMemo, useRef } from "react";
 import { Charts } from "./Charts.js";
 import { change, useSettings, type Notes } from "./store.js";
-import { Segmented } from "./ui.js";
+import { Icon, Segmented } from "./ui.js";
 
 export type Form = "text" | "chart" | "counts";
 interface Props {
@@ -31,7 +31,7 @@ export function Read({ result, form, line, steps, notes, sizes, size, onSize, on
         </select>}
         {sizes && <select aria-label="Size to make" title="Size to make" value={size} disabled={!onSize} onChange={(e) => onSize!(e.target.value)}>{sizes.map((s) => <option key={s} value={s}>Size {s}</option>)}</select>}
         <span className="written-tools">
-          {form !== "counts" && <button type="button" disabled={!onPrint} title={onPrint ? undefined : "Available when the model has settled, for a pattern without errors"} onClick={() => onPrint?.(form === "chart")}>Print</button>}
+          {form !== "counts" && <button type="button" disabled={!onPrint} aria-label="Print" title={onPrint ? "Print" : "Available when the model has settled, for a pattern without errors"} onClick={() => onPrint?.(form === "chart")}><Icon name="print" /></button>}
         </span>
       </div>
       {form === "chart" && <Charts pattern={result.pattern!} charts={drawn} line={line} onLine={onLine} />}
@@ -55,7 +55,7 @@ export function Read({ result, form, line, steps, notes, sizes, size, onSize, on
       </div>}
       {/* Over the end of the text and not in it, so that no line moves under the hand. */}
       {line !== undefined && makes.has(line) && <div className="line-do">
-        <button type="button" className="primary" onClick={() => onMake(line)}>Make it from here</button>
+        <button type="button" className="primary" aria-label="Make it from here" title="Make it from here" onClick={() => onMake(line)}><Icon name="right" /></button>
         {helps(result, line).map((g) => <button key={g} type="button" onClick={() => onGuide(g)}>How to: {guide(g, terms).title}</button>)}
       </div>}
     </div>
@@ -79,7 +79,7 @@ function Counts({ result, line, onLine, body }: { result: CompileResult; line: n
         const counts = part.rows.map((r) => r.stitches.filter((i) => p.stitches[i].counted).length || (r.offers ?? 0)), sum = part.rows.reduce((n, r) => n + r.stitches.filter((i) => p.stitches[i].counted).length, 0), n = copies(part.id);
         return (
           <table key={part.id}>
-            <caption>{part.id.replace(/\[\d+\]$/, "").replace(/_/g, " ")}{n > 1 && ` (make ${n})`}: {sum.toLocaleString("en")} stitches{n > 1 && " each"}</caption>
+            <caption>{part.id.replace(/\[\d+\]$/, "").replace(/_/g, " ")}{n > 1 && ` (make ${n})`}{p.parts.length > 1 && <>: {sum.toLocaleString("en")} stitches{n > 1 && " each"}</>}</caption>
             <thead><tr><th scope="col">{part.mode === "rows" ? "Row" : "Round"}</th><th scope="col">Stitches</th><th scope="col">Change</th></tr></thead>
             <tbody>{part.rows.map((r, i) => {
               const at = r.stitches.length ? p.stitches[r.stitches[0]].span.line : undefined, by = i ? counts[i] - counts[i - 1] : 0;

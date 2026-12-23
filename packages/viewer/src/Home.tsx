@@ -61,10 +61,10 @@ export function Home({ onSaved, onExample, onText, onGuide }: Props) {
     <div className="home" data-over={over || undefined}>
       <header>
         <strong className="brand"><Mark />{TITLE}</strong><span className="title" />
-        <button type="button" onClick={() => onGuide("all")}>How to crochet</button>
+        <button type="button" className="square" aria-label="How to crochet" title="How to crochet" onClick={() => onGuide("all")}><Icon name="help" /></button>
       </header>
       <main>
-        <div className="shelf"><h1>{mine.length ? "Your patterns" : "Crochet it stitch by stitch"}</h1>{mine.length > 0 && <button type="button" className="primary" onClick={() => setAdding(true)}><Icon name="plus" /><span>Add<i> a pattern</i></span></button>}</div>
+        <div className="shelf"><h1>{mine.length ? "Your patterns" : "Crochet it stitch by stitch"}</h1>{mine.length > 0 && <button type="button" className="primary square" aria-label="Add a pattern" title="Add a pattern" onClick={() => setAdding(true)}><Icon name="plus" /></button>}</div>
         {mine.length ? (
           <ul className="blanket mine">{mine.map((s, i) => {
             const look = looks.get(s.id), share = Math.floor((s.share ?? 0) * 100);
@@ -74,9 +74,8 @@ export function Home({ onSaved, onExample, onText, onGuide }: Props) {
                   {(s.picture || s.from) && <img src={s.picture ?? `./examples/${s.from}.webp`} alt="" width="320" height="320" />}
                   <span className="card-text"><b>{nameOf(s.source)}</b>
                     <span>{!look ? "The file has an error" : !s.share ? "Not started" : s.share >= 1 ? "Finished" : s.where}</span>
-                    {share > 0 && share < 100 && <span>{share}% done</span>}
-                    {i === 0 && <strong className="go-on">{share > 0 && share < 100 ? "Continue" : "Open"}<Icon name="right" /></strong>}</span>
-                  {look?.piece && <Shape piece={{ ...look.piece, colors: look.piece.colors.map(() => "currentColor") }} wide={i ? 56 : 76} high={i ? 64 : 88} />}
+                    {i === 0 && share > 0 && share < 100 && <span className="go-on" title="Continue"><Icon name="right" /></span>}</span>
+                  {look?.piece && share > 0 && share < 100 && <Shape piece={{ ...look.piece, colors: look.piece.colors.map(() => "currentColor") }} wide={i ? 44 : 76} high={i ? 56 : 88} />}
                 </button>
                 <Menu label={`More for ${nameOf(s.source)}`} icon="more" side="right">{(close) => <>
                   <MenuItem title="Save as a file" onClick={() => { close(); saveFile(s.source); }} />
@@ -85,7 +84,7 @@ export function Home({ onSaved, onExample, onText, onGuide }: Props) {
               </li>
             );
           })}</ul>
-        ) : <div className="welcome"><p>Skein shows a crochet pattern as a model, lists what it takes, and counts every stitch with you. Add a pattern of your own, or begin with an example.</p><p><button type="button" className="primary" onClick={() => setAdding(true)}><Icon name="plus" />Add a pattern</button></p></div>}
+        ) : <div className="welcome"><p>Skein shows a crochet pattern as a model, lists what it takes, and counts every stitch with you. Add a pattern of your own, or begin with an example.</p><p><button type="button" className="primary square" aria-label="Add a pattern" title="Add a pattern" onClick={() => setAdding(true)}><Icon name="plus" /></button></p></div>}
         {fresh.length > 0 && <>
           <h2>Examples</h2>
           <ul className="blanket">{fresh.map((e) => (
@@ -99,7 +98,7 @@ export function Home({ onSaved, onExample, onText, onGuide }: Props) {
         <input id="open-file" type="file" hidden accept={`${EXTENSION},.txt,text/plain`} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; read(f); }} />
       </main>
       {adding && <Add problem={problem} onFile={() => document.querySelector<HTMLInputElement>("#open-file")?.click()} onText={add} onNew={() => onText(START, true)} onClose={() => { setAdding(false); setProblem(undefined); }} />}
-      {gone && <div className="toast" role="alert">{gone.name} was removed. <button type="button" onClick={() => { gone.undo(); setGone(undefined); setMine(library()); }}>Undo</button></div>}
+      {gone && <div className="toast" role="alert">{gone.name} was removed. <button type="button" onClick={() => { gone.undo(); setGone(undefined); setMine(library()); }} aria-label="Undo" title="Undo"><Icon name="undo" /></button></div>}
     </div>
   );
 }

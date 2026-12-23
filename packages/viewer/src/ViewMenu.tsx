@@ -16,7 +16,7 @@ interface Props { parts: NonNullable<CompileResult["ast"]>["parts"] | undefined;
 /** Ways to look at the model, each with a line that says what it is for. */
 export function ViewMenu({ parts, paint, only, photo, onPaint, onOnly, onPhoto, onRemovePhoto }: Props) {
   return (
-    <Menu label="View options" icon="view" text="View" side="right">{(close) => <div className="view-menu">
+    <Menu label="View options" icon="view" side="right">{(close) => <div className="view-menu">
       <div><b>Colours</b>{(Object.keys(PAINTS) as Paint[]).map((p) => <button key={p} type="button" className="menu-item" aria-pressed={paint === p} onClick={() => onPaint(p)}><b>{PAINTS[p][0]}</b><small>{PAINTS[p][1]}</small></button>)}</div>
       {parts && <div><b>Show</b><select aria-label="Parts to show" value={only ?? ""} onChange={(e) => onOnly(e.target.value ? { part: e.target.value } : undefined)}>
         <option value="">Whole piece</option>

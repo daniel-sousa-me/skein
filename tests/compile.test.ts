@@ -350,12 +350,12 @@ describe("holding the work", () => {
     expect(whole.diagnostics).toEqual([]);
     for (const step of workSteps(whole, { terms: "us" }).filter((s) => s.moves.length && s.id !== "p.R0")) {
       const hand = inHand(whole, step)!, p = hand.result.pattern!, x = simulate(p).positions, line = step.stitches.map((i) => hand.id(i)!);
-      const middle = (ids: number[], v: number[]) => ids.reduce((n, i) => n + dot([x[3 * i], x[3 * i + 1], x[3 * i + 2]], v), 0) / ids.length;
+      const middle = (ids: number[], v: readonly number[]) => ids.reduce((n, i) => n + dot([x[3 * i], x[3 * i + 1], x[3 * i + 2]], [...v]), 0) / ids.length;
       const under = p.stitches.filter((s) => s.row < p.stitches[line[0]].row).map((s) => s.id), views = step.moves.filter((m) => m.stitches.length).map((m) => workView(p, x, hand.id(m.stitches[0])!));
       for (const [i, v] of views.entries()) {
         expect(middle(line, v.up), `${step.id} ${i}`).toBeGreaterThan(middle(under, v.up));
         // At most 45 degrees from how the row is held at its start.
-        expect(dot(v.up, views[0].up), `${step.id} ${i}`).toBeGreaterThan(0.7);
+        expect(dot([...v.up], [...views[0].up]), `${step.id} ${i}`).toBeGreaterThan(0.7);
       }
     }
   });

@@ -25,7 +25,7 @@ function wordsOf(step: WorkStep): { number: string | undefined; words: string; t
 
 /** The whole pattern as a running list. The row in hand is open, and its stitches fill up as they are made. */
 export function Make({ id, pattern, steps, brief, index, done, terms, notes, stage, onGo, onNote, onGuide, onFinish }: Props) {
-  const lang = terms === "pt" ? "pt" : "en", [aloud, setAloud] = useState(false), [writing, setWriting] = useState(false), [whole, setWhole] = useState(false), [wordy, setWordy] = useState(false), { shown } = useSettings();
+  const lang = terms === "pt" ? "pt" : "en", [aloud, setAloud] = useState(false), [writing, setWriting] = useState(false), [whole, setWhole] = useState(false), { shown, rows: form } = useSettings(), signs = form === "symbols";
   const step = steps[index], { moves } = step, counts = moves.length > 0, word = rowWord(pattern, step), full = counts && done >= moves.length;
   const list = useRef<HTMLDivElement>(null), block = useRef<HTMLDivElement>(null), wide = useWidth(list), big = wide > 0 && matchMedia("(min-width: 821px) and (min-height: 561px)").matches;
   const move = moves[done], line = useMemo(() => lineOf(pattern, step), [pattern, step]), pieces = useMemo(() => piecesOf(pattern, steps, index), [pattern, steps, index]);
@@ -53,7 +53,7 @@ export function Make({ id, pattern, steps, brief, index, done, terms, notes, sta
   const spent = useTime(id, `${step.id} ${done}`), share = shareOf(steps, index, done);
   useStayAwake();
   const canSpeak = useSpeech(aloud, step, done, terms);
-  useEffect(() => { setWriting(false); setWordy(false); }, [step.id]);
+  useEffect(() => { setWriting(false); }, [step.id]);
   useEffect(() => {
     // Page turners, worked with a foot, send the page keys.
     const act: Record<string, () => void> = { ArrowRight: forward, " ": forward, PageDown: forward, ArrowLeft: back, PageUp: back, ArrowDown: () => row(1), ArrowUp: rowBack };
@@ -66,17 +66,17 @@ export function Make({ id, pattern, steps, brief, index, done, terms, notes, sta
     return () => removeEventListener("keydown", key);
   });
 
-  // The row in hand always comes to rest in the same place, one row from the top.
-  const [away, setAway] = useState(false), [top, setTop] = useState(0), first = useRef(true);
+  // The row in hand always comes to rest in the same place, one row from the top. The name of its piece is on the model.
+  const [away, setAway] = useState<"up" | "down">(), [top, setTop] = useState(0), first = useRef(true);
   const settle = useCallback((smooth: boolean) => {
     const at = block.current, before = at?.previousElementSibling as HTMLElement | null;
-    if (at) list.current!.scrollTo({ top: at.offsetTop - (list.current!.clientHeight < at.offsetHeight + 60 ? 0 : before?.offsetHeight ?? 0), behavior: smooth && !matchMedia("(prefers-reduced-motion: reduce)").matches ? "smooth" : "instant" });
+    if (at) list.current!.scrollTo({ top: at.offsetTop - (list.current!.clientHeight < at.offsetHeight + 60 || before?.classList.contains("part-name") ? 0 : before?.offsetHeight ?? 0), behavior: smooth && !matchMedia("(prefers-reduced-motion: reduce)").matches ? "smooth" : "instant" });
   }, []);
   useLayoutEffect(() => { if (!wide) return; settle(!first.current && Math.abs(index - began.current.index) < 4); first.current = false; began.current = { index, done }; }, [index, wide, big, settle]);
   useEffect(() => { if (away) settle(true); /* only when the work goes on */ /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [done]);
   const scrolled = () => {
     const l = list.current!, at = block.current!, over = 60;
-    setAway(at.offsetTop + at.offsetHeight < l.scrollTop + over || at.offsetTop > l.scrollTop + l.clientHeight - over);
+    setAway(at.offsetTop + at.offsetHeight < l.scrollTop + over ? "up" : at.offsetTop > l.scrollTop + l.clientHeight - over ? "down" : undefined);
     setTop(Math.floor(l.scrollTop / 500));
   };
   const show = (to: number) => { setWhole(false); requestAnimationFrame(() => { const el = list.current!.querySelector<HTMLElement>(`[data-step="${to}"]`); if (el) list.current!.scrollTo({ top: el.offsetTop - 40 }); }); };
@@ -92,32 +92,29 @@ export function Make({ id, pattern, steps, brief, index, done, terms, notes, sta
   const extra = steps.filter((s) => !s.moves.length && s.heading === step.heading), names = { row: ["Row back", "Row done", "Next row"], round: ["Round back", "Round done", "Next round"], step: ["Step back", "Step done", "Step done"] }[word];
   const where = counts ? (number ? `${cap(word)} ${number}${last ? ` of ${last}` : ""}` : "Beginning") : extra.length > 1 ? `Step ${extra.indexOf(step) + 1} of ${extra.length}` : "Last step";
 
+  const origin = left && `Go back to ${left.index === index ? `stitch ${left.done + 1}` : `${steps[left.index].heading === step.heading ? "" : `${steps[left.index].heading}, `}${placeName(steps[left.index], rowWord(pattern, steps[left.index]))}`}`;
   return (
     <section className="follow" aria-label="Make it" style={{ ...(marks?.other && { "--now": marks.now, "--on-now": "#fff" }) } as React.CSSProperties}>
       <div className="score" ref={list} onScroll={scrolled} data-big={big || undefined}>
         {wide > 0 && steps.map((s, i) => [
           s.heading !== steps[i - 1]?.heading && <h2 key={`${s.id} name`} className="part-name" lang={lang}>{s.heading}</h2>,
-          i !== index ? <Row key={s.id} pattern={pattern} step={s} brief={brief[i] ?? s} i={i} past={i < index} drawn={(i > from && i < to) || Math.abs(i - index) < 12} room={room} big={big} lang={lang} noted={!!notes[s.id]} onTap={onTap} /> : (
+          i !== index ? <Row key={s.id} pattern={pattern} step={s} brief={brief[i] ?? s} i={i} past={i < index} signs={signs} drawn={signs && ((i > from && i < to) || Math.abs(i - index) < 12)} room={room} big={big} lang={lang} noted={!!notes[s.id]} onTap={onTap} /> : (
             <div key={s.id} ref={block} data-step={i} className="open" data-counts={counts || undefined} aria-current="step">
-              <div className="open-head">
-                <span className="n">{number ?? (counts && <Icon name="hook" />)}</span>
-                {counts ? <Strip line={line} done={done} room={room} big={big} onMove={(m) => jump(index, m)} /> : <span />}
-                <span className="c">{total}</span>
-              </div>
-              {counts && <button type="button" className="open-words" lang={lang} aria-expanded={wordy} onClick={() => setWordy(!wordy)}>{words}</button>}
-              {counts && !wordy && words.length > (big ? 120 : 88) && <button type="button" className="link all-words" onClick={() => setWordy(true)}>All of it</button>}
-              {counts && <Tape line={line} done={done} wide={wide} big={big} onMove={(m) => jump(index, m)} />}
+              {counts && <div className="open-head">
+                <span className="n">{number ?? <Icon name="hook" />}</span>
+                <div className="segmented" role="group" aria-label="Rows">{(["symbols", "words"] as const).map((f) => <button key={f} type="button" aria-pressed={form === f} aria-label={cap(f)} title={cap(f)} onClick={() => change({ rows: f })}><Icon name={f} /></button>)}</div>
+              </div>}
+              {counts && (signs ? <Tape line={line} done={done} wide={wide} big={big} onMove={(m) => jump(index, m)} /> : <p className="open-words" lang={lang}>{words}</p>)}
               <div className="say" aria-live="polite">
                 {counts ? <>
-                  <div className="what">
-                    <b lang={lang}><span>{move ? short(move.text)[0] : `This ${word} is done`}</span>{how.length > 0 && <button type="button" className="how" aria-label={`How to: ${guide(how[0], terms).title}`} title={`How to: ${guide(how[0], terms).title}`} onClick={() => onGuide(how[0], how.slice(1))}><Icon name="help" /></button>}</b>
-                    {move && short(move.text)[1] && <small className="detail" lang={lang}>{short(move.text)[1]}</small>}
-                    <small lang={lang}>{move ? after(step, done, word) : total ? `It has ${total} stitches. Count them, then go on.` : "Go on when you are ready."}</small>
-                  </div>
                   <Count pattern={pattern} step={step} done={done} />
+                  <div className="what" data-signs={signs || undefined} lang={lang}>
+                    {!move ? <b>{total ? "Count them, then go on" : "Go on when you are ready"}</b> : signs ? <><span className="unseen">{move.text}</span><b aria-hidden="true">{beside(step, done).map((t) => <span key={t}>{cap(t)}</span>)}</b></>
+                      : <><b>{cap(short(move.text)[0].replace(move.text.length > 30 ? NEXT : "", ""))}</b>{short(move.text)[1] && <small>{short(move.text)[1]}</small>}</>}
+                  </div>
+                  {how.length > 0 && <button type="button" className="how" aria-label={`How to: ${guide(how[0], terms).title}`} title={signs ? "What is this?" : "How to make it"} onClick={() => onGuide(how[0], how.slice(1))}><Icon name="help" /></button>}
                 </> : <div className="what sentence">
-                  <span className="step-tile"><Icon name={iconOf(cue, step)} /></span>
-                  <b lang={lang}>{step.text}</b>
+                  <b lang={lang}>{sentence(step)}</b>
                   {how.length > 0 && <button type="button" className="link" onClick={() => onGuide(how[0])}>How to: {guide(how[0], terms).title}</button>}
                 </div>}
               </div>
@@ -126,31 +123,32 @@ export function Make({ id, pattern, steps, brief, index, done, terms, notes, sta
           ),
         ])}
       </div>
-      {away ? <button type="button" className="return" onClick={() => settle(true)}>Back to {where.replace(/ of .*/, "").toLowerCase()}</button>
-        : left?.jump && left.to === index && <button type="button" className="return" onClick={undo}>Go back to {left.index === index ? `stitch ${left.done + 1}` : `${steps[left.index].heading === step.heading ? "" : `${steps[left.index].heading}, `}${placeName(steps[left.index], rowWord(pattern, steps[left.index]))}`}</button>}
-      {!shown && counts && !left && <p className="hint">Make the stitch in the middle, then tap <b>Next stitch</b>. If you would rather count yourself, make the whole {word} and tap <b>{cap(word)} done</b>. On the model, <i style={{ background: marks?.now }} /> is this stitch, and the pale ones are the rest of the {word}.</p>}
-      <div className="keys" data-counts={counts || undefined}>
-        <button type="button" disabled={index === 0 && done === 0} onClick={rowBack}><Icon name="up" /><span>{counts ? names[0] : "Step back"}</span></button>
-        {/* Empty in a step without stitches, so that a second tap on "Round done" does not skip it. */}
-        <button type="button" disabled={!counts} aria-hidden={!counts || undefined} onClick={() => row(1)}>{counts && <><Icon name="down" /><span>{names[1]}</span></>}</button>
-        <button type="button" disabled={index === 0 && done === 0} onClick={back}><Icon name="left" /><span>Stitch back</span></button>
-        <button type="button" className="go" onClick={forward}><Icon name="right" /><span>{!counts ? names[1] : !full ? "Next stitch" : steps[index + 1] ? "Go on" : "Finish"}</span></button>
+      {away ? <button type="button" className="return square" aria-label={`Back to ${where.replace(/ of .*/, "").toLowerCase()}`} title={`Back to ${where.replace(/ of .*/, "").toLowerCase()}`} onClick={() => settle(true)}><Icon name={away} /></button>
+        : left?.jump && left.to === index && <button type="button" className="return square" aria-label={origin} title={origin} onClick={undo}><Icon name="undo" /></button>}
+      {!shown && counts && !left && <p className="hint">Make the stitch in the middle, then tap <Icon name="right" />. If you would rather count yourself, make the whole {word} and tap <Icon name="down" />. <Icon name="help" /> shows what a symbol means. On the model, <i style={{ background: marks?.now }} /> is this stitch, and the pale ones are the rest of the {word}.</p>}
+      {/* The arrows go the way things move: up and down through the rows, left and right along the stitches. */}
+      <div className="keys">
+        <Key name={counts ? names[0] : "Step back"} icon="up" disabled={index === 0 && done === 0} onClick={rowBack} />
+        {/* Off in a step without stitches, so that a second tap on "Round done" does not skip it. */}
+        <Key name={names[1]} icon="down" disabled={!counts} hidden={!counts} onClick={() => row(1)} />
+        <Key name="Stitch back" icon="left" disabled={index === 0 && done === 0} onClick={back} />
+        <Key name={!counts ? names[1] : !full ? "Next stitch" : steps[index + 1] ? "Go on" : "Finish"} icon={!counts || (full && !steps[index + 1]) ? "check" : "right"} go onClick={forward} />
       </div>
 
       {stage && createPortal(<>
-        <div className="where"><b lang={lang}>{step.heading}</b><span>{where}</span></div>
-        <button type="button" className="whole" aria-label={`The whole pattern, ${Math.floor(share * 100)}% done`} title="The whole pattern" onClick={() => setWhole(true)}><b>{Math.floor(share * 100)}%</b>{piece && <Shape piece={{ ...piece, colors: piece.colors.map(() => "currentColor") }} wide={big ? 64 : 36} high={big ? 84 : 48} />}</button>
+        <div className="where"><b lang={lang}>{step.heading}</b></div>
+        <button type="button" className="whole" aria-label={`The whole pattern, ${Math.floor(share * 100)}% done`} title="The whole pattern" onClick={() => setWhole(true)}>{piece && <Shape piece={{ ...piece, colors: piece.colors.map(() => "currentColor") }} wide={big ? 72 : 44} high={big ? 96 : 56} />}</button>
         <Looks making />
         <div className="stage-tools">
-          {canSpeak && <button type="button" aria-pressed={aloud} aria-label="Read aloud" title="Say each stitch, with a voice on this device" onClick={() => setAloud(!aloud)}><Icon name="speak" /><span>Read aloud</span></button>}
-          <button type="button" aria-label={note ? "Your note" : "Add a note"} title={note ? "Your note" : "Add a note"} onClick={() => setWriting(true)}><Icon name="note" /><span>{note ? "Your note" : "Add a note"}</span></button>
+          {canSpeak && <button type="button" aria-pressed={aloud} aria-label="Read aloud" title="Say each stitch, with a voice on this device" onClick={() => setAloud(!aloud)}><Icon name="speak" /></button>}
+          <button type="button" aria-label={note ? "Your note" : "Add a note"} title={note ? "Your note" : "Add a note"} onClick={() => setWriting(true)}><Icon name="note" /></button>
         </div>
       </>, stage)}
 
       {writing && <Sheet label={`Note for ${placeName(step, word)}`} onClose={() => setWriting(false)}>
         <h2>Note for {placeName(step, word)}</h2>
         <textarea data-focus aria-label="Your note" rows={4} value={note ?? ""} placeholder="Such as: used a 4 mm hook here" onChange={(e) => onNote(step.id, e.target.value)} />
-        <p><button type="button" className="primary" onClick={() => setWriting(false)}>Done</button></p>
+        <p><button type="button" className="primary" aria-label="Done" title="Done" onClick={() => setWriting(false)}><Icon name="check" /></button></p>
       </Sheet>}
       {whole && <Sheet label="The whole pattern" onClose={() => setWhole(false)}>
         <h2>The whole pattern</h2>
@@ -159,6 +157,10 @@ export function Make({ id, pattern, steps, brief, index, done, terms, notes, sta
       </Sheet>}
     </section>
   );
+}
+
+function Key({ name, icon, go, disabled, hidden, onClick }: { name: string; icon: string; go?: boolean; disabled?: boolean; hidden?: boolean; onClick(): void }) {
+  return <button type="button" className={go ? "go" : undefined} aria-label={name} title={name} aria-hidden={hidden || undefined} disabled={disabled} onClick={onClick}><Icon name={icon} /></button>;
 }
 
 /** The pieces of a pattern side by side, each in proportion to the others. */
@@ -175,14 +177,13 @@ export function Pieces({ pieces, chosen, onPick }: { pieces: Piece[]; chosen?: s
   );
 }
 
-const Row = memo(function Row({ pattern, step, brief, i, past, drawn, room, big, lang, noted, onTap }: { pattern: Pattern; step: WorkStep; brief: WorkStep; i: number; past: boolean; drawn: boolean; room: number; big: boolean; lang: string; noted: boolean; onTap(i: number): void }) {
+const Row = memo(function Row({ pattern, step, brief, i, past, signs, drawn, room, big, lang, noted, onTap }: { pattern: Pattern; step: WorkStep; brief: WorkStep; i: number; past: boolean; signs: boolean; drawn: boolean; room: number; big: boolean; lang: string; noted: boolean; onTap(i: number): void }) {
   const counts = step.moves.length > 0, line = useMemo(() => (drawn && counts ? lineOf(pattern, step) : undefined), [drawn, counts, pattern, step]), { number, words, total } = wordsOf(step);
-  const cue = counts ? undefined : pattern.cues.find((c) => c.line === step.source)?.type;
   return (
     <button type="button" className="row" data-step={i} data-past={past || undefined} aria-label={`Go to ${placeName(step, rowWord(pattern, step))}: ${words}`} onClick={() => onTap(i)}>
-      <span className="n">{number ?? <Icon name={counts ? "hook" : iconOf(cue, step)} />}</span>
-      <span className="row-main">{line && <Strip line={line} done={past ? Infinity : -1} room={room} big={big} />}<span className="w" data-alone={!counts || undefined} lang={lang}>{counts && words.length * (big ? 7.8 : 7.3) > room ? wordsOf(brief).words : words}</span></span>
-      <span className="c">{noted ? <Icon name="note" /> : total}</span>
+      <span className="n">{number ?? (counts && <Icon name="hook" />)}</span>
+      <span className="row-main">{line ? <Strip line={line} done={past ? Infinity : -1} room={room} big={big} /> : (!signs || !counts) && <span className="w" lang={lang}>{!counts ? sentence(step) : words.length * (big ? 7.8 : 7.3) > 1.9 * room ? wordsOf(brief).words : words}</span>}</span>
+      <span className="c">{noted ? <Icon name="note" /> : !signs && words.startsWith(`${total} `) ? "" : total}</span>
     </button>
   );
 });
@@ -196,21 +197,30 @@ function Count({ pattern, step, done }: { pattern: Pattern; step: WorkStep; done
   return <div className="count" data-long={text.length > 3 || undefined}>{text && <><b>{text}</b> <span>of {all}{!plain && " steps"}</span></>}{repeat && <small>repeat {repeat.at} of {repeat.of}</small>}</div>;
 }
 
-/** What comes after the stitch in hand. */
-function after(step: WorkStep, done: number, word: string): string {
-  const m = step.moves[done], rest = m.run ? m.run.of - m.run.at : 0, next = step.moves[done + rest + 1];
-  const then = next && (next.run && next.run.of > 1 ? times(next.run.of, next.text) : next.text.length > 60 ? short(next.text)[0] : next.text);
-  return rest ? `${rest} more${then ? `, then ${then}` : ""}` : then ? `then ${then}` : `the last one of this ${word}`;
+/** What the symbol of a stitch does not say: where it goes when that is not simply the next stitch, and what to do before it. */
+function beside(step: WorkStep, done: number): string[] {
+  const { text, stitches } = step.moves[done], out: string[] = [], before = BEFORE.exec(text), rest = before ? before[2] : text;
+  // In rows the work is turned after the chains that begin a row, before its first stitch.
+  const start = step.moves.findIndex((m) => !/^(?:.+, )?\d+ (?:chains?|correntes?)\b/.test(m.text));
+  if (done === start && /, (?:turn|virar)\b/.test(step.text)) out.push(/, virar\b/.test(step.text) ? "virar primeiro" : "turn first");
+  if (before) out.push(`first ${lower(before[1])}`);
+  if (stitches.length > 5) out.push(short(rest)[0].replace(NEXT, ""));
+  else {
+    const place = /(?:^|\s)((?:in|into) (?:the|a|chain) .+|(?:no|na|nos|nas|num|numa) .+)$/.exec(rest)?.[1];
+    if (place && !/^(?:in the next stitch|no próximo ponto)$/.test(place)) out.push(place);
+    const remark = /\(([^()]+)\)$/.exec(rest);
+    if (remark) out.push(remark[1]);
+  }
+  return out;
 }
-const times = (n: number, text: string) => {
-  // Yarn is changed once, before the first of them.
-  const change = /^((?:change to|mudar para) [^,]+, )(.+)$/.exec(text);
-  return change ? `${change[1]}${n} × ${short(change[2])[0]}` : `${n} × ${short(text)[0]}`;
-};
+/** A finishing step without the name of its piece, which stands above it. */
+const sentence = (step: WorkStep) => cap(step.text.startsWith(`${step.heading}: `) ? step.text.slice(step.heading.length + 2) : step.text);
+const NEXT = / (?:in the next stitch|no próximo ponto)$/;
+const BEFORE = /^((?:skip|miss|saltar|change to|mudar para) [^,]+), (.+)$/i;
 /** A name to read at a glance, and what does not fit in one: the stitches of a corner, or a remark. */
 function short(text: string): [name: string, detail?: string] {
-  const before = /^((?:skip|miss|saltar|change to|mudar para) [^,]+), (.+)$/i.exec(text);
-  if (before) return [cap(short(before[2])[0]), `First ${before[1][0].toLowerCase()}${before[1].slice(1)}`];
+  const before = BEFORE.exec(text);
+  if (before) return [cap(short(before[2])[0]), `First ${lower(before[1])}`];
   const corner = /^\((.+)\) (.+)$/.exec(text), remark = /^(.+?) \((.+)\)$/.exec(text);
   return corner ? [corner[2], corner[1]] : remark ? [remark[1], remark[2]] : [text];
 }
@@ -218,7 +228,7 @@ function placeName(step: WorkStep, word: string): string {
   const { number } = wordsOf(step);
   return number ? `${word} ${number}` : step.moves.length ? "the beginning" : "this step";
 }
-function iconOf(cue: string | undefined, step: WorkStep): string { return cue === "stuff" ? "stuff" : step.id.endsWith(".end") && !step.moves.length ? "cut" : "needle"; }
+const lower = (s: string) => s[0].toLowerCase() + s.slice(1);
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 
 /** Hands are full of yarn, so the screen stays on where the browser allows it. */

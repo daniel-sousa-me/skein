@@ -233,12 +233,12 @@ export function Workspace({ opened, syncKey, onHome, onGuide }: Props) {
     <div className="app staged" data-tab={tab} data-large={large || undefined} style={colors}>
       <header>
         {syncKey ? <strong className="brand"><Mark />{TITLE}</strong> : <button type="button" className="home-button" aria-label="Your patterns" title="Your patterns" onClick={onHome}><Icon name="back" /></button>}
-        <span className="title">{name}</span>
+        <span className="title">{tab !== "overview" && name}</span>
         <nav aria-label="Views">
           {TABS.map(([t, label]) => <button key={t} type="button" aria-current={tab === t ? "page" : undefined} onClick={() => go(t)}>{label}</button>)}
         </nav>
         {syncKey && <span className="sync" role="status">{statusText(status, fileName)}</span>}
-        <Menu label="More" icon="more" text="More" side="right">{(close) => <>
+        <Menu label="More" icon="more" side="right">{(close) => <>
           <MenuItem title="Share a link" detail="It holds the whole pattern." onClick={() => { close(); void shareLink(); }} />
           <MenuItem title="Save as a file" detail="A copy to keep, or to open elsewhere." onClick={() => { close(); saveFile(source); }} />
           <MenuItem title="Print" detail={print ? "The written pattern, with boxes to tick." : "Available once the model has settled."} disabled={!print} onClick={() => { close(); print?.(false); }} />
@@ -258,8 +258,7 @@ export function Workspace({ opened, syncKey, onHome, onGuide }: Props) {
             <div className="finished">
               {shown?.pattern && <div className="all-made" aria-hidden="true">{piecesOf(shown.pattern, steps, steps.length).slice(0, 8).map((p) => <Shape key={p.part} piece={p} wide={150} high={Math.min(170, 12 * p.counts.length)} />)}</div>}
               <h1>{name} is finished!</h1><p>That was {shown?.pattern?.stitches.filter((s) => s.counted).length.toLocaleString("en")} stitches in all.</p>
-              <button type="button" className="primary" onClick={() => photoInput.current?.click()}>Add a photo of it</button>
-              <button type="button" onClick={syncKey ? () => go("overview") : onHome}>{syncKey ? "Back to the overview" : "Back to your patterns"}</button>
+              <button type="button" className="primary" aria-label="Add a photo of it" title="Add a photo of it" onClick={() => photoInput.current?.click()}><Icon name="camera" /></button>
               <button type="button" className="link" onClick={() => { setFinished(false); goTo(steps.length - 1); }}>Back to the last step</button></div>
           ) : step && shown ? <Make id={id} pattern={shown.pattern!} steps={steps} brief={brief} index={at} done={done} terms={terms} notes={notes} stage={stage} onGo={goTo} onNote={note} onGuide={onGuide} onFinish={() => { put({ step: "finished", done: 0 }); setFinished(true); }} /> : empty)}
         </section>
@@ -270,12 +269,12 @@ export function Workspace({ opened, syncKey, onHome, onGuide }: Props) {
         <section className="pane edit" data-off={tab !== "edit" || undefined} aria-label="Edit">
           <div className="edit-bar">
             <b className="edit-title">Pattern file</b>
-            <button type="button" onClick={() => editor.current?.undo()}>Undo</button>
-            <button type="button" onClick={() => editor.current?.redo()}>Redo</button>
-            <button type="button" title="Find in the text (Ctrl+F)" onClick={() => editor.current?.find()}>Find</button>
+            <button type="button" aria-label="Undo" title="Undo" onClick={() => editor.current?.undo()}><Icon name="undo" /></button>
+            <button type="button" aria-label="Redo" title="Redo" onClick={() => editor.current?.redo()}><Icon name="redo" /></button>
+            <button type="button" aria-label="Find" title="Find in the text (Ctrl+F)" onClick={() => editor.current?.find()}><Icon name="find" /></button>
             {original !== undefined && source !== original && <button type="button" title="Back to the pattern as it came" onClick={toOriginal}>Undo all</button>}
-            <button type="button" className="push" aria-pressed={help} onClick={() => setHelp(!help)}>Help</button>
-            <button type="button" className="primary" onClick={() => go("overview")}>Done</button>
+            <button type="button" className="push" aria-pressed={help} aria-label="Help" title="Help" onClick={() => setHelp(!help)}><Icon name="help" /></button>
+            <button type="button" className="primary" aria-label="Done" title="Done" onClick={() => go("overview")}><Icon name="check" /></button>
           </div>
           <Editor ref={editor} initial={source} diagnostics={diagnostics} line={picked === undefined ? undefined : line} onChange={changed} onLine={fromLine} />
         </section>
@@ -292,7 +291,7 @@ export function Workspace({ opened, syncKey, onHome, onGuide }: Props) {
         </>}
         <button type="button" className="square narrow-only size-button" aria-label={large ? "Make the model smaller" : "Make the model larger"} onClick={() => { setLarge(!large); setFit(fit + 1); }}><Icon name={large ? "small" : "large"} /></button>
         <div className="tools">
-          {turned && <button type="button" className="turn-back" onClick={() => setFit(fit + 1)}><Icon name="centre" /><span>Turn back</span></button>}
+          {turned && <button type="button" className="turn-back square" aria-label="Turn back" title="Turn back" onClick={() => setFit(fit + 1)}><Icon name="centre" /></button>}
           {of !== undefined && onlyPart && !step && <RowSlider part={onlyPart} only={only!} onChange={showOnly} />}
           {paint === "stitch" && engine.pattern && !step && <Legend pattern={engine.pattern} terms={terms} />}
           {paint === "strain" && !step && <div className="scale"><span>0%</span><i /><span>15% stretch</span>{worst !== undefined && engine.pattern && <button type="button" onClick={() => { pick(worst); engine.turnTo?.(worst); }}>Show the tightest stitch, {Math.round(engine.frame!.strain[worst] * 100)}%</button>}</div>}
@@ -319,13 +318,13 @@ export function Workspace({ opened, syncKey, onHome, onGuide }: Props) {
             <p key={i}>{d.message} <button type="button" className="link" onClick={() => { setTelling(false); go("edit"); requestAnimationFrame(() => editor.current?.reveal(d.span.line)); }}>Show in the file</button></p>
           ))}</div>}
           <div className="readout" role="status">
-            {size ? `${sides(size).map((n) => n.toFixed(1)).join(" × ")} cm${partial ? " so far" : ""}` : shown ? "Settling…" : syncKey && status === "connecting" ? "Connecting…" : "No pattern to show yet"}
+            {size ? <span className={tab === "edit" || partial ? undefined : "unseen"}>{`${sides(size).map((n) => n.toFixed(1)).join(" × ")} cm${partial ? " so far" : ""}`}</span> : shown ? "Settling…" : syncKey && status === "connecting" ? "Connecting…" : "No pattern to show yet"}
             {warnings > 0 && <button type="button" className="link" aria-expanded={telling} onClick={() => setTelling(!telling)}>{warnings === 1 ? "1 warning" : `${warnings} warnings`}</button>}
           </div>
         </div>}
       </section>
       {help && <Help onClose={() => setHelp(false)} />}
-      {notice && <div className="toast" role="alert" onClick={() => { setNotice(undefined); setUndo(undefined); }}>{notice}{undo && <button type="button" onClick={undo.run}>Undo</button>}</div>}
+      {notice && <div className="toast" role="alert" onClick={() => { setNotice(undefined); setUndo(undefined); }}>{notice}{undo && <button type="button" aria-label="Undo" title="Undo" onClick={undo.run}><Icon name="undo" /></button>}</div>}
     </div>
   );
 }

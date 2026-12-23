@@ -22,6 +22,8 @@ const PATHS: Record<string, string> = {
   help: "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M9.500 9.500a2.500 2.500 0 1 1 3.500 2.300c-.8.4-1 .9-1 1.700M12 16.700v.01",
   stuff: "M6 15a4 4 0 0 1 0-7 5 5 0 0 1 9-1.500A4.500 4.500 0 0 1 18.500 15 4 4 0 0 1 12 18a4 4 0 0 1-6-3Z",
   needle: "M4 20 17 7M17 7c-1-2 1-4 3-3s1 4-1 4c-1 0-2-1-2-1ZM19 5c-6-3-9 1-11 0S4 2 3 5", hook: "M5 20 17 7.500c1.500-1.700 0-4-2-3.200L13.500 5.500",
+  undo: "M9 5 4 10l5 5M4 10h10a5.500 5.500 0 0 1 0 11h-3", redo: "M15 5l5 5-5 5M20 10H10a5.500 5.500 0 0 0 0 11h3", check: "M4 12.500l5.500 5.500L20 7", find: "M10.500 4a6.500 6.500 0 1 0 0 13a6.500 6.500 0 1 0 0-13M15.500 15.500 20.500 20.500",
+  camera: "M4 8h4l1.500-3h5L16 8h4v11H4ZM12 10a3.200 3.200 0 1 0 0 6.400a3.200 3.200 0 1 0 0-6.400", print: "M7 9V4h10v5M7 17H4V9h16v8h-3M7 14h10v6H7Z", symbols: "M12 21V4M6 4h12M8 14l8-4.500", words: "M2.500 18 7.500 6l5 12M4.200 14h6.600M20.500 11v7M20.500 14.500a3 3.500 0 1 0-6 0a3 3.500 0 1 0 6 0",
   cut: "M6 4.500a2.500 2.500 0 1 0 0 5a2.500 2.500 0 1 0 0-5M6 14.500a2.500 2.500 0 1 0 0 5a2.500 2.500 0 1 0 0-5M8 8.500 20 17M8 15.500 20 7",
 };
 export function Icon({ name }: { name: string }) {
@@ -29,7 +31,7 @@ export function Icon({ name }: { name: string }) {
 }
 
 /** A button that opens a small panel. It closes on a choice, on Escape, and on a tap outside. */
-export function Menu({ label, icon, text, side = "left", children }: { label: string; icon: string; text?: string; side?: "left" | "right"; children(close: () => void): ReactNode }) {
+export function Menu({ label, icon, side = "left", children }: { label: string; icon: string; side?: "left" | "right"; children(close: () => void): ReactNode }) {
   const [open, setOpen] = useState(false), box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!open) return;
@@ -40,7 +42,7 @@ export function Menu({ label, icon, text, side = "left", children }: { label: st
   }, [open]);
   return (
     <div className="menu" ref={box}>
-      <button type="button" aria-expanded={open} aria-label={text ?? label} title={label} className={text ? undefined : "square"} onClick={() => setOpen(!open)}><Icon name={icon} />{text && <span>{text}</span>}</button>
+      <button type="button" aria-expanded={open} aria-label={label} title={label} className="square" onClick={() => setOpen(!open)}><Icon name={icon} /></button>
       {open && <div className="menu-panel" data-side={side} role="group" aria-label={label}>{children(() => setOpen(false))}</div>}
     </div>
   );

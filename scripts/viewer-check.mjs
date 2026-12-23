@@ -54,7 +54,7 @@ async function open(options, address, example) {
   return page;
 }
 const bring = (page, name, source) => page.locator("#open-file").setInputFiles({ name, mimeType: "text/plain", buffer: Buffer.from(source) });
-const view = async (page, run) => { await page.getByRole("button", { name: "View", exact: true }).click(); await run(page.getByRole("group", { name: "View options" })); await page.keyboard.press("Escape"); };
+const view = async (page, run) => { await page.getByRole("button", { name: "View options", exact: true }).click(); await run(page.getByRole("group", { name: "View options" })); await page.keyboard.press("Escape"); };
 const readout = (page) => page.locator(".readout").innerText();
 const settled = (page) => page.waitForFunction(() => /\d cm/.test(document.querySelector(".readout")?.textContent ?? ""));
 // The editor only draws the lines in sight, so the page is no measure of its text.
@@ -205,13 +205,18 @@ try {
     await phone.getByLabel("Names of stitches").selectOption("us");
     await phone.getByRole("button", { name: "Start making" }).click();
     const now = phone.locator(".open"), row = async () => `${await now.locator(".n").innerText()}: ${await now.locator(".open-words").innerText()}`, next = phone.getByRole("button", { name: "Next stitch" }), at = phone.locator(".count"), count = async () => (await at.innerText()).split("\n").slice(0, 2).join(" "), done = phone.getByRole("button", { name: "Round done" });
-    await phone.getByText("Make the stitch in the middle").waitFor();
+    await phone.getByText(/^Make the stitch in the middle/).waitFor();
     await phone.getByRole("button", { name: "How to: Magic ring" }).click();
     await snap(phone, "phone-guide");
     await phone.keyboard.press("Escape");
+    // A row is in symbols or in words, and the choice is kept.
+    assert.equal(await now.locator(".open-words").count(), 0);
+    assert.ok(await phone.locator(".row .strip").count() > 3);
+    await phone.getByRole("button", { name: "Words", exact: true }).click();
+    assert.equal(await phone.locator(".strip, .tape").count(), 0);
     for (let i = 0; i < 6; i++) await next.click();
-    await phone.getByText("This round is done").waitFor();
-    assert.equal(await phone.getByText("Make the stitch in the middle").count(), 0);
+    await phone.getByText("Count them, then go on").waitFor();
+    assert.equal(await phone.getByText(/^Make the stitch in the middle/).count(), 0);
     await phone.getByRole("button", { name: "Go on", exact: true }).click();
     assert.match(await row(), /^2: increase, 6 times/i);
     for (let i = 0; i < 6; i++) await done.click();
@@ -412,7 +417,7 @@ try {
 
   const sharing = await open({ viewport: { width: 1360, height: 820 }, permissions: ["clipboard-read", "clipboard-write"] }, plain, "Granny square");
   await step("wide: a shared link opens the same pattern", async () => {
-    await sharing.locator(".title", { hasText: "Granny square" }).waitFor();
+    await sharing.locator(".title, .overview h1", { hasText: "Granny square" }).first().waitFor();
     await sharing.getByRole("button", { name: "More", exact: true }).click();
     await sharing.getByRole("button", { name: "Share a link" }).click();
     await sharing.getByText("Link copied").waitFor();
@@ -440,10 +445,10 @@ try {
     await chart.getByRole("button", { name: "Start making" }).click();
     for (let i = 0; i < 3; i++) await chart.getByRole("button", { name: "Row done" }).click();
     for (let i = 0; i < 3; i++) await chart.getByRole("button", { name: "Next stitch" }).click();
-    assert.match(await chart.locator(".what b span").innerText(), /^single crochet in red$/i);
+    assert.match(await chart.locator(".what .unseen").textContent(), /^single crochet in red$/i);
     // What is made has the colour of its yarn, and what is to come has a band of it.
     assert.deepEqual(await chart.locator(".row[data-past] .strip").last().locator(".made").evaluateAll((all) => all.map((p) => p.getAttribute("fill")).sort()), ["rgb(200 55 61)", "rgb(239 233 220)"]);
-    assert.ok(await chart.locator(".open .strip rect[fill='rgb(200 55 61)']").count() > 0);
+    assert.ok(await chart.locator(".open .tape rect[fill='rgb(200 55 61)']").count() > 0);
     await snap(chart, "phone-chart");
   });
   await chart.context().close();
