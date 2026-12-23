@@ -446,8 +446,8 @@ try {
     for (let i = 0; i < 3; i++) await chart.getByRole("button", { name: "Row done" }).click();
     for (let i = 0; i < 3; i++) await chart.getByRole("button", { name: "Next stitch" }).click();
     assert.match(await chart.locator(".what .unseen").textContent(), /^single crochet in red$/i);
-    // What is made has the colour of its yarn, and what is to come has a band of it.
-    assert.deepEqual(await chart.locator(".row[data-past] .strip").last().locator(".made").evaluateAll((all) => all.map((p) => p.getAttribute("fill")).sort()), ["rgb(200 55 61)", "rgb(239 233 220)"]);
+    // Where a row changes colour, each sign has a band in the colour of its yarn.
+    assert.deepEqual(await chart.locator(".row[data-past] .signs").last().locator(".made").evaluateAll((all) => [...new Set(all.map((p) => p.getAttribute("fill")))].sort()), ["rgb(200 55 61)", "rgb(239 233 220)"]);
     assert.ok(await chart.locator(".open .signs rect[fill='rgb(200 55 61)']").count() > 0);
     await snap(chart, "phone-chart");
   });

@@ -124,7 +124,7 @@ export function Make({ id, pattern, steps, index, done, terms, notes, stage, onG
                 {help}
                 <button type="button" className="square" aria-label={signs ? "Show words" : "Show symbols"} title={signs ? "Show words" : "Show symbols"} onClick={() => change({ rows: signs ? "words" : "symbols" })}><Icon name={signs ? "words" : "symbols"} /></button>
               </div>}
-              {counts && (signs ? drawable(step) ? <div className="open-signs"><Signs pattern={pattern} step={step} line={line} done={done} p={big ? 38 : 30} onMove={(m) => jump(index, m)} /></div> : <Tape line={line} done={done} wide={wide} big={big} onMove={(m) => jump(index, m)} /> : <div className="open-words" lang={lang}>{step.phrases ? <Lines phrases={step.phrases} move={move} full={full} /> : <p>{words}</p>}</div>)}
+              {counts && (signs ? drawable(step) ? <div className="open-signs"><Signs pattern={pattern} step={step} line={line} done={done} p={big ? 36 : 27} onMove={(m) => jump(index, m)} /></div> : <Tape line={line} done={done} wide={wide} big={big} onMove={(m) => jump(index, m)} /> : <div className="open-words" lang={lang}>{step.phrases ? <Lines phrases={step.phrases} move={move} full={full} /> : <p>{words}</p>}</div>)}
               {(signs || !counts || !move) && <div className="say" data-signs={(signs && counts) || undefined} aria-live="polite">
                 {counts && !signs ? <div className="what"><b>{total ? "Count them, then go on" : "Go on when you are ready"}</b></div> : counts ? <>
                   <div className="what" data-signs lang={lang}>
@@ -199,7 +199,7 @@ const Row = memo(function Row({ pattern, step, i, past, signs, drawn, room, big,
   return (
     <button type="button" className="row" data-step={i} data-past={past || undefined} aria-label={`Go to ${placeName(step, rowWord(pattern, step))}: ${words}`} onClick={() => onTap(i)}>
       <span className="n">{number ?? (counts && <Icon name="hook" />)}</span>
-      <span className="row-main">{line && !past && drawable(step) ? <Signs pattern={pattern} step={step} line={line} p={big ? 19 : 16} /> : line ? <Strip line={line} done={past ? Infinity : -1} room={room} big={big} /> : (!signs || !counts) && <span className="w" lang={lang}>{!counts ? sentence(step) : step.phrases ? <Said phrases={step.phrases} /> : words}</span>}</span>
+      <span className="row-main">{line && drawable(step) ? <Signs pattern={pattern} step={step} line={line} p={big ? 19 : 16} /> : line ? <Strip line={line} done={past ? Infinity : -1} room={room} big={big} /> : (!signs || !counts) && <span className="w" lang={lang}>{!counts ? sentence(step) : step.phrases ? <Said phrases={step.phrases} /> : words}</span>}</span>
       <span className="c">{noted ? <Icon name="note" /> : total}</span>
     </button>
   );

@@ -16,7 +16,7 @@ const CHAINS = 5;
 export interface Cell { units: number; tall: number; ink: [x: number, y: number][][]; filled: boolean[]; colors: string[]; /** Where it begins in the row, in stitches and in gaps. */ x: number; gaps: number }
 export interface Line { cells: Cell[]; units: number; gaps: number; /** In a pattern with more than one yarn, so what is not made yet says which. */ mixed: boolean }
 
-function cellOf(pattern: Pattern, move: Move): Omit<Cell, "x" | "gaps"> {
+export function cellOf(pattern: Pattern, move: Move): Omit<Cell, "x" | "gaps"> {
   const all = move.stitches.map((i) => pattern.stitches[i]), signs: Sign[] = [], colors: string[] = [];
   const color = (s: Stitch) => `rgb(${yarnColor(pattern, s.id).join(" ")})`;
   const loose = all.filter((s) => s.kind === "ch" && !s.anchors.length), worked = all.filter((s) => !loose.includes(s));
