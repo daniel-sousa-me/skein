@@ -1,4 +1,4 @@
-import { compile, CONVENTIONS, creditsOf, excerpt, guide, inHand, missingText, otherSizes, refOf, salvage, techniques, TITLE, workSteps, writtenLines, type CompileResult, type Pattern, type Terms } from "@skein/core";
+import { checkOp, checkText, compile, diagnosticsText, CONVENTIONS, creditsOf, simText, excerpt, guide, inHand, missingText, otherSizes, refOf, salvage, techniques, TITLE, workSteps, writtenLines, type CompileResult, type Pattern, type Terms } from "@skein/core";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Editor, type EditorHandle } from "./Editor.js";
 import { Engine } from "./engine.js";
@@ -233,6 +233,13 @@ export function Workspace({ opened, syncKey, onHome, onGuide }: Props) {
     catch { setNotice("This browser did not let the text be copied."); }
   };
 
+  /** What an assistant needs to see of its work: the problems, the counts and the measured size. */
+  const report = async () => {
+    const text = [`Skein report for the pattern file below.`, checkText(checkOp(source)), compiled.ok && result && of === undefined ? simText({ ok: true, ...result }) : "", result?.diagnostics.length ? diagnosticsText(result.diagnostics) : ""].filter(Boolean).join("\n\n");
+    try { await navigator.clipboard.writeText(text + "\n"); setNotice("The report is copied: problems, counts and measurements, to give to an assistant."); }
+    catch { setNotice("This browser did not let the text be copied."); }
+  };
+
   useEffect(() => { if (!notice) return; const t = setTimeout(() => { setNotice(undefined); setUndo(undefined); }, undo ? 10_000 : 5000); return () => clearTimeout(t); }, [notice, undo]);
   useEffect(() => { document.title = name ? `${name} - ${TITLE}` : TITLE; }, [name]);
 
@@ -296,6 +303,7 @@ export function Workspace({ opened, syncKey, onHome, onGuide }: Props) {
             <button type="button" aria-label="Redo" title="Redo" onClick={() => editor.current?.redo()}><Icon name="redo" /></button>
             <button type="button" aria-label="Find" title="Find in the text (Ctrl+F)" onClick={() => editor.current?.find()}><Icon name="find" /></button>
             {original !== undefined && source !== original && <button type="button" title="Back to the pattern as it came" onClick={toOriginal}>Undo all</button>}
+            <button type="button" aria-label="Copy a report" title="Copy a report of the problems and measurements, to give to an assistant" onClick={() => void report()}><Icon name="report" /></button>
             <button type="button" className="push" aria-pressed={help} aria-label="Help" title="Help" onClick={() => setHelp(!help)}><Icon name="help" /></button>
             <button type="button" className="primary" aria-label="Done" title="Done" onClick={() => go("overview")}><Icon name="check" /></button>
           </div>

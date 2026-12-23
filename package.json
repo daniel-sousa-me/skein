@@ -8,7 +8,7 @@
     "node": ">=22.18"
   },
   "scripts": {
-    "embed": "node scripts/embed.mjs",
+    "embed": "node scripts/embed.mjs && node scripts/docs.mjs",
     "build": "pnpm embed && pnpm -r build",
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p packages/viewer/tsconfig.json",
     "test": "vitest run",

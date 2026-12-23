@@ -3,10 +3,9 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { basename, extname, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import {
-  chartOp, checkOp, chooseSize, EXAMPLES, exportOp, EXTENSION, inspectOp, NAME, pageOp, REFERENCE, refOf, renderOp, simulateOutcome, solve, VERSION, VIEWS,
+  chartOp, checkOp, checkText, chooseSize, diagnosticsText, EXAMPLES, exportOp, EXTENSION, inspectOp, inspectText, NAME, pageOp, REFERENCE, refOf, renderOp, simulateOutcome, simText, solve, VERSION, VIEWS,
   type ColorBy, type Diagnostic, type Terms, type View,
 } from "@skein/core";
-import { checkText, diagnosticsText, inspectText, simText } from "./text.js";
 
 const USAGE = `${NAME} ${VERSION}: compile, simulate and draw crochet patterns
 

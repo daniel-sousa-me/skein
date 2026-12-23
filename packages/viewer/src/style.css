@@ -163,7 +163,9 @@ nav button[aria-current] { color: var(--ink); font-weight: 800; } nav button[ari
 .rights summary { display: inline-flex; align-items: center; gap: 6px; list-style: none; cursor: pointer; border: 2px solid var(--line, currentColor); border-radius: 999px; padding: 4px 8px 4px 14px; min-height: 40px; } .rights summary::-webkit-details-marker { display: none; } .rights summary b { margin-right: 4px; }
 .fact { position: relative; display: inline-grid; place-items: center; width: 28px; height: 28px; } .fact .icon { width: 20px; height: 20px; } .fact[data-no] { color: var(--ink-2); opacity: .75; } .fact[data-no]::after { content: ""; position: absolute; inset: 2px; background: linear-gradient(to top right, transparent calc(50% - 1.3px), currentColor calc(50% - 1.3px), currentColor calc(50% + 1.3px), transparent calc(50% + 1.3px)); }
 .rights ul { list-style: none; margin: 10px 0 6px; padding: 0; display: grid; gap: 4px; } .rights li { display: flex; align-items: center; gap: 8px; } .rights li[data-no] { color: var(--ink-2); } .rights-text b { margin-right: 6px; }
-.choices { display: flex; flex-wrap: wrap; gap: 10px; }
+a.square { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; border-radius: 9px; color: var(--ink); background: var(--key-2); } header a.square { background: none; }
+a.link { color: var(--ink); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.choices { align-items: center; display: flex; flex-wrap: wrap; gap: 10px; }
 .card-text .by { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .about { font-size: 18px; } .facts { display: flex; flex-wrap: wrap; gap: 4px 18px; color: var(--ink-2); }
 .start { display: grid; gap: 10px; margin: 20px 0 4px; } .start .primary { min-height: 64px; padding: 0 22px; justify-content: center; border-radius: 10px; } .start .primary .icon, .shelf .primary .icon, .welcome .primary .icon, .finished button .icon { width: 32px; height: 32px; } .start small { font-size: 16px; color: var(--ink-2); } .start .link { justify-self: start; font-size: 16px; }

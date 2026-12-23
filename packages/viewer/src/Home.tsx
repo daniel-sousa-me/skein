@@ -1,5 +1,5 @@
-import { compile, creditsOf, EXAMPLES, EXTENSION, REFERENCE, TITLE, workSteps } from "@skein/core";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { compile, creditsOf, EXAMPLES, EXTENSION, TITLE, workSteps } from "@skein/core";
+import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import { about, forget, library, nameOf, type Saved } from "./store.js";
 import { saveFile } from "./share.js";
 import { byline } from "./Credit.js";
@@ -10,6 +10,9 @@ import { Icon, Mark, Menu, MenuItem, Sheet } from "./ui.js";
 
 /** The order of the examples. */
 const ORDER = ["ball", "bear", "cat", "granny", "beanie", "cup", "swatch-sc", "swatch-dc", "disc", "ruffle"];
+/** Patterns that try the program more than they please a crocheter. They show where the program is being worked on. */
+const TESTS = new Set(["cup", "swatch-sc", "swatch-dc", "disc", "ruffle"]);
+const WORKSHOP = import.meta.env.DEV || import.meta.env.VITE_SHELF === "all";
 export const START = `# A new pattern. Say here what it is.
 pattern "My pattern"
 yarn main: worsted #c8553d
@@ -27,9 +30,9 @@ interface Props { onSaved(s: Saved): void; onExample(key: string): void; onText(
 /** The library: the patterns somebody has, how far each one is, and the way to add more. */
 export function Home({ onSaved, onExample, onText, onGuide }: Props) {
   const [mine, setMine] = useState(library), [gone, setGone] = useState<{ name: string; undo(): void }>(), [adding, setAdding] = useState(false), [over, setOver] = useState(false);
-  const examples = useMemo(() => ORDER.filter((k) => EXAMPLES[k]).concat(Object.keys(EXAMPLES).filter((k) => !ORDER.includes(k))).map((key) => {
+  const examples = useMemo(() => ORDER.filter((k) => EXAMPLES[k]).concat(Object.keys(EXAMPLES).filter((k) => !ORDER.includes(k))).filter((k) => WORKSHOP || !TESTS.has(k)).map((key) => {
     const source = EXAMPLES[key], { pattern, ast } = compile(source);
-    return { key, by: byline(creditsOf(ast!.meta)), name: nameOf(source), about: about(source), stitches: pattern!.stitches.filter((s) => s.counted).length, colors: stageOf(mainYarn(pattern!)) };
+    return { key, test: TESTS.has(key), by: byline(creditsOf(ast!.meta)), name: nameOf(source), about: about(source), stitches: pattern!.stitches.filter((s) => s.counted).length, colors: stageOf(mainYarn(pattern!)) };
   }), []);
   const [problem, setProblem] = useState<string>();
   /** Takes a pattern in, or says why not, so that nobody lands on an empty page. */
@@ -63,6 +66,7 @@ export function Home({ onSaved, onExample, onText, onGuide }: Props) {
     <div className="home" data-over={over || undefined}>
       <header>
         <strong className="brand"><Mark />{TITLE}</strong><span className="title" />
+        <a className="square" href="./docs/" aria-label="How pattern files are written" title="How pattern files are written"><Icon name="book" /></a>
         <button type="button" className="square" aria-label="How to crochet" title="How to crochet" onClick={() => onGuide("all")}><Icon name="help" /></button>
       </header>
       <main>
@@ -87,15 +91,15 @@ export function Home({ onSaved, onExample, onText, onGuide }: Props) {
             );
           })}</ul>
         ) : <div className="welcome"><p>Skein shows a crochet pattern as a model, lists what it takes, and counts every stitch with you. Add a pattern of your own, or begin with an example.</p><p><button type="button" className="primary square" aria-label="Add a pattern" title="Add a pattern" onClick={() => setAdding(true)}><Icon name="plus" /></button></p></div>}
-        {fresh.length > 0 && <>
-          <h2>Examples</h2>
-          <ul className="blanket">{fresh.map((e) => (
+        {[["Examples", fresh.filter((e) => !e.test)] as const, ["Test patterns", fresh.filter((e) => e.test)] as const].map(([title, list]) => list.length > 0 && <Fragment key={title}>
+          <h2>{title}</h2>
+          <ul className="blanket">{list.map((e) => (
             <li key={e.key} className="staged" style={e.colors}><button type="button" className="card" title={e.about} onClick={() => onExample(e.key)}>
               <img src={`./examples/${e.key}.webp`} alt="" loading="lazy" width="320" height="320" />
               <span className="card-text"><b>{e.name}</b>{e.by && <span className="by">{e.by}</span>}<span>{e.stitches.toLocaleString("en")} stitches</span></span>
             </button></li>
           ))}</ul>
-        </>}
+        </Fragment>)}
         <p className="soft-text kept">Patterns, progress and notes stay in this browser. To keep a copy elsewhere, save a pattern as a file.</p>
         <input id="open-file" type="file" hidden accept={`${EXTENSION},.txt,text/plain`} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; read(f); }} />
       </main>
@@ -103,6 +107,18 @@ export function Home({ onSaved, onExample, onText, onGuide }: Props) {
       {gone && <div className="toast" role="alert">{gone.name} was removed. <button type="button" onClick={() => { gone.undo(); setGone(undefined); setMine(library()); }} aria-label="Undo" title="Undo"><Icon name="undo" /></button></div>}
     </div>
   );
+}
+
+/** What to say to an assistant. It points to the documentation, which is always the current one. */
+function prompt(): string {
+  const at = (path: string) => new URL(path, location.href.replace(/[?#].*$/, "")).href;
+  return `I would like a crochet pattern written as a Skein file, to open in Skein (${at("./")}).
+
+How to write the file, and how to check it together with me, is described here: ${at("./docs/assistants.md")}
+Read that page and the reference it links to before you write anything. If you cannot open links, tell me, and I will paste the pages.
+
+The pattern is this one:
+`;
 }
 
 /** The ways a pattern gets here, and where patterns come from. */
@@ -117,8 +133,8 @@ function Add({ problem, onFile, onText, onNew, onClose }: { problem: string | un
       <label className="paste">Or paste its text<textarea rows={5} value={text} spellCheck={false} placeholder={'pattern "Ball"\nyarn main: worsted #c8553d\n…'} onChange={(e) => setText(e.target.value)} /></label>
       <p><button type="button" disabled={!text.trim()} onClick={() => onText(text)}>Add this text</button></p>
       <h3>Where patterns come from</h3>
-      <p className="soft-text">{TITLE} reads patterns written in its own format. An AI assistant can write one from a pattern you have: give it the description of the format, then your pattern, and add what it writes here.</p>
-      <p><button type="button" onClick={() => void navigator.clipboard.writeText(REFERENCE.replace(/\n\*\*How to work:\*\*[^\n]*\n/, "")).then(() => setCopied(true), () => setCopied(false))}>{copied ? "Copied" : "Copy the description of the format"}</button> <button type="button" className="link" onClick={onNew}>Write one yourself</button></p>
+      <p className="soft-text">{TITLE} reads patterns written in its own format. An AI assistant can write one from a pattern you have: give it the instructions, then your pattern, and add what it writes here. The instructions also say how it checks its work with you.</p>
+      <p className="choices"><button type="button" onClick={() => void navigator.clipboard.writeText(prompt()).then(() => setCopied(true), () => setCopied(false))}>{copied ? "Copied" : "Copy the instructions for an assistant"}</button> <a className="link" href="./docs/">Read how pattern files are written</a> <button type="button" className="link" onClick={onNew}>Write one yourself</button></p>
     </Sheet>
   );
 }

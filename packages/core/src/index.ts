@@ -29,4 +29,5 @@ export { simulate, Simulation, type Measurements, type SimOptions, type SimResul
 export { buildModel } from "./sim/model.js";
 export { TUNING } from "./sim/tuning.js";
 export { CODES, DiagnosticError, formatDiagnostic } from "./validate/diagnostics.js";
+export { checkText, diagnosticsText, inspectText, simText } from "./text.js";
 export { tubes, type Look, type Room, type Tubes } from "./render/tubes.js";

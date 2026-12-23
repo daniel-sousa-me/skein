@@ -562,7 +562,7 @@ try {
     await sharing.waitForTimeout(200);
     await snap(sharing, "wide-photo");
     await sharing.locator(".home-button").click();
-    await sharing.locator(".card", { hasText: "Cup" }).click();
+    await sharing.locator(".card", { hasText: "Beanie" }).click();
     await settled(sharing);
     assert.equal(await sharing.getByAltText("The original").count(), 0);
     await sharing.goBack();
