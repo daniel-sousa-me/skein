@@ -26,12 +26,14 @@ pnpm skein view examples/bear.skein --host 0.0.0.0   # also from a phone on the 
 The viewer opens on your patterns, with how far you are in each. `Add a pattern` takes a file or pasted text, and there are examples to try. A pattern has three views, always beside its model:
 
 - **Overview**: what you need, the finished size, what you will do, and your notes. Change the colours, the size or the gauge here.
-- **Make**: one stitch at a time while you crochet. It holds the piece as you do, with the current row on top, counts stitches and repeats, explains each stitch, and remembers your place. Space or the right arrow is the next stitch, and the down arrow the next row. A Bluetooth page-turner pedal counts too, and `Read aloud` says each stitch, with voices on your device only.
+- **Make**: the whole pattern as a running list, with the row in hand open. Its stitches fill up in the colour of the yarn as you make them. Four keys go a stitch or a row back or forward, and a tap on any row goes there. The model beside it is held as you hold the piece, with the current row on top. Each stitch is explained behind its `?`, and your place is kept. Space or the right arrow is the next stitch, and the down arrow the next row. A Bluetooth page-turner pedal counts too, and `Read aloud` says each stitch, with voices on your device only.
 - **Read**: the written pattern in US, UK or Portuguese terms, in full or abbreviated, as symbol charts, or as a table of counts.
 
-`More` has sharing, printing, saving, and the pattern file itself, with its problems, completion, help, and `Pull into shape`, which turns a dragged stitch into a `pin`. `How to crochet` goes from holding the hook to every stitch, and `Find anything` (Ctrl+K) leads to all of it by whatever name you know it.
+`More` has sharing, printing, saving, and the pattern file itself, with its problems, completion, help, and `Pull into shape`, which turns a dragged stitch into a `pin`. `How to crochet` goes from holding the hook to every stitch.
 
 The viewer also runs without a server of its own: `packages/viewer/dist` is a plain web page that works from any folder. Every push to `main` puts it on GitHub Pages, at <https://daniel-sousa-me.github.io/skein/>. Patterns stay in your browser there. They can be opened from files and saved to them, and a shared link holds the whole pattern.
+
+The model has three looks: `Yarn` as the finished piece will be, `Clear` with one plain bar for each stitch, and `Symbols` with the signs of crochet charts.
 
 A photo of the original can stand beside the model (`View`), to compare the two. It stays in your browser.
 
@@ -77,4 +79,4 @@ pnpm test:viewer     # drives the viewer on a phone-sized and a wide screen
 
 The two browser checks need `pnpm exec playwright install`, or `CHROMIUM_PATH` for an installed Chromium.
 
-Licensed under AGPL-3.0.
+Licensed under AGPL-3.0. The letters are M PLUS Rounded 1c, under the SIL Open Font License (`packages/viewer/public/font-license.txt`).
