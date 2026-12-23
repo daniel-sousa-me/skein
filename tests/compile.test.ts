@@ -506,6 +506,25 @@ describe("the yarn and the symbols", () => {
     expect([...f(x).stitch]).toEqual(stitches);
     expect(flat.at.every(Number.isFinite)).toBe(true);
   });
+  it("press yarn flat where it touches, and do not let it run through itself", () => {
+    const { p, x } = at(read("examples/swatch-dc.skein"), "yarn"), { at: a, across, room, joined, count } = tubes(p, "yarn")(x), reach = room!.pressed;
+    const v = (i: number, from: Float32Array) => [from[4 * i], from[4 * i + 1], from[4 * i + 2]], minus = (q: number[], r: number[]) => q.map((c, k) => c - r[k]);
+    const loose = Array.from({ length: count }, (_, i) => i).filter((i) => reach.subarray(8 * i, 8 * i + 8).some((r) => r > 0.99)).length;
+    expect(loose).toBeGreaterThan(0.5 * count);          // full on the side where nothing is
+    let inside = 0, points = 0;
+    for (let i = 5; i < count - 1; i += 41) {
+      const t = minus(v(i + 1, a), v(i - 1, a)), l = Math.hypot(...t), [tx, ty, tz] = t.map((c) => c / l), s = v(i, across), b = [ty * s[2] - tz * s[1], tz * s[0] - tx * s[2], tx * s[1] - ty * s[0]];
+      if (!joined[i] || !joined[i - 1] || a[4 * i + 3] < 0.8 * a[4 * 20 + 3]) continue;
+      for (let k = 0; k < 8; k++) {
+        const out = reach[8 * i + k] * a[4 * i + 3], spot = v(i, a).map((c, q) => c + out * (Math.cos((k * Math.PI) / 4) * s[q] + Math.sin((k * Math.PI) / 4) * b[q]));
+        points++;
+        // Nearer to the middle of other yarn than to its own means that it went through.
+        for (let j = 0; j < count; j++) if (Math.abs(across[4 * j + 3] - across[4 * i + 3]) > 4 * a[4 * i + 3] && Math.hypot(...minus(v(j, a), spot)) < 0.85 * out) { inside++; break; }
+      }
+    }
+    expect(points).toBeGreaterThan(1000);
+    expect(inside / points).toBeLessThan(0.05);
+  });
   it("wind once around the post for each yarn over", () => {
     const row = (k: string, tch: number) => `${HEAD}part p (rows):\nR0: ch 12\nR1: skip 1, sc 11\nR2: tch ${tch}, ${k} 11\n`;
     const samples = (k: string, tch: number) => { const { p, t } = at(row(k, tch), "yarn"), s = p.stitches.find((q) => q.kind === k && q.row === 2 && q.indexInRow === 5)!; return [...t.stitch].filter((id) => id === s.id).length; };

@@ -1,5 +1,5 @@
 import type { Pattern } from "@skein/core";
-import type { Frame, ToWorker } from "./protocol.js";
+import type { Frame, Laid, ToWorker } from "./protocol.js";
 
 /**
  * The latest solved shape and the worker that makes it. Frames go straight to the 3D view
@@ -23,16 +23,25 @@ export class Engine {
   private of = "";
 
   constructor() {
-    this.worker.onmessage = (e: MessageEvent<Frame>) => {
+    this.worker.onmessage = (e: MessageEvent<Frame | Laid>) => {
+      if (!("positions" in e.data)) { this.lay(e.data); return; }
       if (e.data.ahead !== undefined) { if (e.data.id === this.version) this.remember(e.data.ahead, e.data); return; }
       if (e.data.id !== this.id) return;
-      if (e.data.result && !this.pulled) this.remember(this.of, e.data);
+      if (e.data.result && !this.pulled) { e.data.room ??= this.known.get(this.of)?.room; this.remember(this.of, e.data); }
       // The old model stays on screen until the first frame of the new one.
       this.pattern = this.incoming;
       this.frame = e.data;
       this.onFrame?.();
       this.onResult?.(e.data.result);
     };
+  }
+
+  private lay({ id, ahead, room }: Laid): void {
+    if (id !== (ahead === undefined ? this.id : this.version)) return;
+    const frame = this.known.get(ahead ?? this.of);
+    if (!frame) return;
+    frame.room = room;
+    if (frame === this.frame) this.onFrame?.();
   }
 
   /** Starts a solve, and says so. A change of colour, or in the text only, needs none. */

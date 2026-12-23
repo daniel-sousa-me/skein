@@ -1,5 +1,5 @@
-import { compile, excerpt, salvage, Simulation, TUNING, type Pattern, type SimResult } from "@skein/core";
-import type { Frame, ToWorker } from "./protocol.js";
+import { compile, excerpt, salvage, Simulation, tubes, TUNING, type Pattern, type SimResult } from "@skein/core";
+import type { Frame, Laid, ToWorker } from "./protocol.js";
 
 let pattern: Pattern | undefined;
 let sim: Simulation | undefined;
@@ -22,6 +22,13 @@ const post = (positions: Float64Array, strain: Float32Array, r?: SimResult, job?
   };
   (self as unknown as Worker).postMessage(frame, [frame.positions.buffer, frame.strain.buffer]);
 };
+
+/** Lays the yarn through a finished shape, when nothing else is waiting. */
+const lay = (of: Pattern, x: ArrayLike<number>, job: { id: number; ahead?: string }, wanted: () => boolean) => setTimeout(() => {
+  if (!wanted()) return;
+  const { room } = tubes(of, "yarn")(x);
+  if (room) (self as unknown as Worker).postMessage({ ...job, room } satisfies Laid, [room.moved.buffer, room.pressed.buffer] as ArrayBuffer[]);
+}, 0);
 
 self.onmessage = (e: MessageEvent<ToWorker>) => {
   const m = e.data;
@@ -67,6 +74,7 @@ function ahead(): void {
     next = undefined;
     const r = s.result();
     post(r.positions, r.strain, r, job);
+    lay(p, r.positions, { id: job.id, ahead: job.of }, () => true);
   };
   go();
 }
@@ -88,6 +96,8 @@ function frame(): void {
     if (!pulled) home = r;
     post(r.positions, r.strain, r);
     running = false;
+    const mine = id;
+    if (pattern && !pulled) lay(pattern, r.positions, { id }, () => id === mine && !running);
     if (next) setTimeout(ahead, 0);
   } else { if (!quiet || pulled) post(sim.positions, sim.strain()); setTimeout(frame, 0); }
 }

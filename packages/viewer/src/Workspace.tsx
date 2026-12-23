@@ -153,7 +153,15 @@ export function Workspace({ opened, syncKey, onHome, onGuide }: Props) {
   // The card in the list shows the model as it was last seen.
   useEffect(() => {
     if (!result || syncKey || of !== undefined || paint !== "yarn" || tab !== "overview") return;
-    const t = setTimeout(() => { const picture = kept.current ? engine.capture?.() : undefined; if (picture) store({ picture }); }, 900);
+    let t = 0, tries = 0;
+    const take = () => {
+      if (!kept.current) return;
+      // The yarn of a large piece is laid a little after its shape is there.
+      if (!engine.frame?.room && tries++ < 20) { t = window.setTimeout(take, 500); return; }
+      const picture = engine.capture?.();
+      if (picture) store({ picture });
+    };
+    t = window.setTimeout(take, 900);
     return () => clearTimeout(t);
   }, [result, engine, tab, place, share, source, of, paint, look, syncKey, store]);
 

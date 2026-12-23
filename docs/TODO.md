@@ -42,6 +42,7 @@ Good enough to work with. Improve it when a real pattern needs it, with a genera
 - Petals on long chain loops can fold over the middle.
 - Rounds that begin in the middle of a joined piece stretch the yarn.
 - Parts pass through each other, and nothing rests on the ground: the octopus stands on tiptoe.
+- In crowded places, such as the middle of a cluster, 1 to 3% of the yarn still lies inside other yarn. Pieces of about 9,000 stitches or more only press it flat, and do not move the loops first.
 - Loops (`blo`, `flo`) make no ridge in the shape or the yarn. Only their symbol shows them.
 - A turning chain that counts as a stitch is drawn as that stitch, and not as chains.
 - The model view of a very large piece (8,000 stitches) is a 13 MB SVG.
