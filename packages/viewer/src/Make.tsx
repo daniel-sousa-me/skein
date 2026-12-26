@@ -225,13 +225,13 @@ const Row = memo(function Row({ pattern, step, i, past, signs, drawn, big, lang,
   );
 });
 
-/** Which stitch of the row this is. Chains that do not count are counted along only where they come between others. */
+/** How many stitches of the row are made: none at its start, all of them only after the last. Chains that do not count are counted along only where they come between others. */
 function Count({ pattern, step, done }: { pattern: Pattern; step: WorkStep; done: number }) {
   const sizes = useMemo(() => step.moves.map((m) => (m.stitches.some((i) => pattern.stitches[i].counted) ? 1 : 0)), [pattern, step]);
   const first = sizes.findIndex((n) => n), end = sizes.length - 1 - [...sizes].reverse().findIndex((n) => n), plain = first >= 0 && !sizes.slice(first, end + 1).includes(0);
   const sum = (some: number[]) => some.reduce<number>((n, m) => n + m, 0), all = plain ? sum(sizes) : sizes.length, before = plain ? sum(sizes.slice(0, done)) : done;
-  const text = done >= sizes.length ? `${all}` : plain && !sizes[done] ? "" : `${before + 1}`;
-  return <div className="count" data-long={text.length > 3 || undefined}>{text && <><b>{text}</b> <span>of {all}{!plain && " with chains"}</span></>}</div>;
+  const text = `${before}`;
+  return <div className="count" data-long={text.length > 3 || undefined}><b>{text}</b> <span>of {all}{!plain && " with chains"}</span></div>;
 }
 
 /** What the symbol of a stitch does not say: where it goes when that is not simply the next stitch, and what to do before it. */

@@ -263,22 +263,22 @@ try {
     assert.match(await row(), /^2: Repeat 1 of 6\s+increase/i);
     // A double tap at the start of an increase takes both of its stitches, a third tap all six increases, and there is a way back.
     await next.click(); await next.click();
-    assert.equal(await count(), "3 of 12");
+    assert.equal(await count(), "2 of 12");
     await phone.getByRole("button", { name: "Go back to stitch 1" }).click();
-    assert.equal(await count(), "1 of 12");
+    assert.equal(await count(), "0 of 12");
     await phone.waitForTimeout(380);
     await next.click(); await next.click(); await next.click();
     await phone.getByText("Count them, then go on").waitFor();
     await phone.getByRole("button", { name: "Go back to stitch 1" }).click();
     // In the middle of a set, two quick taps are two stitches.
     await one(next); await next.click(); await next.click();
-    assert.equal(await count(), "4 of 12");
+    assert.equal(await count(), "3 of 12");
     await phone.getByRole("button", { name: "Round back" }).click();
-    assert.equal(await count(), "1 of 12");
+    assert.equal(await count(), "0 of 12");
     for (let i = 0; i < 6; i++) await done.click();
     for (let i = 0; i < 9; i++) await one(next);
     assert.match(await row(), /^8: 30 single/);
-    assert.equal(await count(), "10 of 30");
+    assert.equal(await count(), "9 of 30");
     // The stitch in hand is in front, and the round is seen from above, so its far side shows higher up.
     await phone.waitForTimeout(700);
     const [near, far] = await phone.evaluate(() => [160, 175].map((i) => window.skeinScreen(i)));
@@ -297,11 +297,11 @@ try {
     await phone.locator(".sheet .pieces button", { hasText: "Ear 1" }).click();
     assert.match(await row(), /^1: /);
     await phone.getByRole("button", { name: /^Go back to / }).click();
-    assert.equal(await count(), "10 of 30");
-    await phone.getByRole("button", { name: "Stitch back" }).click();
     assert.equal(await count(), "9 of 30");
+    await phone.getByRole("button", { name: "Stitch back" }).click();
+    assert.equal(await count(), "8 of 30");
     await phone.keyboard.press("PageDown");
-    assert.equal(await count(), "10 of 30");
+    assert.equal(await count(), "9 of 30");
     // This browser has no voices, so one is put in its place.
     const settings = phone.getByRole("button", { name: "Settings" });
     await settings.click();
@@ -329,10 +329,10 @@ try {
     await phone.getByRole("button", { name: /^Go to round 7:/ }).first().click();
     assert.match(await row(), /^7: /);
     await phone.getByRole("button", { name: "Go back to round 8" }).click();
-    assert.equal(await count(), "10 of 30");
+    assert.equal(await count(), "9 of 30");
     // Back to the start of this round first, and then to the one before.
     await phone.getByRole("button", { name: "Round back" }).click();
-    assert.equal(await count(), "1 of 30");
+    assert.equal(await count(), "0 of 30");
     await phone.getByRole("button", { name: "Round back" }).click();
     assert.match(await row(), /^7: /);
     await tab(phone, "Read");
@@ -372,15 +372,15 @@ try {
     await page.getByRole("button", { name: "Close" }).click();
     await page.getByRole("button", { name: "Start making" }).click();
     for (let i = 0; i < 3; i++) await one(page.getByRole("button", { name: "Next stitch" }));
-    assert.match(await at.innerText(), /^4/);
+    assert.match(await at.innerText(), /^3/);
     await page.getByRole("button", { name: "Round done" }).click();
     await page.getByRole("button", { name: "Stitch back" }).click();
-    assert.match(await at.innerText(), /^4/);
+    assert.match(await at.innerText(), /^3/);
     await tab(page, "Overview");
     await page.getByRole("button", { name: "Start again" }).click();
     await page.getByRole("button", { name: "Undo" }).click();
     await page.getByRole("button", { name: "Continue" }).click();
-    assert.match(await at.innerText(), /^4/);
+    assert.match(await at.innerText(), /^3/);
     await page.context().close();
   });
   await step("phone: symbol charts lead back to their lines", async () => {
@@ -504,7 +504,7 @@ try {
     await snap(flat, "wide-chart");
     // A corner is made one stitch at a time.
     await flat.getByRole("button", { name: "Round back" }).click();
-    for (let i = 0; i < 9; i++) { assert.equal((await count()).split(/\s/)[0], `${i + 1}`); await one(next); }
+    for (let i = 0; i < 9; i++) { assert.equal((await count()).split(/\s/)[0], `${i}`); await one(next); }
   });
   await step("wide: joining says so in both forms, and an eye turns the model to its place", async () => {
     await flat.locator(".home-button").click();
