@@ -44,4 +44,4 @@ shape:
   # Filled a little, so that both sides show their shape.
   stuff bag light
   up bag.R1 to bag.R30
-  view 0 15
+  view 93 15

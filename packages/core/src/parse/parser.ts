@@ -10,7 +10,7 @@ import { pickSize, readSizes, type Sizes } from "./sizes.js";
 export interface ParseResult { ast?: PatternAst; diagnostics: Diagnostic[] }
 
 const MAX_INT = 100_000;
-const CUES = ["stuff", "sew", "tie", "pin", "stiff", "lay", "up", "view", "eye", "bead", "cut", "glue", "embroider"];
+const CUES = ["stuff", "sew", "tie", "pin", "stiff", "slant", "lay", "up", "view", "eye", "bead", "cut", "glue", "embroider"];
 const HEADER = ["pattern", "yarn", "hook", "gauge", "sizes", "let", "def", "grid", "part", "shape"];
 /** Words that can stand before or after a number, so no variable can have their name. */
 const KEYWORDS = ["skip", "leave", "join", "tch", "color", "mr", "next", "sp", "ring", "below", "skipped"];
@@ -653,6 +653,10 @@ function parseCue(p: Line, word: string): CueAst {
     case "stiff": {
       const part = parsePartRef(p);
       return done({ type: "stiff", part, value: p.number("a number, where 1 is the default").value, span });
+    }
+    case "slant": {
+      const part = parsePartRef(p);
+      return done({ type: "slant", part, value: p.number("how far each round moves sideways, in stitches, such as 0.2").value, span });
     }
     case "lay": return done({ type: "lay", part: parsePartRef(p), span });
     case "up": {

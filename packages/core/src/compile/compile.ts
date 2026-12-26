@@ -222,6 +222,7 @@ function resolveCue(c: Exclude<CueAst, { type: "cut" }>, parts: Part[], stitches
   switch (c.type) {
     case "stuff": return { type: "stuff", line, parts: resolveParts(c.part, parts).map((p) => p.id), level: c.level };
     case "stiff": return { type: "stiff", line, parts: resolveParts(c.part, parts).map((p) => p.id), value: c.value };
+    case "slant": return { type: "slant", line, parts: resolveParts(c.part, parts).map((p) => p.id), value: Math.min(1, c.value) };
     case "lay": return { type: "lay", line, parts: resolveParts(c.part, parts).map((p) => p.id) };
     case "up": return { type: "up", line, from: many(c.from), to: many(c.to) };
     case "view": return { type: "view", line, around: c.around, above: c.above };

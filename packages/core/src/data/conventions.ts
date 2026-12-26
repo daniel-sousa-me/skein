@@ -17,7 +17,7 @@ export type PhraseKey =
   | "inMagicRing" | "inNext" | "toSpace" | "inSpace" | "inRing" | "inStitch" | "inLabel"
   | "bobble" | "bobbleName" | "popcorn" | "popcornName" | "puff" | "puffName" | "frontPost" | "backPost" | "frontPostName" | "backPostName" | "backLoop" | "frontLoop" | "repeat" | "aroundRound" | "aroundRow"
   | "skip" | "leave" | "join" | "color" | "startColor" | "turn" | "noTurn" | "countsAs" | "close" | "fastenOff"
-  | "stuffLight" | "stuffMedium" | "stuffFirm" | "sew" | "sewFlat"
+  | "stuffLight" | "stuffMedium" | "stuffFirm" | "sew" | "sewFlat" | "sewUpright"
   | "placeRow" | "placeStitch" | "placeRange" | "placeLabel"
   | "placeSide" | "placeOtherSide" | "placeEnds" | "placeUnder" | "onto" | "ontoOne" | "ontoRow" | "ontoStart" | "ontoBack" | "inChain" | "inSkipped" | "inSkippedFront" | "inSkippedBehind" | "inYarn"
   | "chartRounds" | "chartBehind" | "chartUnrolled" | "chartAllUnrolled" | "chartRowsOdd" | "chartRowsEven" | "chartBorrowed" | "size" | "chartAsMade" | "chartSide" | "chartSpiral" | "chartSpace" | "chartRing" | "chartBelow" | "chartCrab" | "chartCrabFlat" | "chartCrabRow" | "chartSideCrab" | "chartSideCrabToo" | "chartLoose" | "chartLooseRounds" | "chartIntoChain" | "chartIntoRing" | "chartInc" | "inBelow" | "inBelowOne"
@@ -38,7 +38,7 @@ const english = {
   leave: "leave remaining sts unworked", color: "change to {yarn}", startColor: "with {yarn}", turn: "turn", noTurn: "do not turn", countsAs: "{chains} (counts as {st})",
   close: "Cut the yarn, thread it through the last round and pull tight to close.", fastenOff: "Fasten off.",
   stuffLight: "{part}: stuff lightly.", stuffMedium: "{part}: stuff.", stuffFirm: "{part}: stuff firmly.",
-  sew: "Sew {part} to {place}.", sewFlat: "Sew {part}, flattened, to {place}.",
+  sew: "Sew {part} to {place}.", sewFlat: "Sew {part}, flattened, to {place}.", sewUpright: "Sew {part}, flattened and upright across the rows, to {place}.",
   placeRow: "{word} {n} of the {part}", placeStitch: "{word} {n} of the {part} at stitch {i}",
   placeRange: "{word} {n} of the {part} from stitch {i} to {j}", placeLabel: "the {part} at marked stitch \"{label}\"",
   placeSide: "the row ends along the side of the {part}", placeOtherSide: "the row ends along the other side of the {part}", placeEnds: "{place}, rows {a} to {b}", placeUnder: "the other side of the {ch} at the start of the {part}",
@@ -97,7 +97,7 @@ export const CONVENTIONS: Record<string, Convention> = {
       turn: "virar", noTurn: "não virar", countsAs: "{chains} (conta como {st})",
       close: "Cortar o fio, passá-lo pela última volta e puxar para fechar.", fastenOff: "Rematar.",
       stuffLight: "{part}: encher com pouco enchimento.", stuffMedium: "{part}: encher.", stuffFirm: "{part}: encher com firmeza.",
-      sew: "Coser {part} a: {place}.", sewFlat: "Coser {part}, em plano, a: {place}.",
+      sew: "Coser {part} a: {place}.", sewFlat: "Coser {part}, em plano, a: {place}.", sewUpright: "Coser {part}, em plano e na vertical, a: {place}.",
       placeRow: "{part}, {word} {n}", placeStitch: "{part}, {word} {n}, ponto {i}", placeRange: "{part}, {word} {n}, do ponto {i} ao {j}", placeLabel: "{part}, ponto marcado \"{label}\"",
       placeSide: "{part}, pontas das carreiras ao longo do lado", placeOtherSide: "{part}, pontas das carreiras ao longo do outro lado", placeEnds: "{place}, carreiras {a} a {b}", placeUnder: "{part}, o outro lado das {ch} iniciais",
       onto: "{label}: unir as peças. A volta seguinte trabalha-se sobre: {items} ({count})", ontoOne: "{label}: unir o fio. A volta seguinte trabalha-se sobre: {items} ({count})", ontoRow: "{label}: unir o fio. A carreira seguinte trabalha-se sobre: {items} ({count})", ontoStart: "{part}, {word} {n}, a começar no ponto {i}", ontoBack: "o outro lado das {ch}", inChain: "{items} na {n}.ª corr a contar da agulha",
