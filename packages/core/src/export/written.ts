@@ -108,6 +108,29 @@ export function workSteps(result: CompileResult, opts: WriteOptions): WorkStep[]
   return new Writer(styled(CONVENTIONS[opts.terms], opts), result.pattern, opts.full).steps(result.ast);
 }
 
+/**
+ * The sets of stitches that begin with move `i`, as the move after the last of each, from the smallest
+ * to the largest: the stitches of an increase or a group, a run such as `sc 5`, one time around a repeat,
+ * and all of its times. Empty if the move is in the middle of everything it belongs to.
+ */
+export function setsFrom(moves: readonly Move[], i: number): number[] {
+  const m = moves[i], ends = new Set<number>();
+  if (!m) return [];
+  const span = (same: (o: Move) => boolean) => {
+    if (i > 0 && same(moves[i - 1])) return;
+    let end = i + 1;
+    while (end < moves.length && same(moves[end])) end++;
+    if (end > i + 1) ends.add(end);
+  };
+  if (m.within?.at === 1) ends.add(Math.min(moves.length, i + m.within.of));
+  for (let depth = m.path.length; depth > 0; depth--) {
+    const last = m.path[depth - 1], above = (o: Move) => o.path.length >= depth && m.path.slice(0, depth - 1).every((p, k) => o.path[k].item === p.item && o.path[k].at === p.at);
+    span((o) => above(o) && o.path[depth - 1].item === last.item && o.path[depth - 1].at === last.at);
+    if (last.of) span((o) => above(o) && o.path[depth - 1].item === last.item);
+  }
+  return [...ends].sort((a, b) => a - b);
+}
+
 function styled(c: Convention, opts: WriteOptions): Convention { return opts.full ? { ...c, phrases: { ...c.phrases, ...FULL[c.id] } } : c; }
 
 type Ast = NonNullable<CompileResult["ast"]>;
