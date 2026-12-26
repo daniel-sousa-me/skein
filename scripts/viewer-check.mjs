@@ -97,6 +97,8 @@ async function swipe(page, from, to) {
   for (let i = 1; i <= 12; i++) { await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: at(i / 12) }); await page.waitForTimeout(25); }
   await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
 }
+/** One tap that is not the first or second half of a double tap. */
+async function one(button) { await button.click(); await button.page().waitForTimeout(380); }
 async function step(name, run) { await run(); console.log(`ok  ${name}`); }
 
 try {
@@ -254,13 +256,27 @@ try {
     assert.ok(await phone.locator(".row .signs").count() > 3);
     await phone.getByRole("button", { name: "Show words" }).click();
     assert.equal(await phone.locator(".signs").count(), 0);
-    for (let i = 0; i < 6; i++) await next.click();
+    for (let i = 0; i < 6; i++) await one(next);
     await phone.getByText("Count them, then go on").waitFor();
     assert.equal(await phone.getByText(/^Make the marked stitch/).count(), 0);
     await phone.getByRole("button", { name: "Go on", exact: true }).click();
     assert.match(await row(), /^2: Repeat 1 of 6\s+increase/i);
+    // A double tap at the start of an increase takes both of its stitches, a third tap all six increases, and there is a way back.
+    await next.click(); await next.click();
+    assert.equal(await count(), "3 of 12");
+    await phone.getByRole("button", { name: "Go back to stitch 1" }).click();
+    assert.equal(await count(), "1 of 12");
+    await phone.waitForTimeout(380);
+    await next.click(); await next.click(); await next.click();
+    await phone.getByText("Count them, then go on").waitFor();
+    await phone.getByRole("button", { name: "Go back to stitch 1" }).click();
+    // In the middle of a set, two quick taps are two stitches.
+    await one(next); await next.click(); await next.click();
+    assert.equal(await count(), "4 of 12");
+    await phone.getByRole("button", { name: "Round back" }).click();
+    assert.equal(await count(), "1 of 12");
     for (let i = 0; i < 6; i++) await done.click();
-    for (let i = 0; i < 9; i++) await next.click();
+    for (let i = 0; i < 9; i++) await one(next);
     assert.match(await row(), /^8: 30 single/);
     assert.equal(await count(), "10 of 30");
     // The stitch in hand is in front, and the round is seen from above, so its far side shows higher up.
@@ -355,7 +371,7 @@ try {
     await page.getByRole("button", { name: "Next: Yarn over" }).click();
     await page.getByRole("button", { name: "Close" }).click();
     await page.getByRole("button", { name: "Start making" }).click();
-    for (let i = 0; i < 3; i++) await page.getByRole("button", { name: "Next stitch" }).click();
+    for (let i = 0; i < 3; i++) await one(page.getByRole("button", { name: "Next stitch" }));
     assert.match(await at.innerText(), /^4/);
     await page.getByRole("button", { name: "Round done" }).click();
     await page.getByRole("button", { name: "Stitch back" }).click();
@@ -471,9 +487,9 @@ try {
     await flat.getByRole("button", { name: /^Chart/ }).click();
     const canvas = flat.getByRole("img", { name: "Chart of Square" }), spot = async () => { await flat.waitForTimeout(400); return (await canvas.getAttribute("data-now")).split(" ").map(Number); }, count = () => flat.locator(".count").innerText(), next = flat.getByRole("button", { name: "Next stitch" });
     await flat.locator(".flat-chart canvas[data-now]").waitFor();
-    for (let i = 0; i < 2; i++) await next.click();
+    for (let i = 0; i < 2; i++) await one(next);
     const before = await spot(), where = await count();
-    for (let i = 0; i < 3; i++) await next.click();
+    for (let i = 0; i < 3; i++) await one(next);
     assert.notEqual(await count(), where);
     assert.notDeepEqual(await spot(), before);
     await canvas.click({ position: { x: before[0], y: before[1] } });
@@ -488,7 +504,7 @@ try {
     await snap(flat, "wide-chart");
     // A corner is made one stitch at a time.
     await flat.getByRole("button", { name: "Round back" }).click();
-    for (let i = 0; i < 9; i++) { assert.equal((await count()).split(/\s/)[0], `${i + 1}`); await next.click(); }
+    for (let i = 0; i < 9; i++) { assert.equal((await count()).split(/\s/)[0], `${i + 1}`); await one(next); }
   });
   await step("wide: joining says so in both forms, and an eye turns the model to its place", async () => {
     await flat.locator(".home-button").click();
@@ -540,7 +556,7 @@ try {
     await chart.getByRole("heading", { name: "Letter" }).waitFor();
     await chart.getByRole("button", { name: "Start making" }).click();
     for (let i = 0; i < 3; i++) await chart.getByRole("button", { name: "Row done" }).click();
-    for (let i = 0; i < 3; i++) await chart.getByRole("button", { name: "Next stitch" }).click();
+    for (let i = 0; i < 3; i++) await one(chart.getByRole("button", { name: "Next stitch" }));
     assert.match(await chart.locator(".what .unseen").textContent(), /^single crochet in red$/i);
     // Where a row changes colour, each sign has a band in the colour of its yarn.
     assert.deepEqual(await chart.locator(".row[data-past] .signs").last().locator("[data-made]").evaluateAll((all) => [...new Set(all.map((p) => p.style.background))].sort()), ["rgb(200, 55, 61)", "rgb(239, 233, 220)"]);

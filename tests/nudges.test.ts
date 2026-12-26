@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cameraFor, compile, exportWritten, simulate, type Pattern, type SimResult } from "@skein/core";
+import { cameraFor, compile, exportWritten, setsFrom, simulate, workSteps, type Pattern, type SimResult } from "@skein/core";
 import { HEAD } from "./util.js";
 
 const TUBE = `${HEAD}part t (rounds spiral):\nR1: mr 6 (6)\nR2: inc x6 (12)\nR3: [sc, inc] x6 (18)\nR4-R20: sc 18 (18)\n`;
@@ -53,4 +53,27 @@ it("the angle of a picture does not depend on a small lean of a model that stand
     return cameraFor(pattern!, x, "front").eye;
   };
   for (const [lean, side] of [[0, 0], [0.05, 0], [-0.05, 0], [0, 0.05], [0.04, -0.04]]) expect(eye(lean, side)[2]).toBeLessThan(-0.99);
+});
+
+describe("the sets that begin at a stitch", () => {
+  const moves = (row: string, n = 3) => workSteps(compile(`${HEAD}part p (rounds spiral):\nR1: mr 6 (6)\nR2: inc x6 (12)\n${row && `R3: ${row}\n`}`), { terms: "us" }).find((s) => s.id === `p.R${n}`)!.moves;
+  it("are the run, one time around, and the whole repeat", () => {
+    const m = moves("[sc 3, inc] x3 (15)");
+    expect(setsFrom(m, 0)).toEqual([3, 5, 15]);
+    expect(setsFrom(m, 1)).toEqual([]);
+    expect(setsFrom(m, 3)).toEqual([5]);
+    expect(setsFrom(m, 5)).toEqual([8, 10]);
+    expect(setsFrom(m, 14)).toEqual([]);
+  });
+  it("are both stitches of an increase, and then all increases", () => {
+    const m = moves("", 2);
+    expect(setsFrom(m, 0)).toEqual([2, 12]);
+    expect(setsFrom(m, 2)).toEqual([4]);
+  });
+  it("are a whole round of one stitch", () => { expect(setsFrom(moves("sc 12 (12)"), 0)).toEqual([12]); expect(setsFrom(moves("sc 12 (12)"), 99)).toEqual([]); });
+  it("are a group in one place", () => {
+    const m = moves("sc 2, (sc, ch 2, sc) in next, sc 9 (15)");
+    expect(setsFrom(m, 2)).toEqual([6]);
+    expect(setsFrom(m, 3)).toEqual([5]);
+  });
 });

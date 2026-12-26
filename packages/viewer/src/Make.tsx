@@ -1,4 +1,4 @@
-import { guide, techniques, yarnColor, type Pattern, type Terms, type WorkStep } from "@skein/core";
+import { guide, setsFrom, techniques, yarnColor, type Pattern, type Terms, type WorkStep } from "@skein/core";
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { FlatChart } from "./FlatChart.js";
@@ -18,6 +18,8 @@ interface Props {
   onGo(index: number, done?: number): void; /** Shows the step on the model again, after somebody has turned it. */ onShow(): void; onNote(step: string, text: string): void; onGuide(id: string, also?: string[]): void; onFinish(): void;
 }
 interface Spot { index: number; done: number }
+/** Two taps closer together than this, in ms, are a double tap. */
+const DOUBLE = 350;
 
 /** The words of a row without its number and its count, which have places of their own. */
 function wordsOf(step: WorkStep): { number: string | undefined; words: string; total: string | undefined } {
@@ -41,9 +43,23 @@ export function Make({ id, pattern, steps, index, done, terms, notes, stage, onG
   const row = (by: number) => { begin(); if (steps[index + by]) { setLeft({ index, done, to: index + by, jump: false }); onGo(index + by); } else if (by > 0) onFinish(); };
   const undo = () => { if (left) { setLeft(undefined); onGo(left.index, left.done); } };
   const jump = (to: number, at = 0) => { if (to === index && at === done) { onShow(); return; } setLeft({ index, done, to, jump: true }); onGo(to, at); };
-  const forward = () => {
+  /** The last tap on the key that goes on: where it began, the sets that begin there, and how many of them quick taps have taken. */
+  const quick = useRef<{ when: number; step: string; from: number; ends: number[]; taken: number }>(undefined);
+  /**
+   * One stitch on. A second quick tap on the key, after the first stitch of a run, a group or a repeat,
+   * takes all of it, and each further one the next larger set that begins there. The way back is offered.
+   */
+  const forward = (tap = false) => {
     begin();
-    if (done >= moves.length) { row(1); return; }
+    if (done >= moves.length) { quick.current = undefined; row(1); return; }
+    const when = performance.now(), q = quick.current, end = q?.ends[q.taken];
+    if (tap && q && end !== undefined && q.step === step.id && when - q.when < DOUBLE && done === (q.taken ? q.ends[q.taken - 1] : q.from + 1)) {
+      quick.current = { ...q, when, taken: q.taken + 1 };
+      setLeft({ index, done: q.from, to: index, jump: true });
+      onGo(index, end);
+      return;
+    }
+    quick.current = tap ? { when, step: step.id, from: done, ends: setsFrom(moves, done), taken: 0 } : undefined;
     setLeft(undefined);
     onGo(index, done + 1);
   };
@@ -57,7 +73,7 @@ export function Make({ id, pattern, steps, index, done, terms, notes, stage, onG
   useEffect(() => { setWriting(false); }, [step.id]);
   useEffect(() => {
     // Page turners, worked with a foot, send the page keys.
-    const act: Record<string, () => void> = { ArrowRight: forward, " ": forward, PageDown: forward, ArrowLeft: back, PageUp: back, ArrowDown: () => row(1), ArrowUp: rowBack };
+    const act: Record<string, () => void> = { ArrowRight: () => forward(), " ": () => forward(), PageDown: () => forward(), ArrowLeft: back, PageUp: back, ArrowDown: () => row(1), ArrowUp: rowBack };
     const key = (e: KeyboardEvent) => {
       const at = e.target as HTMLElement;
       if (!act[e.key] || e.ctrlKey || e.metaKey || e.altKey || at.closest?.(".editor, input, select, textarea, dialog") || (e.key === " " && at.closest?.("button"))) return;
@@ -141,14 +157,14 @@ export function Make({ id, pattern, steps, index, done, terms, notes, stage, onG
       </div>
       {away ? <button type="button" className="return square" aria-label={`Back to ${where.replace(/ of .*/, "").toLowerCase()}`} title={`Back to ${where.replace(/ of .*/, "").toLowerCase()}`} onClick={() => settle(true)}><Icon name={away} /></button>
         : left?.jump && left.to === index && <button type="button" className="return square" aria-label={origin} title={origin} onClick={undo}><Icon name="undo" /></button>}
-      {!shown && counts && !left && <p className="hint">Make the marked stitch, then tap <Icon name="right" />. If you would rather count yourself, make the whole {word} and tap <Icon name="down" />. <Icon name="help" /> shows what a symbol means. On the model, <i style={{ background: marks?.now }} /> is this stitch, and the pale ones are the rest of the {word}.</p>}
+      {!shown && counts && !left && <p className="hint">Make the marked stitch, then tap <Icon name="right" />. At the start of a repeat or a run of the same stitch, a double tap takes all of it. If you would rather count yourself, make the whole {word} and tap <Icon name="down" />. <Icon name="help" /> shows what a symbol means. On the model, <i style={{ background: marks?.now }} /> is this stitch, and the pale ones are the rest of the {word}.</p>}
       {/* The arrows go the way things move: up and down through the rows, left and right along the stitches. */}
       <div className="keys">
         <Key name={counts ? names[0] : "Step back"} icon="up" disabled={index === 0 && done === 0} onClick={rowBack} />
         {/* Off in a step without stitches, so that a second tap on "Round done" does not skip it. */}
         <Key name={names[1]} icon="down" disabled={!counts} hidden={!counts} onClick={() => row(1)} />
         <Key name="Stitch back" icon="left" disabled={index === 0 && done === 0} onClick={back} />
-        <Key name={!counts ? names[1] : !full ? "Next stitch" : steps[index + 1] ? "Go on" : "Finish"} icon={!counts || (full && !steps[index + 1]) ? "check" : "right"} go onClick={forward} />
+        <Key name={!counts ? names[1] : !full ? "Next stitch" : steps[index + 1] ? "Go on" : "Finish"} icon={!counts || (full && !steps[index + 1]) ? "check" : "right"} go onClick={() => forward(true)} />
       </div>
 
       {stage && createPortal(<>
