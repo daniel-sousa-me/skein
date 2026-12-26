@@ -48,6 +48,9 @@ Where iteration 1 departs from its spec or had to fill a gap, and why.
 - **Nudges, not guesses.** One stitch graph can take many shapes, and the simulator cannot tell which one is meant. A rule that decided by itself when a piece should lie flat was tried and removed: tuning defaults for one case spoils others. Defaults stay general, and the file says the rest with a cue. `lay` keeps a part flat, `up` and `view` choose the picture. With `lay`, pulling on a stitch in the viewer lifts only the fabric around it.
 - **Stuffing** is divided by the part's radius, so `firm` means the same tightness at every size. Parts joined by one round are one bag with one pressure.
 - **Cues have limited strength.** An impossible tie or pin strains the yarn and is reported, but cannot tear the model apart.
+- **Rounds drift only when asked.** Single crochet in a spiral moves sideways by a part of a stitch in every round, and patterns count on it: a toy with two bumps over three feet had them five stitches further along after 24 rounds. The model has no such drift of its own, because the published examples were placed without it. `slant body 0.25` gives it to one part.
+- **A flat seam follows `turn`.** `sew … flat … turn 90` lays the doubled edge up the column, over the fabric, and the written pattern says that it is sewn on upright. Before, only the starting pose turned, and the seam stayed along the row.
+- **A model that stands on its head is turned over one fixed axis for pictures**, and then by the small angle that is left. The shortest turn from top to bottom goes a different way for every small lean, so an angle of `view` could show the front one time and the side the next.
 - **The model frame** is held by turning the model back after every step, which answers the open question about rotation drift.
 - **Momentum fades** after 300 steps. Some ruffles otherwise rocked for ever.
 - **Bounds** include half a stitch width along the yarn at each end of a row.

@@ -503,8 +503,11 @@ try {
     for (const [n, id] of [[26, 534], [4, 512]]) {
       await flat.locator(".row", { hasText: `round 15 of the body at stitch ${n}.` }).click();
       await flat.locator(".open", { hasText: `at stitch ${n}.` }).waitFor();
-      await flat.waitForTimeout(1500);
-      const { x } = await flat.evaluate((i) => window.skeinScreen(i), id);
+      // The model of a round settles first, which takes longer on a slow machine. At rest, the eye stays where it is.
+      const place = async () => (await flat.evaluate((i) => window.skeinScreen(i), id))?.x ?? NaN;
+      let x = NaN, still = 0;
+      for (let i = 0; i < 80 && still < 5; i++) { await flat.waitForTimeout(300); const now = await place(); still = Math.abs(now - x) < 0.5 ? still + 1 : 0; x = now; }
+      assert.ok(still === 5, `stitch ${n} does not come to rest`);
       assert.ok(Math.abs(x - middle) < 60, `stitch ${n} at ${x}, middle ${middle}`);
     }
   });

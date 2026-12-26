@@ -60,6 +60,8 @@ Good enough to work with. Improve it when a real pattern needs it, with a genera
 - Petals and picots on chains strain the model more than yarn goes, up to 39% in the picot flower. They look right, but the model is too stiff there.
 - `lay` on a tube collapses it. Chains skipped at the start of a round, and leaves worked along a chain in `R0`, crumple.
 - Petals on long chain loops can fold over the middle.
+- Chenille and velvet yarn are drawn like smooth yarn. A toy in plush yarn has thick, blurred stitches that close the gaps between them.
+- A round that goes on from part of another with the same yarn, as where a head splits in two, is a part of its own: its rounds count from 1 again, and the part before it says `Fasten off`.
 - Rounds that begin in the middle of a joined piece stretch the yarn.
 - Parts pass through each other, and nothing rests on the ground: the octopus stands on tiptoe.
 - In crowded places, such as the middle of a cluster, 1 to 3% of the yarn still lies inside other yarn. Pieces of about 9,000 stitches or more only press it flat, and do not move the loops first.

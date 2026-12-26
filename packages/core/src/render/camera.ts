@@ -50,12 +50,12 @@ export function cameraFor(pattern: Pattern, positions: ArrayLike<number>, view: 
   }
   const a = (around * PI) / 180, b = (above * PI) / 180;
   const eye: Vec = [sin(a) * cos(b), sin(b), cos(a) * cos(b)], right: Vec = [cos(a), 0, -sin(a)];
-  // The shortest turn that takes +Y to the sky.
-  const axis = cross([0, 1, 0], sky);
-  const tilt = (v: Vec): Vec => {
-    if (sky[1] < -0.999999) return turned ? [-v[0], -v[1], v[2]] : [v[0], -v[1], -v[2]];
-    const once = cross(axis, v);
-    return add(add(v, once), scale(cross(axis, once), 1 / (1 + sky[1])));
+  // The shortest turn that takes +Y to the sky. A model that stands on its head is first turned over
+  // the horizontal axis, because the shortest half turn would go any way that a small lean says.
+  const over = sky[1] < -0.5, axis = cross([0, over ? -1 : 1, 0], sky);
+  const tilt = (w: Vec): Vec => {
+    const v: Vec = !over ? w : turned ? [-w[0], -w[1], w[2]] : [w[0], -w[1], -w[2]], once = cross(axis, v);
+    return add(add(v, once), scale(cross(axis, once), 1 / (1 + (over ? -sky[1] : sky[1]))));
   };
   return { right: tilt(right), up: tilt(cross(eye, right)), eye: tilt(eye), sky };
 }

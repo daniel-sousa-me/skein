@@ -30,6 +30,7 @@ export function place(crossed: Pattern, model: Model): Placement {
   const members = new Map<string, number[]>(parts.map((p) => [p.id, []]));
   for (const s of stitches) members.get(s.part)!.push(s.id);
   const spreading: string[] = [];
+  let tops: Map<number, number> | undefined;
   /** Parts worked in one piece, such as two legs and the body that stands on them. They move together. */
   const clusters = new Map(parts.map((p) => [p.id, { parts: [p], ids: members.get(p.id)! }]));
   const { floors, strandOf } = findJoints(pattern);
@@ -494,17 +495,40 @@ export function place(crossed: Pattern, model: Model): Placement {
     const goal = target[0];
     const candidates = c.flat ? rowOf(goal) : members.get(stitches[goal].part)!.filter((i) => stitches[i].counted);
     if (!c.flat) return edge.map((e) => ({ edge: e, target: nearest(at(e), candidates) }));
-    // A doubled line laid along the target's row, measured over the fabric.
+    // A doubled line laid over the fabric through the target, along its row or turned away from it.
     const w = model.width[edge[0]];
     const full = edge.length * w;
-    const loop = isWholeRound(candidates);
-    const middle = candidates.indexOf(goal);
+    const t = (c.turn * PI) / 180, across = c.turn ? cos(t) : 1, down = c.turn ? sin(t) : 0;
     return edge.map((e, i) => {
       const s = (i + 0.5) * w;
       const along = s < full / 2 ? s - full / 4 : (3 * full) / 4 - s;
-      const k = middle + Math.round(along / model.width[goal]);
-      return { edge: e, target: candidates[loop ? ((k % candidates.length) + candidates.length) % candidates.length : Math.max(0, Math.min(candidates.length - 1, k))] };
+      return { edge: e, target: besideInRow(column(goal, along * down), along * across) };
     });
+  }
+
+  /** The stitch this far along the row, in mm. */
+  function besideInRow(id: number, far: number): number {
+    const row = rowOf(id), k = row.indexOf(id) + Math.round(far / model.width[id]);
+    return row[isWholeRound(row) ? ((k % row.length) + row.length) % row.length : Math.max(0, Math.min(row.length - 1, k))];
+  }
+
+  /** The first stitch worked into each stitch. */
+  function above(): Map<number, number> {
+    if (!tops) { tops = new Map(); for (const s of stitches) if (s.counted) for (const a of s.anchors) if (!tops.has(a.stitch)) tops.set(a.stitch, s.id); }
+    return tops;
+  }
+
+  /** The stitch this far down the column that `id` stands in, in mm, or up it if negative. It stops where the part ends. */
+  function column(id: number, far: number): number {
+    const { part } = stitches[id];
+    let at = id, left = Math.abs(far);
+    for (;;) {
+      const next = far > 0 ? stitches[at].anchors[0]?.stitch : above().get(at);
+      if (next === undefined || stitches[next].part !== part || !stitches[next].counted || !rowOf(next).includes(next)) return at;
+      const step = model.height[far > 0 ? at : next];
+      if (left < step / 2) return at;
+      left -= step; at = next;
+    }
   }
 
   function isWholeRound(ids: number[]): boolean {

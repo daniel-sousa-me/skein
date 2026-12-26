@@ -76,6 +76,9 @@ export function buildModel(crossed: Pattern): Model {
   const faces: number[] = [];
   const stiff = new Map<string, number>();
   for (const c of pattern.cues) if (c.type === "stiff") for (const p of c.parts) stiff.set(p, c.value);
+  /** How far each stitch stands back from its base, against the way of the work, in stitch widths. */
+  const slant = new Map<string, number>();
+  for (const c of pattern.cues) if (c.type === "slant") for (const p of c.parts) slant.set(p, c.value);
   const modes = new Map(pattern.parts.map((p) => [p.id, p.mode]));
   const add = (a: number, b: number, rest: number, compliance: number, kind: number, bunch: number = TUNING.bunch) => { if (a !== b) cons.push({ a, b, rest, compliance, kind, bunch }); };
   const bendCompliance = (id: number) => TUNING.bend / Math.max(stiff.get(stitches[id].part) ?? 1, 0.01);
@@ -139,7 +142,7 @@ export function buildModel(crossed: Pattern): Model {
     const spread = k >= 0 ? (k - (siblings!.length - 1) / 2) * width[id] : 0;
     const gather = ((s.anchors.length - 1) / 2 - j) * width[id];
     const limit = width[id] / 2;
-    return Math.max(-limit, Math.min(limit, spread + gather));
+    return Math.max(-limit, Math.min(limit, spread + gather)) - (slant.get(s.part) ?? 0) * width[id];
   };
 
   /** The round next to a ring or cinch lies flat across it. */

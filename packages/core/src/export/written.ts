@@ -529,7 +529,7 @@ class Writer {
       if (cue.type === "glue") out.push({ text: `- ${this.say("glue", { name: display(cue.name), place: this.place(cue.ref) })}`, source });
       if (cue.type === "embroider") out.push({ text: `- ${this.say("embroider", { yarn: display(cue.yarn), place: cue.refs.map((r) => this.place(r)).join(" → ") })}`, source });
       if (cue.type === "sew")
-        out.push({ text: `- ${this.say(cue.flat ? "sewFlat" : "sew", { part: refName(cue.from), place: this.place(cue.to) })}`, source: cue.span.line });
+        out.push({ text: `- ${this.say(!cue.flat ? "sew" : Math.abs(Math.abs(cue.turn) % 180 - 90) < 45 ? "sewUpright" : "sewFlat", { part: refName(cue.from), place: this.place(cue.to) })}`, source: cue.span.line });
     }
     return out;
   }

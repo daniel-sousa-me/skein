@@ -103,10 +103,11 @@ Cues go in one `shape:` block at the end. They only affect the 3D model, its pic
 | Cue | Meaning |
 | --- | --- |
 | `stuff head firm` | Fill a part: `light`, `medium` or `firm`. |
-| `sew ear[1].R4 flat to head.R4[4]` | Sew an edge onto another part, centred on one stitch or along a whole row. `flat` presses the edge into a doubled line. `turn 90` at the end turns the part around the joint. |
+| `sew ear[1].R4 flat to head.R4[4]` | Sew an edge onto another part, centred on one stitch or along a whole row. `flat` presses the edge into a doubled line, along the row. `turn 90` at the end turns the part around the joint, and that line with it: `sew arm.R9 flat to body.R14[22] turn 90` sews an arm on upright, across the rounds. |
 | `tie a.R1[1] to b.R1[1] 6cm` | Hold two stitches a distance apart (0 if left out). May end with `strength 0.5`. |
 | `pin a.R1[1] at 3cm 4.5cm 0cm` | Pull a stitch toward x, y, z. May end with `strength 0.5`. |
 | `stiff brim 2.5` | Bend less (above 1) or more (below 1). |
+| `slant body 0.2` | Let every round move back by this part of a stitch, against the way of the work, as single crochet in a spiral does in a right hand. After 25 rounds, stitch 30 then stands where stitch 25 would. Use it when the original counts on it: ears or a split that come out turned from the legs below. |
 | `lay square` | Keep a part flat, as on a table or after blocking. Without it, a flat piece may curl. |
 | `up cup.R1 to cup.R12` | In pictures, the direction from the first stitches to the second is up. |
 | `view 20 50` | Take pictures from 20 degrees around the model (0 is the front, 90 the right side) and 50 above it. The default is `view 30 25`. |
@@ -394,7 +395,7 @@ shape:
   stuff body firm
   sew tail.R12 to body.R6[14]
   up body.R1 to body.R20
-  view 80 12
+  view 68 12
   eye 8mm on body.R15[26]
   eye 8mm on body.R15[4]
   bead 6mm #d9607a on body.R14[30]

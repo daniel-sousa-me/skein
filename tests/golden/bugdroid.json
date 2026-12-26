@@ -438,12 +438,12 @@
     "positions": "ac0baf13e4316bb54647e43b02b730bb6ff52f26166cbc99dd92a87e23c11210",
     "strain": "328bb6a86fd242bba1394495d0d00a0f71bf326aa6b314743acb7739ef5aba4d",
     "svg": {
-      "model": "72649115480e49d38e29f08d31198201fb22cb49955b8ea3f13567b95c8c4bfb",
-      "preview": "67da6a30daedde7b4ee033f3beacbf8bc3b95beb9f4a33aea9c73c18b818533f",
-      "front": "8bf2ea8991f9276fcc36248137671fbd60ac282a2881ab7c41113c500a6f3e58",
-      "side": "8321b667dff3cad45deb8b3b13a4edfaf1c651038113c895d4afb95985a2e04a",
-      "top": "36ebbdef46686acdd97bcb020d0a9e28c25c3270a1acfce60c534070ec66badd",
-      "iso": "1254488f3d5cc1779b6a3eb9c10288c78c3bd51260a36b53367222bc8a6a0682"
+      "model": "41f61f8ba780d9c3e43835a1c6c51a08bf0fdc83921a4402f9a34f355422b219",
+      "preview": "cfd4a83120d3b8f2d133513f39ba305a2c2dea6749b6b68abeca4006b088f676",
+      "front": "82cd35b0f5cbb2773f4587a13492676d1f92cf4cc251a27c1e22433aca216ff4",
+      "side": "7d87face682db2b7e2531ca14fc9acb1d3a4253fe8da5b3d1fde0a4554c61e4e",
+      "top": "9f41c6c1c8ccd957addad7b2156cebe30ad5627ab18efcb7e4c9a87038690f03",
+      "iso": "f107ea8b40b98b013d0fab0f3bdf5cacd653dabb35b036936297f072ec19e94d"
     }
   }
 }

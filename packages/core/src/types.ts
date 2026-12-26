@@ -104,6 +104,8 @@ export interface SewCue extends CueBase { type: "sew"; from: string; to: string;
 export interface TieCue extends CueBase { type: "tie"; from: string; to: string; a: number; b: number; lengthMm: number; strength: number }
 export interface PinCue extends CueBase { type: "pin"; ref: string; stitch: number; atMm: [number, number, number]; strength: number }
 export interface StiffCue extends CueBase { type: "stiff"; parts: string[]; value: number }
+/** Each round stands this many stitches back from the one below it, as spiral rounds do in the hand. */
+export interface SlantCue extends CueBase { type: "slant"; parts: string[]; value: number }
 /** The part lies flat, as on a table. */
 export interface LayCue extends CueBase { type: "lay"; parts: string[] }
 /** In pictures, the direction from one group of stitches to the other is up. */
@@ -119,4 +121,4 @@ export interface Cut { name: string; color: string; thickMm: number; points: [nu
 export interface GlueCue extends CueBase { type: "glue"; ref: string; stitch: number; cut: Cut; standing: boolean; mirrored: boolean; turn: number; lean: number }
 /** A line of yarn on top of the fabric, from stitch to stitch. */
 export interface EmbroiderCue extends CueBase { type: "embroider"; yarn: string; stitches: number[] }
-export type Cue = StuffCue | SewCue | TieCue | PinCue | StiffCue | LayCue | UpCue | ViewCue | EyeCue | BeadCue | GlueCue | EmbroiderCue;
+export type Cue = StuffCue | SewCue | TieCue | PinCue | StiffCue | SlantCue | LayCue | UpCue | ViewCue | EyeCue | BeadCue | GlueCue | EmbroiderCue;

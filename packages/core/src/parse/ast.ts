@@ -98,6 +98,7 @@ export type CueAst =
   | { type: "tie"; from: Ref; to: Ref; lengthMm: number; strength: number; span: Span }
   | { type: "pin"; ref: Ref; atMm: [number, number, number]; strength: number; span: Span }
   | { type: "stiff"; part: PartRef; value: number; span: Span }
+  | { type: "slant"; part: PartRef; value: number; span: Span }
   | { type: "lay"; part: PartRef; span: Span }
   | { type: "up"; from: Ref; to: Ref; span: Span }
   | { type: "view"; around: number; above: number; span: Span }

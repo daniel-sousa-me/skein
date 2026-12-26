@@ -9,7 +9,7 @@ import { CONVENTIONS, STITCH_DEFS, type Diagnostic } from "@skein/core";
 import { useEffect, useImperativeHandle, useRef, type Ref } from "react";
 
 const KEYWORDS = new Set(["skein", "pattern", "yarn", "hook", "gauge", "part", "rounds", "rows", "spiral", "joined", "shape", "close", "fasten", "off", "note", "grid", "sizes", "make", "def", "let"]);
-const VERBS = new Set(["in", "next", "sp", "ring", "skipped", "front", "behind", "around", "skip", "leave", "on", "side", "of", "other", "tch", "as", "join", "color", "blo", "flo", "stuff", "sew", "flat", "to", "tie", "pin", "at", "stiff", "lay", "up", "view", "turn", "eye", "googly", "bead", "cut", "glue", "standing", "mirrored", "lean", "embroider", "strength", "light", "medium", "firm"]);
+const VERBS = new Set(["in", "next", "sp", "ring", "skipped", "front", "behind", "around", "skip", "leave", "on", "side", "of", "other", "tch", "as", "join", "color", "blo", "flo", "stuff", "sew", "flat", "to", "tie", "pin", "at", "stiff", "slant", "lay", "up", "view", "turn", "eye", "googly", "bead", "cut", "glue", "standing", "mirrored", "lean", "embroider", "strength", "light", "medium", "firm"]);
 const STITCH = new RegExp(`^(?:${Object.keys(STITCH_DEFS).join("|")}|inc|dec|mr|[a-z]+\\d+tog)$`);
 
 const language = StreamLanguage.define({
@@ -92,7 +92,7 @@ const marks = StateField.define<DecorationSet>({
   provide: (f) => EditorView.decorations.from(f),
 });
 
-const CUES = ([["stuff", "fill a part"], ["sew", "sew a part to another"], ["tie", "hold two stitches a distance apart"], ["pin", "pull a stitch to a place"], ["stiff", "bend less or more"], ["lay", "keep a part flat"], ["up", "which way is up"], ["view", "the angle of pictures"], ["eye", "a safety eye"], ["bead", "a nose or button"], ["cut", "a shape of felt"], ["glue", "put a cut shape on"], ["embroider", "a line of yarn"]] as const).map(([label, detail]) => ({ label, detail, type: "keyword" }));
+const CUES = ([["stuff", "fill a part"], ["sew", "sew a part to another"], ["tie", "hold two stitches a distance apart"], ["pin", "pull a stitch to a place"], ["stiff", "bend less or more"], ["slant", "let rounds drift sideways"], ["lay", "keep a part flat"], ["up", "which way is up"], ["view", "the angle of pictures"], ["eye", "a safety eye"], ["bead", "a nose or button"], ["cut", "a shape of felt"], ["glue", "put a cut shape on"], ["embroider", "a line of yarn"]] as const).map(([label, detail]) => ({ label, detail, type: "keyword" }));
 
 /** Offers the names that fit: yarns, parts, their rows and labels, named groups and stitches. */
 export function complete(c: CompletionContext): CompletionResult | null {
