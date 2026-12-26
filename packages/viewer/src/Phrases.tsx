@@ -31,8 +31,8 @@ export function Lines({ phrases, move, full = false }: { phrases: Phrase[]; /** 
       <ul className="phrases">{all.map((p, i) => {
         const { here, past, inside } = where[i];
         if (p.lead) return <li key={i} className="lead">{cap(p.text)}</li>;
-        if (!p.phrases) return <li key={i} data-now={here || undefined} data-past={past || undefined}><span>{cap(p.text)}</span>{here && !p.edge && turn && <small>{turn.at} of {turn.of}</small>}{p.on?.count !== undefined && <small>{p.on.count}</small>}</li>;
-        const times = p.times !== undefined && (inside && at!.of ? `Repeat ${at!.at} of ${at!.of}` : p.times === 1 ? "Once" : `Repeat ${p.times} times`);
+        if (!p.phrases) return <li key={i} data-now={here || undefined} data-past={past || undefined}><span>{cap(p.text)}</span>{here && !p.edge && turn && <small>{turn.at - 1} of {turn.of}</small>}{p.on?.count !== undefined && <small>{p.on.count}</small>}</li>;
+        const times = p.times !== undefined && (inside && at!.of ? `Repeat ${at!.of} times, ${(at!.at ?? 1) - 1} done` : p.times === 1 ? "Once" : `Repeat ${p.times} times`);
         return (
           <li key={i} className="block" data-place={p.place} data-now={(here && !inside) || undefined} data-past={past || undefined}>
             <b>{[cap(p.text), times].filter(Boolean).join(": ")}</b>

@@ -260,7 +260,7 @@ try {
     await phone.getByText("Count them, then go on").waitFor();
     assert.equal(await phone.getByText(/^Make the marked stitch/).count(), 0);
     await phone.getByRole("button", { name: "Go on", exact: true }).click();
-    assert.match(await row(), /^2: Repeat 1 of 6\s+increase/i);
+    assert.match(await row(), /^2: Repeat 6 times, 0 done\s+increase/i);
     // A double tap at the start of an increase takes both of its stitches, a third tap all six increases, and there is a way back.
     await next.click(); await next.click();
     assert.equal(await count(), "2 of 12");

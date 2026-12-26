@@ -71,7 +71,7 @@ export const Signs = memo(function Signs({ pattern, step, line, done, past: over
       if (q.item === undefined) return q.yarn === undefined ? <Say key={i}>{q.text}</Say> : token(`yarn ${i}`, false, undefined, <Edge of={q} p={p} pattern={pattern} />, " edge");
       if (q.phrases && !q.place) {
         const now = inside ? path![0].at ?? 1 : past ? q.times ?? 1 : 1, many = (q.times ?? 1) > 1;
-        return <span key={i} className="again" data-now={here || undefined} data-past={past || undefined}>{many && <span className="often"><Loop p={p} />{inside ? number(now, q.times) : number(q.times!)}</span>}<span className="inner">{list(q.phrases, inside, past, [...before, { item: q.item, at: now }])}</span></span>;
+        return <span key={i} className="again" data-now={here || undefined} data-past={past || undefined}>{many && <span className="often"><Loop p={p} />{inside ? number(now - 1, q.times) : number(q.times!)}</span>}<span className="inner">{list(q.phrases, inside, past, [...before, { item: q.item, at: now }])}</span></span>;
       }
       const spot = key([...before, { item: q.item }]), mine = at.get(spot) ?? at.get(`in ${spot}`) ?? [];
       // It may make nothing, such as leaving the rest of a row.
