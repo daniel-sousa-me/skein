@@ -1,6 +1,6 @@
 import { Icon } from "./ui.js";
 import { colorName, CREDIT_FIELDS, creditsOf, extras, guide, techniques, valueText, yarnNeeds, type CompileResult, type InputAst, type WorkStep } from "@skein/core";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useId } from "react";
 import type { Frame } from "./protocol.js";
 import { duration, readTime, stepName } from "./progress.js";
 import { piecesOf } from "./score.js";
@@ -45,12 +45,21 @@ export function Overview({ id, source, result, size, sound, share, where, notes,
   const [label, setLabel] = useState(saved?.label ?? "");
   const others = Object.entries(ast.meta).filter(([k]) => !(CREDIT_FIELDS as readonly string[]).includes(k));
   const go = finished ? "Look at the steps" : share > 0 ? "Continue" : "Start making";
+  // Before the first stitch they stand at the top. Once the work has begun they are with the size, out of the way.
+  const ahead = share === 0 && ast.inputs.length > 0;
+  const sized = <p className="size" role="status">{shown ? <><b>{per(1)} cm</b> <span>({per(2.54)} in){flat ? ", flat" : ""}</span>{!flat && <small>wide × high × deep</small>}</> : "Working it out…"}</p>;
+  const measures = ast.inputs.map((i) => <Measure key={i.id} input={i} disabled={!sound} onSet={(v) => onEdit(inputEdit(source, i.id, v))} />);
   return (
     <div className="overview">
       <h1>{pattern.name}</h1>
       <Credit credits={creditsOf(ast.meta)} changed={adapted && !mine} />
       {text && <p className="about">{text}</p>}
       <p className="facts"><span>{stitches.toLocaleString("en")} stitches</span>{ast.parts.length > 1 && <span>{ast.parts.length} pieces</span>}</p>
+      {ahead && <section className="measures" aria-label="Your measurements">
+        <h2>Your measurements</h2>
+        {measures}
+        {sized}
+      </section>}
       <div className="start">
         <button type="button" className="primary" aria-label={go} title={go} onClick={onMake}><Icon name="right" /></button>
         {share > 0 && <div><small>{finished ? `Finished${saved?.finished ? ` on ${day(saved.finished)}` : ""}` : `${where}, ${Math.floor(share * 100)}% done`}{saved?.started && `, started on ${day(saved.started)}`}{spent >= 60e3 && `, ${duration(spent)} so far`}</small></div>}
@@ -81,8 +90,8 @@ export function Overview({ id, source, result, size, sound, share, where, notes,
 
       <h2>Finished size</h2>
       {ast.sizes && <label className="field">Size to make<select value={ast.size} disabled={!sound} onChange={(e) => onEdit(sizeEdit(source, e.target.value))}>{ast.sizes.map((s) => <option key={s} value={s}>{s}</option>)}</select></label>}
-      {ast.inputs.map((i) => <Measure key={i.id} input={i} disabled={!sound} onSet={(v) => onEdit(inputEdit(source, i.id, v))} />)}
-      <p className="size" role="status">{shown ? <><b>{per(1)} cm</b> <span>({per(2.54)} in){flat ? ", flat" : ""}</span>{!flat && <small>wide × high × deep</small>}</> : "Working it out…"}</p>
+      {!ahead && measures}
+      {!ahead && sized}
       <details className="own">
         <summary>Use your own yarn, hook or gauge</summary>
         <p className="soft-text">Make a small square in {guide("sc", terms).title.toLowerCase()} and count. The size and the amount of yarn follow. <button type="button" className="link" onClick={() => onGuide("gauge")}>How to measure</button></p>
@@ -124,7 +133,7 @@ function ColorPicker({ color, label, disabled, onPick }: { color: string; label:
 
 /** A number of the pattern that whoever makes it chooses. It follows the hand at once, and changes the pattern when it rests. */
 function Measure({ input, disabled, onSet }: { input: InputAst; disabled: boolean; onSet(v: number | undefined): void }) {
-  const { id, label, unit, value, initial, min, max, step } = input, name = label ?? id.replace(/_/g, " "), [now, setNow] = useState(value), set = useRef(onSet);
+  const { id, label, unit, value, initial, min, max, step } = input, name = label ?? id.replace(/_/g, " "), [now, setNow] = useState(value), set = useRef(onSet), field = useId();
   set.current = onSet;
   useEffect(() => setNow(value), [value]);
   useEffect(() => { if (now === value) return; const t = setTimeout(() => set.current(now), 300); return () => clearTimeout(t); }, [now, value]);
@@ -132,9 +141,9 @@ function Measure({ input, disabled, onSet }: { input: InputAst; disabled: boolea
   const back = `Back to ${valueText(initial, unit)}`;
   return (
     <div className="measure">
-      <label htmlFor={`measure-${id}`}>{name}</label>
+      <label htmlFor={field}>{name}</label>
       <input type="range" aria-label={`${name}, by hand`} min={min} max={max} step={step} value={now} disabled={disabled} onChange={(e) => setNow(Number(e.target.value))} />
-      <Num id={`measure-${id}`} key={now} value={now} step={step} ok={(v) => v >= min && v <= max && (!!unit || Number.isInteger(v))} disabled={disabled} onSet={onSet} />
+      <Num id={field} key={now} value={now} step={step} ok={(v) => v >= min && v <= max && (!!unit || Number.isInteger(v))} disabled={disabled} onSet={onSet} />
       {unit && <span>{unit}</span>}
       {value !== initial && <button type="button" aria-label={back} title={back} disabled={disabled} onClick={() => onSet(undefined)}><Icon name="undo" /></button>}
     </div>

@@ -13,6 +13,7 @@ import { Icon, Mark, Menu, MenuItem, Sheet } from "./ui.js";
 
 /** The examples as they stand in the library, by what they are for. */
 const SHELVES: readonly (readonly [title: string, keys: readonly string[]])[] = [
+  ["Made to measure", ["hat-to-measure", "scarf-to-measure"]],
   ["Toys", ["konqui", "tux", "ferris", "bugdroid", "ball"]],
   ["Flowers", ["raised-dahlia", "layered-rose", "marigold", "five-petal-flower", "aster", "picot-flower-on-stem", "pointed-dahlia", "collar-flower"]],
   ["To wear", ["greek-cap", "tam", "striped-shawl", "bean-cap", "beanie", "belt"]],

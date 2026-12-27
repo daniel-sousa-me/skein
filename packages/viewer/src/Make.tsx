@@ -157,7 +157,6 @@ export function Make({ id, pattern, steps, index, done, terms, notes, stage, onG
       </div>
       {away ? <button type="button" className="return square" aria-label={`Back to ${where.replace(/ of .*/, "").toLowerCase()}`} title={`Back to ${where.replace(/ of .*/, "").toLowerCase()}`} onClick={() => settle(true)}><Icon name={away} /></button>
         : left?.jump && left.to === index && <button type="button" className="return square" aria-label={origin} title={origin} onClick={undo}><Icon name="undo" /></button>}
-      {!shown && counts && !left && <p className="hint">Make the marked stitch, then tap <Icon name="right" />. At the start of a repeat or a run of the same stitch, a double tap takes all of it. If you would rather count yourself, make the whole {word} and tap <Icon name="down" />. <Icon name="help" /> shows what a symbol means. On the model, <i style={{ background: marks?.now }} /> is this stitch, and the pale ones are the rest of the {word}.</p>}
       {/* The arrows go the way things move: up and down through the rows, left and right along the stitches. */}
       <div className="keys">
         <Key name={counts ? names[0] : "Step back"} icon="up" disabled={index === 0 && done === 0} onClick={rowBack} />

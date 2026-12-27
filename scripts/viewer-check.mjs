@@ -247,7 +247,6 @@ try {
     await phone.getByLabel("Names of stitches").selectOption("us");
     await phone.getByRole("button", { name: "Start making" }).click();
     const now = phone.locator(".open"), row = async () => `${await now.locator(".n").innerText()}: ${await now.locator(".open-words").innerText()}`, next = phone.getByRole("button", { name: "Next stitch" }), at = phone.locator(".count"), count = async () => (await at.innerText()).split("\n").slice(0, 2).join(" "), done = phone.getByRole("button", { name: "Round done" });
-    await phone.getByText(/^Make the marked stitch/).waitFor();
     await phone.getByRole("button", { name: "How to: Magic ring" }).click();
     await snap(phone, "phone-guide");
     await phone.keyboard.press("Escape");
@@ -258,7 +257,6 @@ try {
     assert.equal(await phone.locator(".signs").count(), 0);
     for (let i = 0; i < 6; i++) await one(next);
     await phone.getByText("Count them, then go on").waitFor();
-    assert.equal(await phone.getByText(/^Make the marked stitch/).count(), 0);
     await phone.getByRole("button", { name: "Go on", exact: true }).click();
     assert.match(await row(), /^2: Repeat 6 times, 0 done\s+increase/i);
     // A double tap at the start of an increase takes both of its stitches, a third tap all six increases, and there is a way back.
@@ -409,6 +407,8 @@ try {
 
   await step("phone: a measurement changes the file and the model, and goes back", async () => {
     const page = await open({ ...devices["Pixel 7"] }, plain, "Hat to measure"), before = await readout(page), head = page.getByLabel("Around the head", { exact: true });
+    // They stay at the top of the overview until the first stitch.
+    assert.equal(await page.locator(".measures").count(), 1);
     assert.equal(await head.inputValue(), "54");
     await head.fill("40");
     await head.press("Enter");
