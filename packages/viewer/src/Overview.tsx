@@ -132,7 +132,7 @@ function ColorPicker({ color, label, disabled, onPick }: { color: string; label:
 }
 
 /** A number of the pattern that whoever makes it chooses. It follows the hand at once, and changes the pattern when it rests. */
-export function Measure({ input, disabled, onSet }: { input: InputAst; disabled: boolean; onSet(v: number | undefined): void }) {
+function Measure({ input, disabled, onSet }: { input: InputAst; disabled: boolean; onSet(v: number | undefined): void }) {
   const { id, label, unit, value, initial, min, max, step } = input, name = label ?? id.replace(/_/g, " "), [now, setNow] = useState(value), set = useRef(onSet), field = useId();
   set.current = onSet;
   useEffect(() => setNow(value), [value]);

@@ -6,7 +6,7 @@ import { Help } from "./Help.js";
 import { openAnother, openSaved, type Opened, type Page, type Tab } from "./initial.js";
 import { Legend } from "./Legend.js";
 import { Make } from "./Make.js";
-import { Measure, Overview } from "./Overview.js";
+import { Overview } from "./Overview.js";
 import { Photo, usePhoto } from "./Photo.js";
 import { clearPlace, doneIn, readPlace, shareOf, stepName, writePlace, type Place } from "./progress.js";
 import type { Frame } from "./protocol.js";
@@ -14,7 +14,7 @@ import { Print } from "./Print.js";
 import { Read, type Form } from "./Read.js";
 import { Scene, type Paint, type Pull, type Tool } from "./Scene.js";
 import { saveFile, shareUrl } from "./share.js";
-import { cueRef, inputEdit, pinEdit, sizeEdit, stitchesOfLine } from "./source.js";
+import { cueRef, pinEdit, sizeEdit, stitchesOfLine } from "./source.js";
 import { keep, library, nameOf, projectsOf, readNotes, useSettings, writeNotes, type Notes } from "./store.js";
 import { Sync, type SyncStatus } from "./sync.js";
 import { piecesOf, Shape } from "./score.js";
@@ -264,9 +264,6 @@ export function Workspace({ opened, syncKey, onHome, onGuide, onOpen }: Props) {
   // The size is that of the whole piece, also while one part is looked at.
   const wholeSize = useRef<Frame["result"]>(undefined);
   if (of === undefined) wholeSize.current = result;
-  /** A pattern to measure asks for the measurements when it is added. */
-  const [measuring, setMeasuring] = useState(opened?.fresh === true);
-  const bounds = wholeSize.current?.measurements.boundsCm, made = bounds && [bounds.x, bounds.y, bounds.z].filter((n) => n >= 0.5).map((n) => n.toFixed(1)).join(" × ");
   const jump = (i: number) => { setFinished(false); goTo(i); go("make"); };
   const colors = useMemo(() => (shown?.pattern ? stageOf(mainYarn(shown.pattern)) : undefined), [shown]);
   const panel = shown && steps.length ? shown : undefined;
@@ -366,13 +363,6 @@ export function Workspace({ opened, syncKey, onHome, onGuide, onOpen }: Props) {
           </div>
         </div>}
       </section>
-      {measuring && compiled.ast && compiled.ast.inputs.length > 0 && <Sheet label="Your measurements" className="measure-sheet" onClose={() => setMeasuring(false)}>
-        <h2>Your measurements</h2>
-        <p className="soft-text">This pattern is made to measure. Its rows, its size and the yarn it takes follow these numbers.</p>
-        {compiled.ast.inputs.map((i) => <Measure key={i.id} input={i} disabled={!compiled.ok} onSet={(v) => editor.current?.edit(inputEdit(source, i.id, v))} />)}
-        <p className="soft-text" role="status">{compiled.pattern ? `${compiled.pattern.stitches.filter((s) => s.counted).length.toLocaleString("en")} stitches` : ""}{made ? `, about ${made} cm` : ""}</p>
-        <p className="choices"><button type="button" className="primary square" data-focus aria-label="Use these measurements" title="Use these measurements" onClick={() => setMeasuring(false)}><Icon name="check" /></button></p>
-      </Sheet>}
       {leaving && <Sheet label="This copy has changes" onClose={() => setLeaving(undefined)}>
         <h2>This copy has changes</h2>
         <p>It is no longer the pattern as {credits.author} wrote it.{credits.license && !credits.license.adapt && ` Its licence, ${credits.license.name}, does not allow passing on a changed version.`}</p>
