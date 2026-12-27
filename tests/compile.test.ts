@@ -266,6 +266,22 @@ describe("the sides of a piece", () => {
       if (source.includes("sew")) expect(gap(mid(24), mid(1))).toBeLessThan(3 * stitchMm);
     }
   });
+  it("carry a round across two flat pieces from the right side, whichever way each was turned last", () => {
+    const top = `${HEAD}part t (rounds joined):\nR1: ch 24, join\nR2-R3: tch 1, sc 24, join\npart f (rows):\nR0: on t.R3[1..10]\nR1-R4: tch 1, sc 10\npart g (rows):\nR0: on t.R3[13..22]\nR1-R5: tch 1, sc 10\n`;
+    const r = compile(`${top}part b (rounds joined):\nR0: on f.R4, on g.R5 (20)\nR1-R4: tch 1, sc 20, join\n`);
+    expect(r.diagnostics).toEqual([]);
+    const at = places(r, "b");
+    expect([at[0], at[9], at[10], at[19]]).toEqual(["4.10 top", "4.1 top", "5.1 top", "5.10 top"]);
+    const p = r.pattern!, { positions: x, diagnostics } = simulate(p);
+    expect(diagnostics).toEqual([]);
+    // The round goes the same way around as the one at the top.
+    const turn = (part: string, row: number) => {
+      const s = p.stitches.filter((q) => q.part === part && q.row === row && q.counted).map((q) => [x[3 * q.id], x[3 * q.id + 2]]);
+      return Math.sign(s.reduce((sum, [a, b], i) => { const [c, d] = s[(i + 1) % s.length]; return sum + a * d - b * c; }, 0));
+    };
+    expect(turn("b", 3)).toBe(turn("t", 3));
+    expect(compile(`${top}part b (rounds joined):\nR0: on f.R4, on side of g\nR1: tch 1, sc 15, join\n`).diagnostics.map((d) => d.code)).toContain("E_UNSUPPORTED");
+  });
   it("say once what is wrong", () => {
     for (const [rest, code, text] of [
       ["part b (rounds joined):\nR0: on p.R6, on side of p\nR1: tch 1, sc 14, join\n", "E_UNSUPPORTED", "on p.R6, on side of p"],

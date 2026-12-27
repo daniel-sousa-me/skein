@@ -181,10 +181,14 @@ export class PartWalker {
     const offer: Slot[] = [], runs: number[][] = [];
     let pieces = 0, open: number[] | undefined, hidden = false, reached: Reached | undefined, rows: { item: OnItem; last: number } | undefined;
     const sides = new Set<string>();
+    // A round can go across the rows that several flat pieces end with, such as the front and the back of a jumper.
+    const across = this.rounds && acrossPieces(row.items);
     for (const it of row.items) {
       if (it.type === "on") {
         const found = this.b.pick(it, this.part, reached);
         reached = found.reached;
+        // It shows the right side of all of them, whichever way each one was turned last.
+        if (across && found.flat && reached!.face === -1) found.places?.reverse();
         this.lead ??= reached?.face ?? 1;
         if (found.flat) rows ??= { item: it, last: reached!.piece.rows[reached!.piece.rows.length - 1].number };
         if (it.side && reached) sides.add(`${reached.piece.id} ${reached.side}`);
@@ -204,9 +208,9 @@ export class PartWalker {
     const one = !runs.length && new Set(row.items.flatMap((i) => (i.type === "on" ? [`${i.ref.part} ${i.ref.copy}`] : []))).size === 1;
     // A round goes around the whole piece, or along one edge of a band that closes into a ring.
     const edge = pieces === 1 && rows?.item.ref.first === undefined && rows?.item.toRow === undefined;
-    if (this.rounds && rows && !(one && (sides.size === 2 || edge))) {
+    if (this.rounds && rows && !across && !(one && (sides.size === 2 || edge))) {
       const { ref } = rows.item, name = `${ref.part}${ref.copy === undefined ? "" : `[${ref.copy}]`}`;
-      fail("E_UNSUPPORTED", rows.item.span, `Part "${name}" is worked in rows, and a round goes along one whole edge of it or all the way around.`, { hint: `Write \`on side of ${name}\` for a band that closes into a ring, or \`on ${name}.R${rows.last}, on side of ${name}, on ${name}.R0, on side of ${name}\`, or make this part \`(rows)\`.` });
+      fail("E_UNSUPPORTED", rows.item.span, `Part "${name}" is worked in rows, and a round goes along one whole edge of it or all the way around.`, { hint: `Write \`on side of ${name}\` for a band that closes into a ring, or \`on ${name}.R${rows.last}, on side of ${name}, on ${name}.R0, on side of ${name}\`, or go across the last rows of two or more pieces, or make this part \`(rows)\`.` });
     }
     if (this.rounds && runs.length && !open) {
       if (pieces !== 2) fail("E_MODE", row.span, "With more than two pieces, the round must say how it gets back to the first one.", { hint: "End with chains, for example `on a.R4, ch 2, on b.R4, ch 2, on c.R4, ch 2`, or join the pieces without chains." });
@@ -705,4 +709,10 @@ export function onText(it: OnItem): string {
 export function refText(r: Ref): string {
   const row = r.row === undefined ? r.label : `R${r.row}${r.first === undefined ? "" : `[${r.first}${r.last === r.first ? "" : `..${r.last}`}]`}`;
   return `${r.part}${r.copy === undefined ? "" : `[${r.copy}]`}.${row}`;
+}
+
+/** Whether a round takes one row from each of several pieces, and no sides. */
+function acrossPieces(items: Item[]): boolean {
+  const ons = items.filter((i): i is OnItem => i.type === "on");
+  return ons.length > 1 && ons.every((i) => !i.side && i.ref.row !== 0) && new Set(ons.map((i) => `${i.ref.part} ${i.ref.copy}`)).size === ons.length;
 }
