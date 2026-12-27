@@ -1,5 +1,6 @@
 import type { InspectResult } from "./inspect/inspect.js";
 import type { CheckOutcome, SimulateOutcome } from "./ops.js";
+import { spoken as valueText } from "./parse/inputs.js";
 import type { Size } from "./sim/simulate.js";
 import type { Diagnostic } from "./types.js";
 import { formatDiagnostic } from "./validate/diagnostics.js";
@@ -13,9 +14,10 @@ export function diagnosticsText(list: Diagnostic[]): string {
 export function checkText(r: CheckOutcome): string {
   const errors = r.diagnostics.filter((d) => d.severity === "error").length, warnings = r.diagnostics.length - errors;
   const found = [errors && count(errors, "error"), warnings && count(warnings, "warning")].filter(Boolean).join(", ");
-  const head = r.ok ? `${r.name}${r.size === undefined ? "" : `, size ${r.size}`}: ${count(r.stitches!, "stitch")} in ${count(r.parts!.length, "part")}, no errors${r.sizes ? " in any size" : ""}${found ? `, ${found}` : ""}.` : `${found}.`;
+  const head = r.ok ? `${r.name}${r.size === undefined ? "" : `, size ${r.size}`}: ${count(r.stitches!, "stitch")} in ${count(r.parts!.length, "part")}, no errors${r.sizes ? " in any size" : ""}${r.inputs ? `${r.sizes ? "," : ""} with any of the numbers that can be chosen` : ""}${found ? `, ${found}` : ""}.` : `${found}.`;
+  const inputs = r.ok && r.inputs ? `Made with: ${r.inputs.map((i) => `${i.id} ${valueText(i.value, i.unit)} (${valueText(i.min, i.unit)} to ${valueText(i.max, i.unit)})`).join(", ")}.` : "";
   const yarn = r.yarn?.length ? `Yarn, estimated with some to spare: ${r.yarn.map((y) => `${y.yarn} ${y.metres} m${y.grams === undefined ? "" : ` (${y.grams} g)`}`).join(", ")}.` : "";
-  return [diagnosticsText(r.diagnostics), [head, yarn].filter(Boolean).join("\n")].filter(Boolean).join("\n\n");
+  return [diagnosticsText(r.diagnostics), [head, inputs, yarn].filter(Boolean).join("\n")].filter(Boolean).join("\n\n");
 }
 
 export function simText(r: SimulateOutcome): string {

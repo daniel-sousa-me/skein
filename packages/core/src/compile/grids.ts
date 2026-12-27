@@ -29,6 +29,7 @@ export function gridsIn(items: Item[]): Set<string> {
 
 /** The yarns of one line in the order they are worked. After its top, a chart begins again. */
 export function gridYarns(grid: { rows: string[][] }, at: { line: number; fromLeft: boolean }): string[] {
-  const row = grid.rows[grid.rows.length - 1 - (at.line % grid.rows.length)];
+  // A chart whose lines are wrong has none, which is already said where it stands.
+  const row = grid.rows[grid.rows.length - 1 - (at.line % grid.rows.length)] ?? [];
   return at.fromLeft ? row : row.slice().reverse();
 }

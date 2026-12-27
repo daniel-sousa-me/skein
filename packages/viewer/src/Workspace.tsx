@@ -1,4 +1,4 @@
-import { checkOp, checkText, compile, diagnosticsText, CONVENTIONS, creditsOf, simText, excerpt, guide, inHand, missingText, otherSizes, refOf, salvage, techniques, TITLE, workSteps, writtenLines, type CompileResult, type Pattern, type Terms } from "@skein/core";
+import { checkOp, checkText, compile, diagnosticsText, CONVENTIONS, creditsOf, simText, excerpt, guide, inHand, missingText, otherChoices, refOf, withoutChoices, salvage, techniques, TITLE, workSteps, writtenLines, type CompileResult, type Pattern, type Terms } from "@skein/core";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Editor, type EditorHandle } from "./Editor.js";
 import { Engine } from "./engine.js";
@@ -56,7 +56,7 @@ export function Workspace({ opened, syncKey, onHome, onGuide, onOpen }: Props) {
   useEffect(() => () => engine.dispose(), [engine]);
 
   const compiled = useMemo(() => compile(source), [source]);
-  const elsewhere = useMemo(() => otherSizes(source, compiled), [source, compiled]);
+  const elsewhere = useMemo(() => otherChoices(source, compiled), [source, compiled]);
   // While the source has errors, the last pattern without errors stays on screen. A file that was
   // opened with errors shows what comes before them.
   const lastGood = useRef<CompileResult>(undefined);
@@ -122,6 +122,8 @@ export function Workspace({ opened, syncKey, onHome, onGuide, onOpen }: Props) {
   }, [opened, syncKey]);
   /** An example can go back to what it was. */
   const original = opened?.original;
+  // Choosing a size or a measurement is making the pattern, not changing it.
+  const reworked = useMemo(() => { try { return original !== undefined && source !== original && withoutChoices(source) !== withoutChoices(original); } catch { return true; } }, [source, original]);
   const [mine, setMine] = useState(opened?.mine ?? false), [leaving, setLeaving] = useState<"link" | "file">();
   const changed = useCallback((text: string, byHand: boolean) => {
     setSource(text);
@@ -228,7 +230,7 @@ export function Workspace({ opened, syncKey, onHome, onGuide, onOpen }: Props) {
     catch { prompt("Copy this link:", url); }
   };
   /** Another person's pattern with changes in it is not to pass for theirs. */
-  const leave = (how: "link" | "file") => { if (credits.author && !credits.adapted && !mine && original !== undefined && source !== original) setLeaving(how); else void send(how); };
+  const leave = (how: "link" | "file") => { if (credits.author && !credits.adapted && !mine && reworked) setLeaving(how); else void send(how); };
   const adapted = () => {
     const how = leaving!, at = /^[ \t]*author\b.*$/m.exec(source), end = at ? at.index + at[0].length : 0, insert = `${at ? "\n" : ""}adapted "Changed from the original"${at ? "" : "\n"}`;
     setLeaving(undefined); editor.current?.edit({ from: end, to: end, insert }); void send(how, source.slice(0, end) + insert + source.slice(end));
@@ -288,7 +290,7 @@ export function Workspace({ opened, syncKey, onHome, onGuide, onOpen }: Props) {
 
       <div className="panel">
         <section className="pane" hidden={tab !== "overview"} aria-label="Overview">
-          {tab === "overview" && (panel ? <Overview id={id} source={source} result={panel} size={wholeSize.current} sound={compiled.ok} share={share} where={where} notes={notes} onEdit={(e) => e && editor.current!.edit(e)} onMake={() => go("make")} onRestart={restart} changed={original !== undefined && source !== original} mine={mine} saved={saved} projects={projects} onAnother={another} onOpen={(s) => onOpen(openSaved(s))} onLabel={(label) => store({ label: label || undefined })} onOriginal={toOriginal} steps={steps} at={over ? steps.length : share > 0 ? at : -1} only={only?.part} onOnly={showOnly} onJump={jump} onGuide={onGuide} onNote={note} /> : empty)}
+          {tab === "overview" && (panel ? <Overview id={id} source={source} result={panel} size={wholeSize.current} sound={compiled.ok} share={share} where={where} notes={notes} onEdit={(e) => e && editor.current!.edit(e)} onMake={() => go("make")} onRestart={restart} changed={original !== undefined && source !== original} adapted={reworked} mine={mine} saved={saved} projects={projects} onAnother={another} onOpen={(s) => onOpen(openSaved(s))} onLabel={(label) => store({ label: label || undefined })} onOriginal={toOriginal} steps={steps} at={over ? steps.length : share > 0 ? at : -1} only={only?.part} onOnly={showOnly} onJump={jump} onGuide={onGuide} onNote={note} /> : empty)}
         </section>
         <section className="pane" hidden={!making} aria-label="Make">
           {making && (finished || (over && !finished) ? (
@@ -337,7 +339,7 @@ export function Workspace({ opened, syncKey, onHome, onGuide, onOpen }: Props) {
         {photo.url && <Photo url={photo.url} onRemove={photo.remove} />}
         {!step && <div className="foot">
           {errors > 0 && shown && (compiled.ok ? (
-            <button type="button" className="chip error" onClick={() => go("edit")}>{errors === 1 ? "1 error" : `${errors} errors`} in other sizes.</button>
+            <button type="button" className="chip error" onClick={() => go("edit")}>{errors === 1 ? "1 error" : `${errors} errors`} {compiled.ast?.inputs.length ? "with other sizes or numbers" : "in other sizes"}.</button>
           ) : (
             <button type="button" className="chip error" onClick={() => go("edit")}>{errors === 1 ? "1 error" : `${errors} errors`} in the pattern. {partial ? partial.missing.length ? `Not shown: ${missingText(partial.missing)}.` : "" : "This is the last version without errors."}</button>
           ))}

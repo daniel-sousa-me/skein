@@ -1,4 +1,4 @@
-import { chooseSize, refOf, type Pattern } from "@skein/core";
+import { chooseInput, chooseSize, refOf, type Pattern } from "@skein/core";
 
 /** How a cue names a stitch: by its label if it has one, because labels survive edits. */
 export function cueRef(pattern: Pattern, stitch: number): string {
@@ -34,7 +34,16 @@ export function pinEdit(source: string, pattern: Pattern, stitch: number, atMm: 
 
 /** Choosing a size, as a text edit of the one line that says so. */
 export function sizeEdit(source: string, size: string): { from: number; to: number; insert: string } {
-  const before = source.split("\n"), after = chooseSize(source, size).split("\n"), n = Math.max(0, before.findIndex((l, i) => l !== after[i]));
+  return lineEdit(source, chooseSize(source, size));
+}
+
+/** Choosing a number for an input, the same way. Without a value it goes back to the one the pattern begins with. */
+export function inputEdit(source: string, name: string, value: number | undefined): { from: number; to: number; insert: string } {
+  return lineEdit(source, chooseInput(source, name, value));
+}
+
+function lineEdit(source: string, changed: string): { from: number; to: number; insert: string } {
+  const before = source.split("\n"), after = changed.split("\n"), n = Math.max(0, before.findIndex((l, i) => l !== after[i]));
   const from = before.slice(0, n).reduce((sum, l) => sum + l.length + 1, 0);
   return { from, to: from + before[n].length, insert: after[n] };
 }

@@ -1,7 +1,8 @@
 import type { Diagnostic, Span } from "../types.js";
 
-export type TokenType = "id" | "num" | "str" | "color" | "punct" | "bad";
-export interface Token { type: TokenType; text: string; span: Span; /** One of several numbers, given for the size in hand. */ chosen?: true; /** What is wrong with the line. */ error?: Diagnostic }
+/** `expr` is a sum in braces, such as `{rounds + 2}`, which is worked out before the line is read. */
+export type TokenType = "id" | "num" | "str" | "color" | "punct" | "expr" | "bad";
+export interface Token { type: TokenType; text: string; span: Span; /** One of several numbers, given for the size in hand. */ chosen?: true; /** The sum that the number came from, and whether it is a length in mm. */ sum?: string; length?: true; /** What is wrong with the line. */ error?: Diagnostic }
 
 const ID = /[\p{L}_][\p{L}\p{N}_]*/uy;
 const NUM = /\d+(?:\.\d+)?/y;
@@ -10,10 +11,9 @@ const COLOR = /#(?:[0-9a-fA-F]{6}|[0-9a-fA-F]{3})(?![\p{L}\p{N}_])/uy;
 const PUNCT = /\.\.|[()[\],:=.@/-]/y;
 
 /** Splits one line into tokens. Columns are 1-based and `endCol` is exclusive. */
-export function lexLine(text: string, line: number): Token[] {
+export function lexLine(text: string, line: number, math = /^\s*(let|input)\b/.test(text)): Token[] {
   const tokens: Token[] = [];
   let i = 0;
-  const isLet = /^\s*let\b/.test(text);
   const isColored = /^\s*(yarn|eye|bead|cut)\b/.test(text);
   while (i < text.length) {
     const c = text[i];
@@ -25,12 +25,17 @@ export function lexLine(text: string, line: number): Token[] {
       push("color", color);
       continue;
     }
+    if (c === "{") {
+      const end = text.indexOf("}", i);
+      push(end < 0 ? "bad" : "expr", end < 0 ? c : text.slice(i, end + 1));
+      continue;
+    }
     let s: string | undefined;
     if ((s = match(ID, text, i)) !== undefined) push("id", s);
     else if ((s = match(NUM, text, i)) !== undefined) push("num", s);
     else if ((s = match(STR, text, i)) !== undefined) push("str", s);
     else if ((s = match(PUNCT, text, i)) !== undefined) push("punct", s);
-    else if (isLet && c === "+") push("punct", c);
+    else if (math && (c === "+" || c === "*")) push("punct", c);
     else push("bad", String.fromCodePoint(text.codePointAt(i)!));
   }
   return tokens;

@@ -1,5 +1,5 @@
 import { charts, type PartChart } from "./chart/chart.js";
-import { compile, otherSizes, type CompileResult } from "./compile/compile.js";
+import { compile, otherChoices, type CompileResult } from "./compile/compile.js";
 import { excerpt } from "./compile/excerpt.js";
 import { missingText, salvage } from "./compile/salvage.js";
 import { exportWritten, type Terms } from "./export/written.js";
@@ -9,6 +9,7 @@ import { inspect, type InspectResult } from "./inspect/inspect.js";
 import type { View } from "./render/camera.js";
 import { renderSvg, type ColorBy } from "./render/svg.js";
 import { simulate, type Measurements, type SimResult } from "./sim/simulate.js";
+import type { InputAst } from "./parse/ast.js";
 import type { Diagnostic, Pattern } from "./types.js";
 import { DiagnosticError } from "./validate/diagnostics.js";
 
@@ -17,7 +18,7 @@ import { DiagnosticError } from "./validate/diagnostics.js";
  * objects, so the two can never disagree.
  */
 export interface Outcome { ok: boolean; diagnostics: Diagnostic[] }
-export interface CheckOutcome extends Outcome { name?: string; /** The size that the numbers are for, and all there are. */ size?: string; sizes?: string[]; stitches?: number; parts?: { id: string; mode: string; rows: number; stitches: number }[]; /** An estimate, with some to spare. */ yarn?: YarnNeed[] }
+export interface CheckOutcome extends Outcome { name?: string; /** The size that the numbers are for, and all there are. */ size?: string; sizes?: string[]; /** The numbers that can be chosen, with the ones in hand. */ inputs?: InputAst[]; stitches?: number; parts?: { id: string; mode: string; rows: number; stitches: number }[]; /** An estimate, with some to spare. */ yarn?: YarnNeed[] }
 export interface SimulateOutcome extends Outcome { converged?: boolean; steps?: number; measurements?: Measurements }
 export interface ExportOutcome extends Outcome { terms: Terms; text?: string }
 export interface RenderOutcome extends Outcome { /** What the pictures leave out because of errors. */ missing?: string; images: { view: View; colorBy: ColorBy; svg: string }[] }
@@ -27,7 +28,7 @@ export interface InspectOutcome extends Outcome { result?: InspectResult }
 export function checkOp(source: string): CheckOutcome {
   const r = compile(source);
   // The file is only right if it is right in every size.
-  const elsewhere = otherSizes(source, r), diagnostics = [...r.diagnostics, ...elsewhere], sizes = r.ast?.sizes && { size: r.ast.size, sizes: r.ast.sizes };
+  const elsewhere = otherChoices(source, r), diagnostics = [...r.diagnostics, ...elsewhere], sizes = { ...(r.ast?.sizes && { size: r.ast.size, sizes: r.ast.sizes }), ...(r.ast?.inputs.length && { inputs: r.ast.inputs }) };
   if (!r.pattern || elsewhere.some((d) => d.severity === "error")) return { ok: false, ...sizes, diagnostics };
   const p = r.pattern;
   const parts = p.parts.map((part) => ({

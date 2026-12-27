@@ -3,7 +3,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { basename, extname, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import {
-  chartOp, checkOp, checkText, chooseSize, diagnosticsText, EXAMPLES, exportOp, EXTENSION, inspectOp, inspectText, NAME, pageOp, REFERENCE, refOf, renderOp, simulateOutcome, simText, solve, VERSION, VIEWS,
+  chartOp, checkOp, checkText, chooseSize, setInputs, diagnosticsText, EXAMPLES, exportOp, EXTENSION, inspectOp, inspectText, NAME, pageOp, REFERENCE, refOf, renderOp, simulateOutcome, simText, solve, VERSION, VIEWS,
   type ColorBy, type Diagnostic, type Terms, type View,
 } from "@skein/core";
 
@@ -42,24 +42,25 @@ const USAGE = `${NAME} ${VERSION}: compile, simulate and draw crochet patterns
   ${NAME} mcp                     Run the MCP server on stdin and stdout.
 
 Use - as the file to read from stdin. Every command takes --json. For a pattern with several
-sizes, --size <name> chooses one.`;
+sizes, --size <name> chooses one. For a pattern with numbers to choose, --set <name>=<number> sets one,
+such as --set chest=34cm, and can be given several times.`;
 
 class UsageError extends Error {}
 
 const OPTIONS = {
   json: { type: "boolean" }, help: { type: "boolean", short: "h" }, version: { type: "boolean", short: "v" },
   out: { type: "string" }, "max-steps": { type: "string" }, view: { type: "string" }, format: { type: "string" }, color: { type: "string" },
-  width: { type: "string" }, terms: { type: "string" }, port: { type: "string" }, host: { type: "string" }, of: { type: "string" }, charts: { type: "boolean" }, size: { type: "string" },
+  width: { type: "string" }, terms: { type: "string" }, port: { type: "string" }, host: { type: "string" }, of: { type: "string" }, charts: { type: "boolean" }, size: { type: "string" }, set: { type: "string", multiple: true },
 } as const;
 type Option = keyof typeof OPTIONS;
 
 const ALLOWED: Record<string, { options: Option[]; operands: [number, number]; needs?: string }> = {
-  check: { options: ["size"], operands: [1, 1], needs: "a file" },
-  sim: { options: ["size", "out", "max-steps", "of"], operands: [1, 1], needs: "a file" },
-  render: { options: ["size", "out", "view", "format", "color", "width", "of"], operands: [1, 1], needs: "a file" },
-  export: { options: ["size", "terms", "format", "charts"], operands: [1, 1], needs: "a file" },
-  chart: { options: ["size", "out", "format", "terms", "width", "of"], operands: [1, 1], needs: "a file" },
-  inspect: { options: ["size"], operands: [2, 2], needs: "a file and a reference such as head.R4[2]" },
+  check: { options: ["size", "set"], operands: [1, 1], needs: "a file" },
+  sim: { options: ["size", "set", "out", "max-steps", "of"], operands: [1, 1], needs: "a file" },
+  render: { options: ["size", "set", "out", "view", "format", "color", "width", "of"], operands: [1, 1], needs: "a file" },
+  export: { options: ["size", "set", "terms", "format", "charts"], operands: [1, 1], needs: "a file" },
+  chart: { options: ["size", "set", "out", "format", "terms", "width", "of"], operands: [1, 1], needs: "a file" },
+  inspect: { options: ["size", "set"], operands: [2, 2], needs: "a file and a reference such as head.R4[2]" },
   reference: { options: [], operands: [0, 0] },
   examples: { options: [], operands: [0, 1] },
   view: { options: ["port", "host"], operands: [1, 1], needs: "a file" },
@@ -85,8 +86,7 @@ async function main(argv: string[]): Promise<number> {
   const file = operands[0];
   const load = async () => {
     const source = await read(file);
-    if (o.size === undefined) return source;
-    try { return chooseSize(source, o.size); } catch (e) { throw new UsageError((e as Error).message); }
+    try { return setInputs(o.size === undefined ? source : chooseSize(source, o.size), o.set ?? []); } catch (e) { throw new UsageError((e as Error).message); }
   };
 
   /** Prints JSON, or text with the diagnostics on stderr. */

@@ -211,6 +211,45 @@ sizes S, M, L make M
 
 After this line in the header, any number may be given once for each size: `sc 60/68/76`, `x6/7/8`, `(60/68/76)`, `R5-R20/24/28`.
 
+## Made to measure
+
+Some patterns leave a number to you: "as wide as the head", "repeat until it is long enough". An `input` line names such a number and how far it can go, and the rows are worked out from it.
+
+```
+# A plain hat for any head: give its measurements, and the rounds follow.
+pattern "Hat to measure"
+license public domain
+yarn main: worsted #7a5c8f
+hook 4mm
+gauge 16 sc x 18 rows = 10cm
+input head = 54cm from 30cm to 64cm, "Around the head"
+input depth = 20cm from 10cm to 28cm, "From the crown to the brim"
+# A little smaller than the head, so that it stays on.
+let brim = round(stitches(head x 0.9), 10)
+let crown = brim / 10
+let sides = max(1, round(rows(depth, hdc)) - crown)
+
+part hat (rounds joined):
+  R0: ch 4, join (4)
+  R1: tch 2, hdc 10 in ring, join (10)
+  R2-R{crown}: tch 2, [hdc {row - 2}, (hdc 2) in next] x10, join ({10 x row})
+  note "The crown is done: {crown} rounds, {brim} stitches, about {width(brim)} around."
+  R{crown + 1}-R{crown + sides}: tch 2, hdc {brim}, join ({brim})
+  fasten off
+
+shape:
+  stiff hat 1.5
+```
+
+- `input` gives the value the pattern begins with, then the smallest and the largest. The app shows a control for it in the overview, and the model, the rounds and the amount of yarn follow.
+- `let` works out the numbers that the rows need. `stitches(...)` and `rows(...)` turn a length into a count with the gauge. A count must be whole, so it is rounded: `round(..., 10)` gives a multiple of 10.
+- In a row, a sum goes in braces, and `row` is the number of the row in hand. So one line writes the whole crown, and the next as many rounds as the depth needs.
+- In a note, `{crown}` and `{width(brim)}` are filled in.
+
+Two more words help with shaping. `dc to 42` works the rest of a row in dc and adds or removes as many stitches as bring it to 42, spread evenly. `R6-R{high}: as R2-R5` works rows 2 to 5 again and again, which suits stripes and stitch patterns.
+
+Skein tries each input at both ends and in between, and says which choice a row fails for. The [reference](reference.html) has the details.
+
 ## When something is wrong
 
 Skein reads the whole file and reports each problem with its line, what it found, and a suggestion:

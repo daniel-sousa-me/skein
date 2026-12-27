@@ -1,0 +1,476 @@
+{
+  "steps": 24,
+  "measurements": {
+    "boundsCm": {
+      "x": 15.647,
+      "y": 60.559,
+      "z": 0.436
+    },
+    "parts": [
+      {
+        "id": "scarf",
+        "boundsCm": {
+          "x": 15.647,
+          "y": 60.559,
+          "z": 0.436
+        },
+        "stitches": 1607
+      }
+    ],
+    "rows": [
+      {
+        "part": "scarf",
+        "row": 0,
+        "stitches": 23,
+        "circumferenceCm": 14.163
+      },
+      {
+        "part": "scarf",
+        "row": 1,
+        "stitches": 22,
+        "circumferenceCm": 13.748
+      },
+      {
+        "part": "scarf",
+        "row": 2,
+        "stitches": 22,
+        "circumferenceCm": 13.748
+      },
+      {
+        "part": "scarf",
+        "row": 3,
+        "stitches": 22,
+        "circumferenceCm": 13.749
+      },
+      {
+        "part": "scarf",
+        "row": 4,
+        "stitches": 22,
+        "circumferenceCm": 13.748
+      },
+      {
+        "part": "scarf",
+        "row": 5,
+        "stitches": 22,
+        "circumferenceCm": 13.749
+      },
+      {
+        "part": "scarf",
+        "row": 6,
+        "stitches": 22,
+        "circumferenceCm": 13.748
+      },
+      {
+        "part": "scarf",
+        "row": 7,
+        "stitches": 22,
+        "circumferenceCm": 13.749
+      },
+      {
+        "part": "scarf",
+        "row": 8,
+        "stitches": 22,
+        "circumferenceCm": 13.748
+      },
+      {
+        "part": "scarf",
+        "row": 9,
+        "stitches": 22,
+        "circumferenceCm": 13.749
+      },
+      {
+        "part": "scarf",
+        "row": 10,
+        "stitches": 22,
+        "circumferenceCm": 13.748
+      },
+      {
+        "part": "scarf",
+        "row": 11,
+        "stitches": 22,
+        "circumferenceCm": 13.748
+      },
+      {
+        "part": "scarf",
+        "row": 12,
+        "stitches": 22,
+        "circumferenceCm": 13.748
+      },
+      {
+        "part": "scarf",
+        "row": 13,
+        "stitches": 22,
+        "circumferenceCm": 13.748
+      },
+      {
+        "part": "scarf",
+        "row": 14,
+        "stitches": 22,
+        "circumferenceCm": 13.749
+      },
+      {
+        "part": "scarf",
+        "row": 15,
+        "stitches": 22,
+        "circumferenceCm": 13.748
+      },
+      {
+        "part": "scarf",
+        "row": 16,
+        "stitches": 22,
+        "circumferenceCm": 13.749
+      },
+      {
+        "part": "scarf",
+        "row": 17,
+        "stitches": 22,
+        "circumferenceCm": 13.749
+      },
+      {
+        "part": "scarf",
+        "row": 18,
+        "stitches": 22,
+        "circumferenceCm": 13.749
+      },
+      {
+        "part": "scarf",
+        "row": 19,
+        "stitches": 22,
+        "circumferenceCm": 13.749
+      },
+      {
+        "part": "scarf",
+        "row": 20,
+        "stitches": 22,
+        "circumferenceCm": 13.749
+      },
+      {
+        "part": "scarf",
+        "row": 21,
+        "stitches": 22,
+        "circumferenceCm": 13.749
+      },
+      {
+        "part": "scarf",
+        "row": 22,
+        "stitches": 22,
+        "circumferenceCm": 13.749
+      },
+      {
+        "part": "scarf",
+        "row": 23,
+        "stitches": 22,
+        "circumferenceCm": 13.75
+      },
+      {
+        "part": "scarf",
+        "row": 24,
+        "stitches": 22,
+        "circumferenceCm": 13.749
+      },
+      {
+        "part": "scarf",
+        "row": 25,
+        "stitches": 22,
+        "circumferenceCm": 13.75
+      },
+      {
+        "part": "scarf",
+        "row": 26,
+        "stitches": 22,
+        "circumferenceCm": 13.749
+      },
+      {
+        "part": "scarf",
+        "row": 27,
+        "stitches": 22,
+        "circumferenceCm": 13.749
+      },
+      {
+        "part": "scarf",
+        "row": 28,
+        "stitches": 22,
+        "circumferenceCm": 13.749
+      },
+      {
+        "part": "scarf",
+        "row": 29,
+        "stitches": 22,
+        "circumferenceCm": 13.749
+      },
+      {
+        "part": "scarf",
+        "row": 30,
+        "stitches": 22,
+        "circumferenceCm": 13.749
+      },
+      {
+        "part": "scarf",
+        "row": 31,
+        "stitches": 22,
+        "circumferenceCm": 13.749
+      },
+      {
+        "part": "scarf",
+        "row": 32,
+        "stitches": 22,
+        "circumferenceCm": 13.749
+      },
+      {
+        "part": "scarf",
+        "row": 33,
+        "stitches": 22,
+        "circumferenceCm": 13.748
+      },
+      {
+        "part": "scarf",
+        "row": 34,
+        "stitches": 22,
+        "circumferenceCm": 13.749
+      },
+      {
+        "part": "scarf",
+        "row": 35,
+        "stitches": 22,
+        "circumferenceCm": 13.749
+      },
+      {
+        "part": "scarf",
+        "row": 36,
+        "stitches": 22,
+        "circumferenceCm": 13.749
+      },
+      {
+        "part": "scarf",
+        "row": 37,
+        "stitches": 22,
+        "circumferenceCm": 13.749
+      },
+      {
+        "part": "scarf",
+        "row": 38,
+        "stitches": 22,
+        "circumferenceCm": 13.748
+      },
+      {
+        "part": "scarf",
+        "row": 39,
+        "stitches": 22,
+        "circumferenceCm": 13.749
+      },
+      {
+        "part": "scarf",
+        "row": 40,
+        "stitches": 22,
+        "circumferenceCm": 13.748
+      },
+      {
+        "part": "scarf",
+        "row": 41,
+        "stitches": 22,
+        "circumferenceCm": 13.748
+      },
+      {
+        "part": "scarf",
+        "row": 42,
+        "stitches": 22,
+        "circumferenceCm": 13.748
+      },
+      {
+        "part": "scarf",
+        "row": 43,
+        "stitches": 22,
+        "circumferenceCm": 13.748
+      },
+      {
+        "part": "scarf",
+        "row": 44,
+        "stitches": 22,
+        "circumferenceCm": 13.748
+      },
+      {
+        "part": "scarf",
+        "row": 45,
+        "stitches": 22,
+        "circumferenceCm": 13.748
+      },
+      {
+        "part": "scarf",
+        "row": 46,
+        "stitches": 22,
+        "circumferenceCm": 13.748
+      },
+      {
+        "part": "scarf",
+        "row": 47,
+        "stitches": 22,
+        "circumferenceCm": 13.748
+      },
+      {
+        "part": "scarf",
+        "row": 48,
+        "stitches": 22,
+        "circumferenceCm": 13.748
+      },
+      {
+        "part": "scarf",
+        "row": 49,
+        "stitches": 22,
+        "circumferenceCm": 13.748
+      },
+      {
+        "part": "scarf",
+        "row": 50,
+        "stitches": 22,
+        "circumferenceCm": 13.748
+      },
+      {
+        "part": "scarf",
+        "row": 51,
+        "stitches": 22,
+        "circumferenceCm": 13.749
+      },
+      {
+        "part": "scarf",
+        "row": 52,
+        "stitches": 22,
+        "circumferenceCm": 13.748
+      },
+      {
+        "part": "scarf",
+        "row": 53,
+        "stitches": 22,
+        "circumferenceCm": 13.748
+      },
+      {
+        "part": "scarf",
+        "row": 54,
+        "stitches": 22,
+        "circumferenceCm": 13.748
+      },
+      {
+        "part": "scarf",
+        "row": 55,
+        "stitches": 22,
+        "circumferenceCm": 13.748
+      },
+      {
+        "part": "scarf",
+        "row": 56,
+        "stitches": 22,
+        "circumferenceCm": 13.748
+      },
+      {
+        "part": "scarf",
+        "row": 57,
+        "stitches": 22,
+        "circumferenceCm": 13.748
+      },
+      {
+        "part": "scarf",
+        "row": 58,
+        "stitches": 22,
+        "circumferenceCm": 13.748
+      },
+      {
+        "part": "scarf",
+        "row": 59,
+        "stitches": 22,
+        "circumferenceCm": 13.748
+      },
+      {
+        "part": "scarf",
+        "row": 60,
+        "stitches": 22,
+        "circumferenceCm": 13.748
+      },
+      {
+        "part": "scarf",
+        "row": 61,
+        "stitches": 22,
+        "circumferenceCm": 13.748
+      },
+      {
+        "part": "scarf",
+        "row": 62,
+        "stitches": 22,
+        "circumferenceCm": 13.748
+      },
+      {
+        "part": "scarf",
+        "row": 63,
+        "stitches": 22,
+        "circumferenceCm": 13.749
+      },
+      {
+        "part": "scarf",
+        "row": 64,
+        "stitches": 22,
+        "circumferenceCm": 13.748
+      },
+      {
+        "part": "scarf",
+        "row": 65,
+        "stitches": 22,
+        "circumferenceCm": 13.749
+      },
+      {
+        "part": "scarf",
+        "row": 66,
+        "stitches": 22,
+        "circumferenceCm": 13.748
+      },
+      {
+        "part": "scarf",
+        "row": 67,
+        "stitches": 22,
+        "circumferenceCm": 13.749
+      },
+      {
+        "part": "scarf",
+        "row": 68,
+        "stitches": 22,
+        "circumferenceCm": 13.748
+      },
+      {
+        "part": "scarf",
+        "row": 69,
+        "stitches": 22,
+        "circumferenceCm": 13.749
+      },
+      {
+        "part": "scarf",
+        "row": 70,
+        "stitches": 22,
+        "circumferenceCm": 13.749
+      },
+      {
+        "part": "scarf",
+        "row": 71,
+        "stitches": 22,
+        "circumferenceCm": 13.75
+      },
+      {
+        "part": "scarf",
+        "row": 72,
+        "stitches": 22,
+        "circumferenceCm": 13.75
+      }
+    ],
+    "strainMax": 0.0001,
+    "strainP95": 0,
+    "hotSpots": []
+  },
+  "sha256": {
+    "positions": "514d097e4294b94b8a9f16e54effd47b3bc852e3530b2e68cd6f21e3f4687c72",
+    "strain": "7c78393f8caf024a42a9f604f2a7d3014f9cd093cad01891740282c95cdd4cb2",
+    "svg": {
+      "model": "ae0080b947a3efdbd838fcfa7e34fa439e5eb3eff04167df24f53101de3896f0",
+      "preview": "c46a3573e50f9ea662e44e0ec47e544b7759defe71195eb1aab6a776272efaa9",
+      "front": "1128fd0567ed17549f6b80fd3316ca1541ac1c070ef884b8649118d097653dd6",
+      "side": "f71606d3b36244b10e3a131621ff4029f26260dd9b9f55753089b3c43e929df5",
+      "top": "0a829619c767dd9458a98c106993424f6896025deb37d29dd2f932a6d2f59624",
+      "iso": "f3107420e49b43f649783b798991584a32f48800efa09f30ef0789a4b44d923c"
+    }
+  }
+}

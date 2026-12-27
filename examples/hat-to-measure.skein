@@ -1,0 +1,23 @@
+# A plain hat for any head: give its measurements, and the rounds follow.
+pattern "Hat to measure"
+license public domain
+yarn main: worsted #7a5c8f
+hook 4mm
+gauge 16 sc x 18 rows = 10cm
+input head = 54cm from 30cm to 64cm, "Around the head"
+input depth = 20cm from 10cm to 28cm, "From the crown to the brim"
+# A little smaller than the head, so that it stays on.
+let brim = round(stitches(head x 0.9), 10)
+let crown = brim / 10
+let sides = max(1, round(rows(depth, hdc)) - crown)
+
+part hat (rounds joined):
+  R0: ch 4, join (4)
+  R1: tch 2, hdc 10 in ring, join (10)
+  R2-R{crown}: tch 2, [hdc {row - 2}, (hdc 2) in next] x10, join ({10 x row})
+  note "The crown is done: {crown} rounds, {brim} stitches, about {width(brim)} around."
+  R{crown + 1}-R{crown + sides}: tch 2, hdc {brim}, join ({brim})
+  fasten off
+
+shape:
+  stiff hat 1.5

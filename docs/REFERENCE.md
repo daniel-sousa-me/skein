@@ -34,17 +34,18 @@ shape:
 
 ```
 file    := header part+ shape?
-header  := ('skein' INT)? 'pattern' STRING  yarn+  hook  gauge  sizes?  let*  def*  grid*     # other `name "text"` lines are kept as notes
+header  := ('skein' INT)? 'pattern' STRING  yarn+  hook  gauge  sizes?  (input | let)*  def*  grid*     # other `name "text"` lines are kept as notes
 yarn    := 'yarn' ID ':' WEIGHT COLOR (',' NUM 'g' '=' NUM 'm')?    # one ball: yarn main: worsted #d9c7a3, 50g = 90m
 grid    := 'grid' ID ':' STRING ID (',' STRING ID)*  STRING+     # each line of the chart on a line of its own
 sizes   := 'sizes' NAME (',' NAME)* ('make' NAME)?      let := 'let' ID '=' sum     # let body = panel x 2 + 4       def := 'def' ID '=' seq
 hook    := 'hook' NUMBER 'mm'          gauge   := 'gauge' INT 'sc' 'x' INT 'rows' '=' NUMBER 'cm'
 part    := 'part' ID ('x' INT)? '(' mode ')' ':'  (row | note)+  ending?  note*
 mode    := 'rounds' ('spiral' | 'joined') | 'rows'
-row     := 'R' INT ('-' 'R' INT)? ':' seq count?
+row     := 'R' INT ('-' 'R' INT)? ':' (seq count? | 'as' 'R' INT ('-' 'R' INT)?)
+input   := 'input' ID '=' value 'from' value 'to' value ('by' value)? ('make' value)? (',' STRING)?     # value := NUMBER ('cm' | 'mm')?
 seq     := item (',' item)*
 item    := stitch | group | repeat | 'on' ref | 'skip' INT? | 'leave' | 'tch' INT ('as' KIND)? | 'join' | 'color' ID
-stitch  := loop? KIND INT? target? label?  |  loop? KIND 'grid' ID
+stitch  := loop? KIND INT? target? label?  |  loop? KIND 'grid' ID  |  KIND 'to' INT ('evenly' | 'scattered')?
 group   := '(' seq ')' target
 repeat  := '[' seq ']' ('x' INT | 'around')          # one item needs no brackets: inc x6, inc around
 target  := 'in' ('next' | 'sp' | 'ring' | 'ch' INT | 'skipped' ('front' | 'behind')? | 'below' INT? | ref)    # in ch 3: the 3rd chain from the hook
@@ -54,7 +55,20 @@ note    := 'note' STRING                             # on its own line: note "Pl
 ref     := ID ('[' INT ']')? '.' ( ID | 'R' INT ('[' INT ('..' INT)? ']')? )
 ```
 
-One statement per line. Indentation does not matter. **Credits:** `author "Ana Lima"`, `license CC BY-SA 4.0` and `source "https://example.org/ball"` say who designed the pattern, what others may do with it and where it was published. Skein shows them with the name. Known licences are `public domain`, `CC0`, `CC BY`, `CC BY-SA`, `CC BY-NC`, `CC BY-NC-SA`, `CC BY-ND`, `CC BY-NC-ND` (with a version), `personal use` and `all rights reserved`. Keep the licence that the original has. **Sizes:** after `sizes S, M, L`, any number of a part or cue may be given for each size, in that order: `sc 60/68/76`, `x6/7/8`, `(60/68/76)`, `R5-R20/24/28`, followed by `R21/25/29`. 0 leaves an item out of a size (`dec x0/1/2`), and a range that ends just before it begins leaves out the row (`R5-R4/5/5`). `make M` says which size to work, and `--size M` overrides it; without either it is the first. `check` reads all of them. A name from `let` can stand wherever a number can, except in row numbers. Terms are always US.
+One statement per line. Indentation does not matter. **Credits:** `author "Ana Lima"`, `license CC BY-SA 4.0` and `source "https://example.org/ball"` say who designed the pattern, what others may do with it and where it was published. Skein shows them with the name. Known licences are `public domain`, `CC0`, `CC BY`, `CC BY-SA`, `CC BY-NC`, `CC BY-NC-SA`, `CC BY-ND`, `CC BY-NC-ND` (with a version), `personal use` and `all rights reserved`. Keep the licence that the original has. **Sizes:** after `sizes S, M, L`, any number of a part or cue may be given for each size, in that order: `sc 60/68/76`, `x6/7/8`, `(60/68/76)`, `R5-R20/24/28`, followed by `R21/25/29`. 0 leaves an item out of a size (`dec x0/1/2`), and a range that ends just before it begins leaves out the row (`R5-R4/5/5`). `make M` says which size to work, and `--size M` overrides it; without either it is the first. `check` reads all of them. Terms are always US.
+
+## Numbers to choose
+
+A pattern can leave numbers to whoever makes it: a hat for any head, a scarf of any length. Use this for what the pattern itself leaves open ("repeat until it measures 20 cm"), and write fixed numbers for the rest.
+
+- **Inputs.** `input head = 54cm from 30cm to 64cm, "Around the head"` names a length that can be chosen between the two ends, in steps of 0.5 cm (`by 1cm` gives another step). Without a unit it is a whole number: `input stripes = 4 from 1 to 12`, and `from 0 to 1` is a yes or no. The first value is the one the pattern begins with, and may differ per size (`50/54/58cm`). The app shows a control for each input and writes the choice as `make 57cm` on the same line; `--set head=57cm` chooses for one run.
+- **Sums.** `let brim = round(stitches(head x 0.9), 10)` works a number out. Sums take `+ - x /`, brackets, and `round(v)`, `up(v)`, `down(v)` (each with an optional multiple: `round(v, 6)` is the nearest multiple of 6), `min(a, b)`, `max(a, b)`. `stitches(length)` and `rows(length)` turn a length into a count with the gauge, and `width(count)` and `height(count)` go back; `rows(20cm, hdc)` and `height(12, dc)` are for taller stitches. A count must be whole, so round it. In a file with sizes, `/` between two plain numbers still lists them (`let n = 6/8`).
+- **In a part or a cue,** a name stands where a number does (`sc brim`), and a sum goes in braces: `sc {row - 2}`, `x{crown}`, `({10 x row})`, `R{crown + 1}-R{crown + sides}`, `hat.R{crown}[{brim / 2}]`. In notes and other text, `{brim}` and `{width(brim)}` are filled in.
+- **`row`** is the number of the row in hand, so one line can write rows that differ: `R2-R{crown}: [hdc {row - 2}, (hdc 2) in next] x10 ({10 x row})`.
+- **`to`.** `dc to 42` works plain dc over the rest of the row, with as many increases or decreases as bring the row to 42 stitches, spread evenly. `dc to 42 scattered` shifts them from row to row so that they do not line up. It stands straight in a row, last but for `join`, never inside a repeat.
+- **`as`.** `R6-R{high}: as R2-R5` works earlier rows of the same part again, in turn, as often as fit.
+
+`check` tries each input at both ends and at steps between, in every size, and says which choice fails (`With head at 30 cm: …`). Clamp what could run out: `max(1, …)`. A count of 0 leaves an item or a row out, as with sizes.
 
 ## Stitches
 
