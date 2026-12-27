@@ -409,7 +409,17 @@ try {
 
   await step("phone: a measurement changes the file and the model, and goes back", async () => {
     const page = await open({ ...devices["Pixel 7"] }, plain, "Hat to measure"), before = await readout(page), head = page.getByLabel("Around the head", { exact: true });
-    assert.equal(await head.inputValue(), "54");
+    // A pattern that is added asks for the measurements first.
+    const asked = page.getByRole("dialog", { name: "Your measurements" }), first = asked.getByLabel("Around the head", { exact: true });
+    assert.equal(await first.inputValue(), "54");
+    await first.fill("50");
+    await first.press("Enter");
+    await page.waitForFunction(() => /make 50cm/.test(window.skeinText()));
+    await asked.getByRole("button", { name: "Use these measurements" }).click();
+    await asked.waitFor({ state: "detached" });
+    // They stay at the top of the overview until the first stitch.
+    assert.equal(await page.locator(".measures").count(), 1);
+    assert.equal(await head.inputValue(), "50");
     await head.fill("40");
     await head.press("Enter");
     await page.waitForFunction(() => /input head = 54cm from 30cm to 64cm make 40cm, /.test(window.skeinText()));
