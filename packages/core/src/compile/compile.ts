@@ -1,5 +1,6 @@
 import { KNOWN_SITES, STITCH_DEFS } from "../data/stitches.js";
 import type { CueAst, OnItem, PatternAst, Ref } from "../parse/ast.js";
+import { chooseInput, inputsOf, spoken, withoutChoices } from "../parse/inputs.js";
 import { chooseSize } from "../parse/sizes.js";
 import { parse } from "../parse/parser.js";
 import type { Cue, Cut, Diagnostic, Part, Pattern, Span, Stitch, Strand, WorkContext } from "../types.js";
@@ -42,18 +43,56 @@ function sizedFix(source: string, fix: NonNullable<Diagnostic["fix"]>, ast: Patt
   return { span, replacement: m[1] + each.join("/") + m[3] };
 }
 
-/** Problems that only the other sizes have. */
-export function otherSizes(source: string, result: CompileResult): Diagnostic[] {
-  const { sizes, size } = result.ast ?? {}, seen = new Set(result.diagnostics.map((d) => `${d.code} ${d.span.line}`)), out: Diagnostic[] = [];
-  for (const other of sizes ?? []) {
-    if (other === size) continue;
-    for (const d of compile(chooseSize(source, other)).diagnostics) {
-      const key = `${d.code} ${d.span.line}`;
-      if (seen.has(key)) continue;
-      seen.add(key);
-      const span = { ...d.span };
-      if (span.line === span.endLine) span.endCol = Math.min(span.endCol, source.split("\n")[span.line - 1].length + 1);
-      out.push({ ...d, span, message: `In size ${other}: ${d.message}` });
+/** The most ways of making a pattern that are tried for problems. */
+const MAX_WAYS = 160;
+let tried: { source: string; found: { where: string; fixes: boolean; diagnostics: Diagnostic[] }[] } | undefined;
+
+/**
+ * Problems that only show with another size, or with other numbers for the inputs: each at its smallest and
+ * largest, a few in between, and all of them at once at either end.
+ */
+export function otherChoices(source: string, result: CompileResult): Diagnostic[] {
+  const { sizes, inputs } = result.ast ?? {};
+  if (!sizes && !inputs?.length) return [];
+  let plain: string;
+  try { plain = withoutChoices(source); } catch { return []; }
+  // A header that is itself wrong says so where it stands, and has no other ways to try.
+  if (tried?.source !== plain) {
+    try { tried = { source: plain, found: ways(plain, sizes ?? [undefined], result.ast?.size).map(({ source: way, ...rest }) => ({ ...rest, diagnostics: compile(way).diagnostics })) }; }
+    catch { tried = { source: plain, found: [] }; }
+  }
+  const seen = new Set(result.diagnostics.map((d) => `${d.code} ${d.span.line}`)), out: Diagnostic[] = [], lines = source.split("\n");
+  for (const { where, fixes, diagnostics } of tried.found) for (const d of diagnostics) {
+    const key = `${d.code} ${d.span.line}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const span = { ...d.span };
+    if (span.line === span.endLine) span.endCol = Math.min(span.endCol, (lines[span.line - 1] ?? "").length + 1);
+    // A fix is for the numbers of one size. With other inputs, the sum itself may be what is wrong.
+    out.push({ ...d, span, ...(!fixes && { fix: undefined }), message: `${where}: ${d.message}` });
+  }
+  return out;
+}
+
+/** The pattern in each size, and with its inputs moved through their ranges. */
+function ways(plain: string, sizes: (string | undefined)[], inHand: string | undefined): { where: string; fixes: boolean; source: string }[] {
+  const out: { where: string; fixes: boolean; source: string }[] = [];
+  const each = sizes.length * (3 + inputsOf(plain).length * 11) > MAX_WAYS ? [inHand] : sizes;
+  for (const size of sizes) {
+    const sized = size === undefined ? plain : chooseSize(plain, size), inputs = inputsOf(sized), said = size === undefined ? "" : `In size ${size}`;
+    const add = (values: Map<string, number>) => {
+      const chosen = inputs.filter((i) => values.has(i.id) && values.get(i.id) !== i.initial);
+      if (!chosen.length && (size === inHand || size === undefined) && !inputs.length) return;
+      const where = [said, chosen.length ? `${said ? "w" : "W"}ith ${chosen.map((i) => `${i.id} at ${spoken(values.get(i.id)!, i.unit)}`).join(" and ")}` : ""].filter(Boolean).join(", ");
+      out.push({ where: where || "With the numbers it begins with", fixes: !chosen.length, source: chosen.reduce((text, i) => chooseInput(text, i.id, values.get(i.id)), sized) });
+    };
+    add(new Map());
+    if (!each.includes(size) || !inputs.length) continue;
+    if (inputs.length > 1) for (const end of ["min", "max"] as const) add(new Map(inputs.map((i) => [i.id, i[end]])));
+    for (const i of inputs) {
+      const steps = Math.round((i.max - i.min) / i.step), some = Math.min(steps, 10);
+      if (!(steps >= 1)) continue;
+      for (let k = 0; k <= some; k++) add(new Map([[i.id, k === some ? i.max : Math.round((i.min + Math.round((k * steps) / some) * i.step) * 1e6) / 1e6]]));
     }
   }
   return out;

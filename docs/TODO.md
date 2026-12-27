@@ -13,6 +13,12 @@ Skein is an interface for patterns that exist. People and assistants write the p
 
 - Corner-to-corner blanket charts, where a cell is a block of stitches. The blocks grow diagonally, which neither the simulator nor the symbol chart can lay out yet.
 - Loop stitches.
+- Inputs in inches. They are in cm or mm for now, and the app shows the finished size in both.
+- Inputs that are a choice from a list (a collar or none, one of three edgings), and parts that are left out by one. A yes or no can only set a count to 0 for now.
+- Sums in `x` of a part (`part leg x{legs}`), and cues for each copy.
+- Comparisons in sums (`if`), for shaping that changes its kind with the measurements.
+- `to` inside a repeat, and with a stitch pattern instead of one plain stitch.
+- A yarn's colour or weight as something to choose in the file.
 - `on` for parts made `x2`.
 - Rows for some sizes only have to be left out with an empty range, such as `R7-R6/7/7`, which is hard to read.
 

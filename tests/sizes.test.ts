@@ -1,4 +1,4 @@
-import { checkOp, chooseSize, compile, exportWritten, otherSizes } from "@skein/core";
+import { checkOp, chooseSize, compile, exportWritten, otherChoices } from "@skein/core";
 import { describe, expect, it } from "vitest";
 import { HEAD } from "./util.js";
 
@@ -33,7 +33,7 @@ describe("sizes", () => {
     expect(checkOp(s).diagnostics).toEqual([]);
   });
   it("finds mistakes in the sizes that are not being made", () => {
-    const s = TUBE.replace("(12/14/16)\nR3", "(12/14/17)\nR3"), r = compile(s), other = otherSizes(s, r);
+    const s = TUBE.replace("(12/14/16)\nR3", "(12/14/17)\nR3"), r = compile(s), other = otherChoices(s, r);
     expect(r.diagnostics).toEqual([]);
     expect(other.every((d) => d.message.startsWith("In size L: "))).toBe(true);
     expect(other[0].message).toMatch(/Row 2 makes 16/);
@@ -69,6 +69,6 @@ describe("variables", () => {
     expect(wrong("let sc = 3")).toEqual(["E_SYNTAX"]);
     expect(wrong("let a = 3\nlet a = 4")).toEqual(["E_DUPLICATE"]);
     expect(wrong("let a = 3 - 4")).toEqual(["E_LIMIT"]);
-    expect(wrong("let a = b")).toEqual(["E_SYNTAX"]);
+    expect(wrong("let a = b")).toEqual(["E_UNKNOWN_REF"]);
   });
 });

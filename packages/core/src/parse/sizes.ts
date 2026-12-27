@@ -9,8 +9,9 @@ export interface Sizes { names: string[]; at: number }
  * `ch 60/68/76` gives a number for each size. Only the one for the size in hand goes on to the parser,
  * with the span of all of them. Row numbers and repeats work the same way: `R20/24/28`, `x6/7/8`.
  */
-export function pickSize(tokens: Token[], sizes: Sizes | undefined): { tokens: Token[]; error?: Diagnostic } {
-  if (!tokens.some((t) => t.text === "/")) return { tokens };
+export function pickSize(tokens: Token[], sizes: Sizes | undefined, sum = false): { tokens: Token[]; error?: Diagnostic } {
+  // In a sum, `/` divides when the file has no sizes to list numbers for.
+  if (!tokens.some((t) => t.text === "/") || (sum && !sizes)) return { tokens };
   const out: Token[] = [];
   let error: Diagnostic | undefined;
   for (let i = 0; i < tokens.length; i++) {

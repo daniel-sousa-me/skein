@@ -7,6 +7,8 @@ export interface PatternAst {
   /** The sizes the file is written for, and the one that the numbers here are for. */
   sizes?: string[];
   size?: string;
+  /** Numbers that whoever makes the pattern can choose, such as a measurement. */
+  inputs: InputAst[];
   hookMm: number;
   gauge: { stitches: number; rows: number; cm: number };
   /** Colour charts. */
@@ -16,6 +18,9 @@ export interface PatternAst {
   parts: PartAst[];
   cues: CueAst[];
 }
+
+/** A number to choose within a range. A length is in its own unit, and `value` is the one in hand. */
+export interface InputAst { id: string; label?: string; unit?: "cm" | "mm"; value: number; initial: number; min: number; max: number; step: number; span: Span }
 
 /** A picture in coloured stitches, one character for each. */
 export interface GridAst { id: string; key: Record<string, string>; /** Yarns from left to right, with the top line first. */ rows: string[][]; span: Span }
@@ -53,6 +58,8 @@ export interface RowAst {
   span: Span;
   /** The line did not parse; only the numbers and the count can be trusted. */
   broken: boolean;
+  /** The earlier row that this one repeats, for `R7-R30: as R3-R6`. */
+  echo?: number;
 }
 
 export type Target =
@@ -79,6 +86,8 @@ export interface RepeatItem {
   /** The name of a group from the header. `once` means that no number was written. */
   name?: string; once?: boolean;
 }
+/** `dc to 42` works one kind of stitch over the rest of the row, and widens or narrows it to that many stitches. The compiler puts the stitches in its place. */
+export interface SpreadItem { type: "spread"; name: string; loop?: string; to: number; how: "evenly" | "scattered"; span: Span }
 export interface SkipItem { type: "skip"; n: number; span: Span }
 export interface LeaveItem { type: "leave"; span: Span }
 export interface TchItem { type: "tch"; n: number; as?: string; asSpan?: Span; span: Span }
@@ -87,7 +96,7 @@ export interface ColorItem { type: "color"; yarn: string; span: Span }
 /** Takes the last round of a finished part, for the next round to work into. */
 /** `side` works into the ends of rows. Its reference may leave out the row, which means all of them. */
 export interface OnItem { type: "on"; ref: Ref; side?: "side" | "other side"; /** The last row, for the ends of some rows only. */ toRow?: number; span: Span }
-export type Item = OnItem | StitchItem | GroupItem | RepeatItem | SkipItem | LeaveItem | TchItem | JoinItem | ColorItem;
+export type Item = OnItem | SpreadItem | StitchItem | GroupItem | RepeatItem | SkipItem | LeaveItem | TchItem | JoinItem | ColorItem;
 
 export interface PartRef { part: string; copy?: number; span: Span }
 export interface Ref extends PartRef { label?: string; row?: number; first?: number; last?: number }

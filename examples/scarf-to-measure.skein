@@ -1,0 +1,25 @@
+# A scarf in two colours, as wide and as long as you like.
+pattern "Scarf to measure"
+license public domain
+yarn cream: worsted #f4f1ea
+yarn blue: worsted #40798c
+hook 4mm
+gauge 16 sc x 18 rows = 10cm
+input wide = 14cm from 8cm to 40cm, "How wide"
+input long = 60cm from 20cm to 200cm by 5cm, "How long"
+let across = round(stitches(wide))
+# The stripes are four rows, two of each colour.
+let high = round(rows(long, hdc), 4)
+
+part scarf (rows):
+  R0: ch {across + 1} ({across + 1})
+  R1: skip 1, hdc {across} ({across})
+  R2: tch 1, hdc {across} ({across})
+  R3: color blue, tch 1, hdc {across} ({across})
+  R4: tch 1, hdc {across} ({across})
+  R5: color cream, tch 1, hdc {across} ({across})
+  R6-R{high}: as R2-R5
+  note "The scarf is now about {height(high, hdc)} long."
+
+shape:
+  view 20 10

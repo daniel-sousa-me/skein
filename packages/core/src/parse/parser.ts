@@ -3,7 +3,9 @@ import { HABITS, UNSUPPORTED, UNSUPPORTED_CUES } from "../data/unsupported.js";
 import { LOOPS, POPS, POSTS, STITCH_DEFS, SUGAR } from "../data/stitches.js";
 import type { Diagnostic, Mode, Span, StuffLevel } from "../types.js";
 import { closest, diagnostic, DiagnosticError, fail, joinSpans } from "../validate/diagnostics.js";
-import type { CueAst, Item, GridAst, PartAst, PartRef, PatternAst, Ref, RowAst, StitchItem, Target } from "./ast.js";
+import type { CueAst, Item, GridAst, PartAst, PartRef, PatternAst, Ref, RowAst, SpreadItem, StitchItem, Target } from "./ast.js";
+import { evaluate, fillIn, settle, SILENT, type Scope } from "./expr.js";
+import { readInput, spoken } from "./inputs.js";
 import { lexLine, type Token } from "./lexer.js";
 import { pickSize, readSizes, type Sizes } from "./sizes.js";
 
@@ -11,20 +13,29 @@ export interface ParseResult { ast?: PatternAst; diagnostics: Diagnostic[] }
 
 const MAX_INT = 100_000;
 const CUES = ["stuff", "sew", "tie", "pin", "stiff", "slant", "lay", "up", "view", "eye", "bead", "cut", "glue", "embroider"];
-const HEADER = ["pattern", "yarn", "hook", "gauge", "sizes", "let", "def", "grid", "part", "shape"];
+const HEADER = ["pattern", "yarn", "hook", "gauge", "sizes", "input", "let", "def", "grid", "part", "shape"];
+/** The most rows that one line can stand for when each of them is read by itself. */
+const MAX_EACH = 2000;
 /** Words that can stand before or after a number, so no variable can have their name. */
 const KEYWORDS = ["skip", "leave", "join", "tch", "color", "mr", "next", "sp", "ring", "below", "skipped"];
-const TAKEN = ["in", "x", "around", "grid", "strength", "to", "on", "of", "at", "turn", "lean", "as", "mm", "cm", "sizes", "let", "make"];
+const TAKEN = ["in", "x", "around", "grid", "strength", "to", "on", "of", "at", "turn", "lean", "as", "mm", "cm", "sizes", "let", "make", "input", "from", "by", "row", "evenly", "scattered", "round", "up", "down", "min", "max", "stitches", "rows", "width", "height"];
 
 /** Recursive descent over one statement per line. A bad line is reported and skipped. */
 export function parse(source: string): ParseResult {
   const diagnostics: Diagnostic[] = [];
   const lines = source.split("\n");
   const ast: PatternAst = {
-    name: "", meta: {}, yarns: [], hookMm: 0, gauge: { stitches: 0, rows: 0, cm: 0 }, grids: [], defs: new Map(), parts: [], cues: [],
+    name: "", meta: {}, yarns: [], inputs: [], hookMm: 0, gauge: { stitches: 0, rows: 0, cm: 0 }, grids: [], defs: new Map(), parts: [], cues: [],
   };
   const seen: Record<string, boolean> = {};
-  const vars = new Map<string, number>(), defs = new Map<string, Token[]>();
+  const vars = new Map<string, number>(), lengths = new Set<string>(), defs = new Map<string, Token[]>();
+  /** Names whose own line is wrong. A number that is not one stands for them, so that what uses them is not blamed too. */
+  const broken = new Set<string>();
+  const scope = (row?: number): Scope => ({ vars, lengths, gauge: ast.gauge, row, broken });
+  const report = (d: Diagnostic) => { if (d.message !== SILENT) diagnostics.push(d); };
+  /** What each row of the part in hand says, as it was written, for rows that repeat earlier ones. */
+  let said = new Map<number, Token[]>();
+  const metaSpans: Record<string, Span> = {};
   let sizes: Sizes | undefined;
   let section: "header" | "part" | "shape" = "header";
   let part: PartAst | undefined;
@@ -36,21 +47,33 @@ export function parse(source: string): ParseResult {
     const read = lexLine(lines[n], n + 1);
     if (read.length === 0) continue;
     // Free text in the header, such as a date, may hold a slash of its own.
-    const { tokens, error } = section === "header" && !["hook", "gauge", "let", "def", "part"].includes(read[0].text) ? { tokens: read } as ReturnType<typeof pickSize> : pickSize(read, sizes);
-    const p = new Line(tokens, lines[n], vars, defs);
-    lastSpan = p.whole();
+    const { tokens, error } = section === "header" && !["hook", "gauge", "input", "let", "def", "part"].includes(read[0].text) ? { tokens: read } as ReturnType<typeof pickSize> : pickSize(read, sizes, read[0].text === "let");
+    lastSpan = joinSpans(tokens[0].span, tokens[tokens.length - 1].span);
     try {
       const bad = tokens.find((t) => t.type === "bad") ?? (error && { ...tokens[0], error });
-      statement(p, bad);
+      const colon = (section as string) === "part" && tokens[0].type === "id" && (/^R\d+$/.test(tokens[0].text) || (tokens[0].text === "R" && tokens[1]?.type === "expr")) ? tokens.findIndex((t) => t.text === ":") : -1;
+      if (colon > 0 && !bad) rows(tokens, colon, lines[n]);
+      // Free text in the header keeps its braces, which are filled in at the end.
+      else {
+        // A line with a character that cannot be read says that first.
+        let ready = tokens;
+        try { if (section !== "header" || HEADER.includes(tokens[0].text)) ready = settle(tokens, scope()); }
+        catch (e) { if (!bad) throw e; rejectBad(bad); }
+        statement(new Line(ready, lines[n], vars, defs, lengths), bad);
+      }
     } catch (e) {
       if (!(e instanceof DiagnosticError)) throw e;
       const d = e.diagnostic;
       if (d.code === "E_VERSION") return { diagnostics: [d] };
       if (part && (section as string) === "part" && d.part === undefined) d.part = part.id;
-      diagnostics.push(d);
+      report(d);
     }
   }
 
+  for (const [key, text] of Object.entries(ast.meta)) {
+    try { ast.meta[key] = fillIn(text, metaSpans[key], scope()); }
+    catch (e) { if (!(e instanceof DiagnosticError)) throw e; report(e.diagnostic); }
+  }
   const at = firstPart ?? lastSpan;
   const missing = (key: string, example: string) => {
     if (seen[key]) return;
@@ -72,6 +95,69 @@ export function parse(source: string): ParseResult {
       diagnostics.push(diagnostic("E_SYNTAX", q.span, `Part "${q.id}" has no rows.`, { part: q.id, hint: "Add a first row such as: R1: mr 6 (6)" }));
   return { ast, diagnostics };
 
+  /**
+   * A row line. Most stand for all of their rows at once. A line that names `row`, widens with `to`, or repeats
+   * earlier rows with `as` is read once for each of its rows, because each comes out differently.
+   */
+  function rows(tokens: Token[], colon: number, text: string) {
+    const head = settle(tokens.slice(0, colon), scope()), body = tokens.slice(colon);
+    const from = Number(head[0].text.slice(1)), last = head[2] && /^R\d+$/.test(head[2].text) ? head[2] : undefined, to = head[1]?.text === "-" && last ? Number(last.text.slice(1)) : from;
+    const whole = joinSpans(tokens[0].span, tokens[tokens.length - 1].span), simple = head.length === 1 || (head.length === 3 && head[1].text === "-" && last);
+    const echo = body[1]?.type === "id" && body[1].text === "as";
+    const each = simple && (echo || body.some((t) => (t.type === "id" && (t.text === "row" || t.text === "to")) || (t.type === "expr" && /\brow\b/.test(t.text))));
+    if (!each) {
+      let words: Token[];
+      try { words = settle(body, scope()); }
+      catch (e) {
+        // The rows still count, so that the ones after them are not blamed.
+        if (e instanceof DiagnosticError && simple && to >= from) { part?.rows.push({ from, to, items: [], span: whole, broken: true }); e.diagnostic.part = part?.id; e.diagnostic.row = from; }
+        throw e;
+      }
+      statement(new Line([...head, ...words], text, vars, defs, lengths), undefined);
+      if (simple) for (let n = from; n <= to && n - from <= MAX_INT; n++) said.set(n, body);
+      return;
+    }
+    if (to < from && !(last?.chosen && to === from - 1)) fail("E_ROW_NUMBER", whole, `The range R${from}-R${to} runs backwards.`, { hint: `Write R${to}-R${from}.` });
+    if (to - from >= MAX_EACH) fail("E_LIMIT", whole, `This line stands for ${to - from + 1} rows that are each worked out by themselves, and ${MAX_EACH} is the most.`, { hint: "Check the row numbers." });
+    let source: { a: number; b: number } | undefined;
+    if (echo) {
+      const p = new Line(settle(body.slice(2), scope()), text, vars, defs, lengths), row = () => {
+        const t = p.next();
+        if (!t || !/^R\d+$/.test(t.text)) p.expected("the rows to repeat, such as `as R3-R6`", t);
+        return Number(t!.text.slice(1));
+      };
+      const a = row(), b = p.accept("-") ? row() : a;
+      p.end();
+      let missing: number | undefined = b < a ? b : undefined;
+      for (let n = a; n <= b && missing === undefined && n - a <= MAX_EACH; n++) if (!said.has(n)) missing = n;
+      if (missing !== undefined || b >= from) fail("E_UNKNOWN_REF", whole, b < a ? `The rows R${a}-R${b} run backwards.` : b >= from ? `Rows can only repeat rows above them, and R${b} is not above R${from}.` : `There is no row ${missing} above this line to repeat.`, { part: part?.id, hint: "Name rows that come earlier in the same part, for example `R7-R30: as R3-R6`." });
+      source = { a, b };
+    }
+    const seen = new Set<string>();
+    for (let n = from; n <= to; n++) {
+      const of = source && source.a + ((n - from) % (source.b - source.a + 1)), words = of === undefined ? body : said.get(of)!.map((t) => ({ ...t, span: whole }));
+      const name: Token = { type: "id", text: `R${n}`, span: joinSpans(head[0].span, head[head.length - 1].span), chosen: true };
+      const before = part?.rows.length ?? 0;
+      try {
+        try { statement(new Line([name, ...settle(words, scope(n))], text, new Map(vars).set("row", n), defs, lengths), undefined); }
+        catch (e) {
+          if (!(e instanceof DiagnosticError)) throw e;
+          // The row still counts, so that the ones after it are not blamed.
+          if (part && part.rows.length === before) part.rows.push({ from: n, to: n, items: [], span: whole, broken: true });
+          throw new DiagnosticError({ ...e.diagnostic, part: part?.id, row: n });
+        }
+      } catch (e) {
+        if (!(e instanceof DiagnosticError)) throw e;
+        const d = e.diagnostic, key = `${d.code} ${d.message.replace(/\d+/g, "0")}`;
+        if (!seen.has(key)) report(d);
+        seen.add(key);
+      }
+      const made = part?.rows[part.rows.length - 1];
+      if (of !== undefined && made && made.from === n && !made.broken) made.echo = of;
+      said.set(n, words);
+    }
+  }
+
   function statement(p: Line, bad: Token | undefined) {
     const head = p.peek()!;
     const word = head.type === "id" ? head.text : "";
@@ -81,6 +167,7 @@ export function parse(source: string): ParseResult {
       section = "part";
       firstPart ??= p.whole();
       part = undefined;
+      said = new Map();
       part = parsePart(p, bad);
       ast.parts.push(part);
       return;
@@ -127,14 +214,14 @@ export function parse(source: string): ParseResult {
       const t = p.next();
       if (t?.type !== "str") p.expected("text in double quotes after `note`", t, "For example: note \"Place the eyes now.\"");
       p.end();
-      const text = t!.text.slice(1, -1).trim();
+      const text = fillIn(t!.text.slice(1, -1).trim(), t!.span, scope());
       if (!text) fail("E_SYNTAX", t!.span, "The note is empty.", { hint: "Write something in it, or remove the line." });
       part?.notes.push({ text, after: part.endingSpan ? Infinity : part.rows[part.rows.length - 1]?.to ?? -1, span: p.whole() });
       return;
     }
     if (word === "grid" && next?.type === "id") fail("E_SYNTAX", p.whole(), "A chart comes before the parts.", { hint: "Move it between the header and the first part." });
     if (part) part.damaged = true;
-    if (word === "let" || word === "sizes" || word === "def") fail("E_SYNTAX", p.whole(), `\`${word}\` belongs in the header.`, { hint: "Move it above the first part." });
+    if (word === "let" || word === "sizes" || word === "def" || word === "input") fail("E_SYNTAX", p.whole(), `\`${word}\` belongs in the header.`, { hint: "Move it above the first part." });
     if (UNSUPPORTED[word]) unsupported(word, head.span);
     if (CUES.includes(word))
       fail("E_SYNTAX", head.span, `\`${word}\` is a shaping cue and belongs in the shape block.`, { hint: "Put a line `shape:` before the cues." });
@@ -219,26 +306,47 @@ export function parse(source: string): ParseResult {
         if (at < 0) fail("E_UNKNOWN_REF", p.whole(), `There is no size "${r.make}" to make.`, { hint: `The sizes are ${r.names.join(", ")}.` });
         return;
       }
-      case "let": {
+      case "input": case "let": {
+        // What a wrong line names is known all the same, so that the rows using it are not blamed too.
+        const name = p.peek(1), free = name?.type === "id" && !vars.has(name.text) && !defs.has(name.text) && !TAKEN.includes(name.text) && !KEYWORDS.includes(name.text) && !/^[xR]\d*$/.test(name.text) && !LOOPS[name.text] && !resolveStitch(name.text);
+        try { return word === "input" ? input() : sum(); }
+        catch (e) {
+          if (name?.type === "id") broken.add(name.text);
+          if (free) vars.set(name.text, NaN);
+          throw e;
+        }
+      }
+    }
+    return other();
+
+    function input() {
+        const { input, error } = readInput(p.all());
+        if (error) p.expected(error.what, error.at, error.hint);
+        const { id, unit, min, max, step, initial, value } = input!, name = p.all()[1];
+        if (TAKEN.includes(id) || KEYWORDS.includes(id) || /^[xR]\d*$/.test(id) || LOOPS[id] || resolveStitch(id)) fail("E_SYNTAX", name.span, `\`${id}\` has a meaning already, so it cannot name a number.`, { hint: "Use another word, for example: input length = 20cm from 10cm to 40cm" });
+        if (vars.has(id) || defs.has(id)) fail("E_DUPLICATE", name.span, `\`${id}\` is set twice.`, { hint: "Give each number its own name." });
+        const range = `from ${spoken(min, unit)} to ${spoken(max, unit)}`;
+        if (!(min < max)) fail("E_SYNTAX", p.whole(), `\`${id}\` goes ${range}, which leaves nothing to choose.`, { hint: "Give the smallest number first, and a larger one after `to`." });
+        if (!(step > 0)) fail("E_SYNTAX", p.whole(), "A step is more than 0.", { hint: "For example: by 0.5cm" });
+        for (const [v, what] of [[initial, "begins at"], [value, "is made with"]] as const)
+          if (!(v >= min && v <= max)) fail("E_LIMIT", p.whole(), `\`${id}\` ${what} ${spoken(v, unit)}, but it goes ${range}.`, { expected: v < min ? min : max, actual: v, hint: "Choose a number inside the range, or widen the range." });
+        if (!unit && [initial, value, min, max, step].some((v) => !Number.isInteger(v))) fail("E_SYNTAX", p.whole(), `\`${id}\` is a number of things, so it has no decimal point.`, { hint: "Give whole numbers, or a length such as `7.5cm`." });
+        vars.set(id, unit === "cm" ? Math.round(value * 1e6) / 1e5 : value);
+        if (unit) lengths.add(id);
+        ast.inputs.push({ ...input!, span: p.whole() });
+    }
+    function sum() {
         p.next();
         const id = p.id("a name for the number");
         if (TAKEN.includes(id.text) || /^[xR]\d+$/.test(id.text) || LOOPS[id.text] || resolveStitch(id.text)) fail("E_SYNTAX", id.span, `\`${id.text}\` has a meaning already, so it cannot name a number.`, { hint: "Use another word, for example: let body = 24" });
         if (vars.has(id.text)) fail("E_DUPLICATE", id.span, `\`${id.text}\` is set twice.`, { hint: "Give each number its own name." });
         p.expect("=", "`=`");
-        const term = () => {
-          let v = p.number("a number or the name of one").value;
-          for (let t = p.times(); t; t = p.times()) v *= t.value;
-          return v;
-        };
-        let value = term();
-        for (;;) { if (p.accept("+")) value += term(); else if (p.accept("-")) value -= term(); else break; }
-        p.end();
-        // Sums of decimals, such as 0.1 + 0.2, come out as they are written.
-        value = Math.round(value * 1e6) / 1e6;
+        const sum = evaluate(p.left(), p.whole(), scope()), value = sum.v;
         if (value < 0 || value > MAX_INT) fail("E_LIMIT", p.whole(), `\`${id.text}\` comes to ${value}, but it must be from 0 to ${MAX_INT}.`, { hint: "Check the sum." });
+        if (sum.length) lengths.add(id.text);
         vars.set(id.text, value);
-        return;
-      }
+    }
+    function other() { switch (word) {
       case "def": {
         p.next();
         const id = p.id("a name for the group"), known = [...KEYWORDS, ...TAKEN];
@@ -301,6 +409,8 @@ export function parse(source: string): ParseResult {
     if (p.peek()?.text === ":") p.next();
     const rest = p.rest();
     ast.meta[word] = /^".*"$/.test(rest) ? rest.slice(1, -1) : rest;
+    metaSpans[word] = p.whole();
+    }
   }
 }
 
@@ -482,7 +592,7 @@ function repeatCount(p: Line): { value: number | "around"; span: Span } | undefi
   return times;
 }
 
-function stitch(p: Line): StitchItem {
+function stitch(p: Line): StitchItem | SpreadItem {
   let t = p.next()!;
   const start = t.span;
   let loop: string | undefined;
@@ -496,6 +606,15 @@ function stitch(p: Line): StitchItem {
     s.grid = id.text; s.span = joinSpans(start, id.span);
     if (!form || form.make > 1 || form.over > 1 || STITCH_DEFS[form.kind].bases === 0) fail("E_SYNTAX", s.span, `\`${t.text}\` cannot follow a chart, which has one stitch for each place.`, { hint: `For example: \`sc grid ${id.text}\`.` });
     return s;
+  }
+  if (p.peek()?.text === "to") {
+    const form = resolveStitch(t.text), plain = form && !form.site && !form.pop && form.make === 1 && form.over === 1 && STITCH_DEFS[form.kind].bases === "any";
+    if (!plain) fail("E_SYNTAX", joinSpans(start, p.peek()!.span), `\`${t.text}\` cannot be widened or narrowed with \`to\`.`, { hint: "Use a plain stitch, for example `sc to 42` or `dc to 42`." });
+    p.next();
+    const n = p.int("how many stitches the row comes to, after `to`");
+    if (n.value < 1) fail("E_SYNTAX", n.span, "A row comes to at least 1 stitch.", { hint: "For example: `dc to 42`." });
+    const how = p.accept("scattered") ? "scattered" : (p.accept("evenly"), "evenly");
+    return { type: "spread", name: t.text, loop, to: n.value, how, span: joinSpans(start, p.last()) };
   }
   if (p.atNumber()) {
     const n = p.int("a number");
@@ -750,16 +869,16 @@ function strength(p: Line): number {
 /** A cursor over the tokens of one line. */
 export class Line {
   private i = 0;
-  constructor(private tokens: Token[], readonly text: string, private vars?: ReadonlyMap<string, number>, private defs?: ReadonlyMap<string, Token[]>) {}
+  constructor(private tokens: Token[], readonly text: string, private vars?: ReadonlyMap<string, number>, private defs?: ReadonlyMap<string, Token[]>, private lengths?: ReadonlySet<string>) {}
 
-  names() { return [this.vars, this.defs] as const; }
+  names() { return [this.vars, this.defs, this.lengths] as const; }
   def(name: string): Token[] | undefined { return this.defs?.get(name); }
   /** What has not been read yet. */
   left(): Token[] { return this.tokens.slice(this.i); }
 
   all(): Token[] { return this.tokens; }
   /** A number, or the name of one. */
-  atNumber(): boolean { const t = this.peek(); return t?.type === "num" || (t?.type === "id" && !!this.vars?.has(t.text)); }
+  atNumber(): boolean { const t = this.peek(); return t?.type === "num" || (t?.text === "-" && t.sum !== undefined) || (t?.type === "id" && !!this.vars?.has(t.text)); }
 
   peek(ahead = 0): Token | undefined { return this.tokens[this.i + ahead]; }
   next(): Token | undefined { return this.tokens[this.i++]; }
@@ -796,16 +915,20 @@ export class Line {
     return t!;
   }
   /** `given` numbers come from a size or a variable, where 0 means to leave something out. */
-  number(what: string): { value: number; span: Span; given?: boolean } {
+  number(what: string, asLength = false): { value: number; span: Span; given?: boolean; sum?: string } {
     const t = this.next(), named = t?.type === "id" ? this.vars?.get(t.text) : undefined;
-    if (named !== undefined) return { value: named, span: t!.span, given: true };
+    if (t?.text === "-" && t.sum) fail("E_SYNTAX", t.span, `\`${t.sum}\` comes to less than 0.`, { hint: "Keep it at 0 or more, for example with `max(0, …)`." });
+    if (!asLength && (t?.length || (named !== undefined && this.lengths?.has(t!.text)))) fail("E_SYNTAX", t!.span, `\`${t!.sum ?? t!.text}\` is a length, and this is a number of something.`, { hint: "`stitches(length)` and `rows(length)` turn a length into a number, for example `{round(stitches(chest))}`." });
+    if (named !== undefined && Number.isNaN(named)) fail("E_UNKNOWN_REF", t!.span, SILENT);
+    if (named !== undefined) return { value: named, span: t!.span, given: true, sum: t!.text };
     if (t?.type !== "num") this.expected(what, t);
     const value = Number(t!.text);
     if (value > MAX_INT) fail("E_LIMIT", t!.span, `${t!.text} is too large.`, { hint: `Numbers go up to ${MAX_INT}.` });
-    return { value, span: t!.span, given: t!.chosen };
+    return { value, span: t!.span, given: t!.chosen, sum: t!.sum };
   }
   int(what: string): { value: number; span: Span; given?: boolean } {
     const n = this.number(what);
+    if (!Number.isInteger(n.value) && n.sum) fail("E_SYNTAX", n.span, `\`${n.sum}\` comes to ${n.value}, and ${what.replace(/^a number of /, "the number of ").replace(/^a number$/, "this")} is a whole number.`, { hint: "Round it: `round(…)` goes to the nearest whole number, `up(…)` and `down(…)` to the next and the one before." });
     if (!Number.isInteger(n.value)) fail("E_SYNTAX", n.span, `Expected ${what} without a decimal point.`, { hint: "Use a whole number." });
     return n;
   }
@@ -827,7 +950,9 @@ export class Line {
   /** A length in millimetres. */
   length(signed = false): number {
     const minus = signed && this.accept("-");
-    const n = this.number("a length such as `6cm`").value;
+    const named = this.peek();
+    if (named?.type === "id" && this.lengths?.has(named.text)) { this.next(); const mm = this.vars!.get(named.text)!; return minus ? -mm : mm; }
+    const n = this.number("a length such as `6cm`", true).value;
     const unit = this.next();
     if (unit?.text !== "cm" && unit?.text !== "mm") this.expected("`cm` or `mm`", unit);
     const mm = unit!.text === "cm" ? Math.round(n * 1e6) / 1e5 : n;

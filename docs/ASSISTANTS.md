@@ -17,7 +17,8 @@ If you cannot open links, ask the person to paste the reference. Do not write a 
 4. **Say what you assumed.** `hook` and `gauge` have to be there. If the original states neither, choose what suits its yarn, and say so in a header line such as `assumed "The original names no hook or gauge."`, which Skein shows as a note about the pattern.
 5. **Credit the pattern.** Give `author`, `license` and `source` in the header as the original states them. If it states no licence, write `license all rights reserved`. Do not choose a more open licence than the original has.
 6. **Describe the finishing** in the `shape` block: stuffing, sewing, eyes, embroidery. These lines also give the model its shape.
-7. **Hand over the whole file**, as one code block or as a file that ends in `.skein`, every time you change it.
+7. **Leave open only what the pattern leaves open.** Where the original says "to fit the head" or "repeat until it measures 20 cm", or the person asks for it to their own measurements, use `input` and sums (see *Numbers to choose* in the reference). Otherwise write the numbers of the original. When you do make a pattern to measure, keep the original's numbers as the values it begins with, say so in an `adapted` line, and make sure it gives the stitches of the original at those values.
+8. **Hand over the whole file**, as one code block or as a file that ends in `.skein`, every time you change it.
 
 Only work from a pattern the person has the right to use. A Skein file of a pattern is a copy of that pattern.
 
@@ -58,7 +59,8 @@ The commands are the same, as `pnpm skein …`. This needs pnpm. `pnpm skein mcp
 2. `sim`, and compare the size and the rows with the original.
 3. `render`, and open every picture. Compare with the photos of the original: are the pieces where they belong, is it upright, is the face in front?
 4. `export`, and compare the written pattern with the original, row by row.
-5. After every change, again from 1.
+5. With inputs, `sim` and `render` again at the smallest and the largest values: `--set head=30cm --set depth=10cm`. `check` tries them all by itself.
+6. After every change, again from 1.
 
 When you hand the file over, say what you ran, what the pictures show, where you interpreted or departed from the original, and what could not be expressed.
 

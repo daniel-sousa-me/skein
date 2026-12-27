@@ -8,8 +8,8 @@ import { tags } from "@lezer/highlight";
 import { CONVENTIONS, STITCH_DEFS, type Diagnostic } from "@skein/core";
 import { useEffect, useImperativeHandle, useRef, type Ref } from "react";
 
-const KEYWORDS = new Set(["skein", "pattern", "yarn", "hook", "gauge", "part", "rounds", "rows", "spiral", "joined", "shape", "close", "fasten", "off", "note", "grid", "sizes", "make", "def", "let"]);
-const VERBS = new Set(["in", "next", "sp", "ring", "skipped", "front", "behind", "around", "skip", "leave", "on", "side", "of", "other", "tch", "as", "join", "color", "blo", "flo", "stuff", "sew", "flat", "to", "tie", "pin", "at", "stiff", "slant", "lay", "up", "view", "turn", "eye", "googly", "bead", "cut", "glue", "standing", "mirrored", "lean", "embroider", "strength", "light", "medium", "firm"]);
+const KEYWORDS = new Set(["skein", "pattern", "yarn", "hook", "gauge", "part", "rounds", "rows", "spiral", "joined", "shape", "close", "fasten", "off", "note", "grid", "sizes", "make", "def", "let", "input"]);
+const VERBS = new Set(["from", "by", "evenly", "scattered", "row", "in", "next", "sp", "ring", "skipped", "front", "behind", "around", "skip", "leave", "on", "side", "of", "other", "tch", "as", "join", "color", "blo", "flo", "stuff", "sew", "flat", "to", "tie", "pin", "at", "stiff", "slant", "lay", "up", "view", "turn", "eye", "googly", "bead", "cut", "glue", "standing", "mirrored", "lean", "embroider", "strength", "light", "medium", "firm"]);
 const STITCH = new RegExp(`^(?:${Object.keys(STITCH_DEFS).join("|")}|inc|dec|mr|[a-z]+\\d+tog)$`);
 
 const language = StreamLanguage.define({
@@ -22,7 +22,7 @@ const language = StreamLanguage.define({
     if (stream.eat("#")) { stream.skipToEnd(); return "comment"; }
     if (stream.match(/^"[^"]*"?/)) return "string";
     if (stream.match(/^@[\p{L}_][\p{L}\p{N}_]*/u)) return "labelName";
-    if (stream.match(/^R\d+(?=\s*[:\-[]|$|\s)/)) return "heading";
+    if (stream.match(/^R(?:\d+|(?=\{))(?=\s*[:\-[{]|$|\s)/)) return "heading";
     if (stream.match(/^-?\d+(\.\d+)?/)) return "number";
     const word = stream.match(/^[\p{L}_][\p{L}\p{N}_]*/u) as RegExpMatchArray | null;
     if (word) return KEYWORDS.has(word[0]) ? "keyword" : STITCH.test(word[0]) ? "typeName" : VERBS.has(word[0]) ? "modifier" : "variableName";
@@ -101,7 +101,7 @@ export function complete(c: CompletionContext): CompletionResult | null {
   const from = word?.from ?? c.pos, typed = word?.text ?? "", lead = before.slice(0, before.length - typed.length);
   const names = (re: RegExp, type: string, detail: string) => [...doc.matchAll(re)].map((m) => ({ label: m[1], type, detail }));
   const yarns = names(/^\s*yarn\s+(\w+)/gm, "variable", "yarn"), parts = names(/^\s*part\s+(\w+)/gm, "class", "part");
-  if (/^\s*(?:yarn|part|let|def|pattern|hook|gauge|sizes|note)\b/.test(before) && !/=/.test(before)) return null;
+  if (/^\s*(?:yarn|part|let|input|def|pattern|hook|gauge|sizes|note)\b/.test(before) && !/=/.test(before)) return null;
   if (/\bcolor\s+$/.test(lead)) return { from, options: yarns };
   const dot = /^(\w+)\.(\w*)$/.exec(typed);
   if (dot) {

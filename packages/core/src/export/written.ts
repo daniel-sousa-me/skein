@@ -4,6 +4,7 @@ import { CONVENTIONS, FULL, type Convention, type PhraseKey } from "../data/conv
 import { colorName } from "../data/colors.js";
 import { STITCH_DEFS, SUGAR, VIRTUAL_KINDS } from "../data/stitches.js";
 import type { Item, OnItem, PartAst, PartRef, Ref, RowAst, StitchItem, Target } from "../parse/ast.js";
+import { spoken } from "../parse/inputs.js";
 import { resolveStitch } from "../parse/parser.js";
 import type { Pattern } from "../types.js";
 import { yarnNeeds } from "./yarn.js";
@@ -162,7 +163,8 @@ class Writer {
 
     const out: WrittenLine[] = [{ text: `# ${ast.name}` }, { text: "" }, ...(ast.size === undefined ? [] : [{ text: this.say("size", { name: ast.size }) }, { text: "" }])];
     const meta = Object.entries(ast.meta);
-    if (meta.length) out.push(...meta.map(([k, v]) => ({ text: `- ${capital(k)}: ${v}` })), { text: "" });
+    const made = ast.inputs.map((i) => ({ text: `- ${capital(i.label ?? display(i.id))}: ${spoken(i.value, i.unit)}`, source: i.span.line }));
+    if (meta.length || made.length) out.push(...meta.map(([k, v]) => ({ text: `- ${capital(k)}: ${v}` })), ...made, { text: "" });
     out.push({ text: `## ${this.say("materials")}` }, { text: "" });
     const needs = new Map(yarnNeeds(this.pattern).map((n) => [n.yarn, n]));
     for (const y of ast.yarns) {
@@ -316,7 +318,31 @@ class Writer {
     const graph = this.pattern.parts.find((q) => q.id === p.id || q.id === `${p.id}[1]`)!;
     const notes = (after: number) => p.notes.filter((n) => n.after === after).map((n) => ({ text: `- ${n.text}`, source: n.span.line }));
     out.push(...notes(-1));
+    /** What a row says after its name, to see whether a later row says the same. */
+    const said = (n: number): string => {
+      const index = p.rows.findIndex((r) => r.from <= n && r.to >= n), hand = this.inHand, colours = this.colours;
+      this.lookUp(p, n, ast);
+      const text = this.row({ ...p.rows[index], from: n, to: n }, index, rounds, graph.rows).replace(/^[^:]*: /, "");
+      this.inHand = hand; this.colours = colours;
+      return text;
+    };
+    let echoed = -1;
     p.rows.forEach((row, index) => {
+      if (index <= echoed) return;
+      // Rows that repeat earlier ones word for word are said in one line.
+      if (row.echo !== undefined) {
+        let end = index;
+        while (p.rows[end + 1]?.echo !== undefined && p.rows[end + 1].span.line === row.span.line && !p.notes.some((n) => n.after === p.rows[end].to)) end++;
+        const run = p.rows.slice(index, end + 1), of = run.map((r) => r.echo!), a = Math.min(...of), b = Math.max(...of);
+        if (end > index && run.every((r) => said(r.from) === said(r.echo!))) {
+          const name = (from: number, to: number) => (to > from ? this.say(rounds ? "rounds" : "rows", { a: from, b: to }) : this.say(rounds ? "round" : "row", { n: from }));
+          const counts = new Set(run.map((r) => /\(([^()]*)\)$/.exec(said(r.from))?.[1]));
+          out.push({ text: `- ${this.say("asRows", { label: name(row.from, run[run.length - 1].to), rows: name(a, b).replace(/^./, (c) => c.toLowerCase()) })}${counts.size === 1 ? ` (${[...counts][0]})` : ""}`, source: row.span.line });
+          out.push(...notes(run[run.length - 1].to));
+          echoed = end;
+          return;
+        }
+      }
       // With a chart, every row has colours of its own.
       const each = gridsIn(row.items).size ? Array.from({ length: row.to - row.from + 1 }, (_, i) => ({ ...row, from: row.from + i, to: row.from + i })) : [row];
       each.forEach((one, i) => { this.lookUp(p, one.from, ast); const hand = this.inHand; const text = this.row(one, index + i, rounds, graph.rows), after = this.inHand, [, label, count] = /^([^:]*): .* \(([^()]*)\)$/s.exec(text) ?? [];
@@ -429,6 +455,8 @@ class Writer {
       case "leave": this.note("stKey", "stName"); return this.say("leave");
       case "join": this.note("stKey", "stName"); return this.say("join", { st: this.term("slst") });
       case "color": return this.say("color", { yarn: this.yarnName(it.yarn) });
+      // Only a row with a mistake still has one of these: the compiler puts the stitches in its place.
+      case "spread": return `${this.term(it.name)} (${it.to})`;
       case "tch": {
         const chains = this.many(this.term("ch"), it.n);
         return it.as ? this.say("countsAs", { chains, st: this.term(it.as) }) : chains;

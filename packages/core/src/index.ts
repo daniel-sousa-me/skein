@@ -1,7 +1,9 @@
 export * from "./brand.js";
 export * from "./types.js";
 export { chooseSize } from "./parse/sizes.js";
-export { compile, otherSizes, type CompileResult } from "./compile/compile.js";
+export { chooseInput, inputsOf, setInputs, spoken as valueText, withoutChoices } from "./parse/inputs.js";
+export type { InputAst } from "./parse/ast.js";
+export { compile, otherChoices, type CompileResult } from "./compile/compile.js";
 export { excerpt } from "./compile/excerpt.js";
 export { inHand, type InHand } from "./inspect/hand.js";
 export { missingText, salvage, type Salvage } from "./compile/salvage.js";

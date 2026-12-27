@@ -1,0 +1,188 @@
+{
+  "steps": 86,
+  "measurements": {
+    "boundsCm": {
+      "x": 16.099,
+      "y": 14.348,
+      "z": 15.992
+    },
+    "parts": [
+      {
+        "id": "hat",
+        "boundsCm": {
+          "x": 16.099,
+          "y": 14.348,
+          "z": 15.992
+        },
+        "stitches": 1644
+      }
+    ],
+    "rows": [
+      {
+        "part": "hat",
+        "row": 0,
+        "stitches": 4,
+        "circumferenceCm": 2.252
+      },
+      {
+        "part": "hat",
+        "row": 1,
+        "stitches": 10,
+        "circumferenceCm": 6.468
+      },
+      {
+        "part": "hat",
+        "row": 2,
+        "stitches": 20,
+        "circumferenceCm": 11.641
+      },
+      {
+        "part": "hat",
+        "row": 3,
+        "stitches": 30,
+        "circumferenceCm": 16.91
+      },
+      {
+        "part": "hat",
+        "row": 4,
+        "stitches": 40,
+        "circumferenceCm": 22.162
+      },
+      {
+        "part": "hat",
+        "row": 5,
+        "stitches": 50,
+        "circumferenceCm": 27.43
+      },
+      {
+        "part": "hat",
+        "row": 6,
+        "stitches": 60,
+        "circumferenceCm": 32.581
+      },
+      {
+        "part": "hat",
+        "row": 7,
+        "stitches": 70,
+        "circumferenceCm": 37.427
+      },
+      {
+        "part": "hat",
+        "row": 8,
+        "stitches": 80,
+        "circumferenceCm": 41.75
+      },
+      {
+        "part": "hat",
+        "row": 9,
+        "stitches": 80,
+        "circumferenceCm": 45.299
+      },
+      {
+        "part": "hat",
+        "row": 10,
+        "stitches": 80,
+        "circumferenceCm": 47.814
+      },
+      {
+        "part": "hat",
+        "row": 11,
+        "stitches": 80,
+        "circumferenceCm": 49.31
+      },
+      {
+        "part": "hat",
+        "row": 12,
+        "stitches": 80,
+        "circumferenceCm": 50.017
+      },
+      {
+        "part": "hat",
+        "row": 13,
+        "stitches": 80,
+        "circumferenceCm": 50.213
+      },
+      {
+        "part": "hat",
+        "row": 14,
+        "stitches": 80,
+        "circumferenceCm": 50.184
+      },
+      {
+        "part": "hat",
+        "row": 15,
+        "stitches": 80,
+        "circumferenceCm": 50.101
+      },
+      {
+        "part": "hat",
+        "row": 16,
+        "stitches": 80,
+        "circumferenceCm": 50.034
+      },
+      {
+        "part": "hat",
+        "row": 17,
+        "stitches": 80,
+        "circumferenceCm": 49.995
+      },
+      {
+        "part": "hat",
+        "row": 18,
+        "stitches": 80,
+        "circumferenceCm": 49.977
+      },
+      {
+        "part": "hat",
+        "row": 19,
+        "stitches": 80,
+        "circumferenceCm": 49.971
+      },
+      {
+        "part": "hat",
+        "row": 20,
+        "stitches": 80,
+        "circumferenceCm": 49.973
+      },
+      {
+        "part": "hat",
+        "row": 21,
+        "stitches": 80,
+        "circumferenceCm": 49.978
+      },
+      {
+        "part": "hat",
+        "row": 22,
+        "stitches": 80,
+        "circumferenceCm": 49.985
+      },
+      {
+        "part": "hat",
+        "row": 23,
+        "stitches": 80,
+        "circumferenceCm": 49.992
+      },
+      {
+        "part": "hat",
+        "row": 24,
+        "stitches": 80,
+        "circumferenceCm": 49.998
+      }
+    ],
+    "strainMax": 0.054,
+    "strainP95": 0.0067,
+    "hotSpots": []
+  },
+  "sha256": {
+    "positions": "ab3c3407e2fb8a244a3aca6c8d8c20eae4ac45c442b00f409a28be2aefb1dbe3",
+    "strain": "7b1c15c4044fdc854620d6ae1c422c2315d02eed22f20f70365101e1556ffc56",
+    "svg": {
+      "model": "f568132b2bc0bd6fd3aaaff709adb809357285843b5445a95917315e5f6853ee",
+      "preview": "a8a503c2159e7f87797d8d3d33df7fd154236df73cb1739eeef02aae98e6ebc9",
+      "front": "b0fb8cf3bd73424247eaba44c30eb7126ac804822af060354957fd2ef328615e",
+      "side": "3c0d4778429d855cf8e6973cd3b4e12413c60a081991297011e904a03bb01107",
+      "top": "5344415bd8c303d19aa9e80a9f28619310d6c554b4ab1b98482c4c7fb3b0838a",
+      "iso": "7b1bd543d195164feae135950f30af5f69b4cec6da8c697e1463c52ca7b92dba"
+    }
+  }
+}

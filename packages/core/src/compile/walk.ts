@@ -1,5 +1,5 @@
 import { LOOPS, STITCH_DEFS } from "../data/stitches.js";
-import type { GridAst, Item, OnItem, PartAst, RepeatItem, Ref, RowAst, StitchItem, Target } from "../parse/ast.js";
+import type { GridAst, Item, OnItem, PartAst, RepeatItem, Ref, RowAst, SpreadItem, StitchItem, Target } from "../parse/ast.js";
 import { gridLines, gridYarns, type GridLines } from "./grids.js";
 import type { EdgePlace, Reached } from "./edges.js";
 import { resolveStitch } from "../parse/parser.js";
@@ -43,6 +43,7 @@ function measureItem(it: Item): Usage | undefined {
     case "skip": return { uses: it.n, makes: 0 };
     case "tch": return it.as ? { uses: 1, makes: 1 } : { uses: 0, makes: 0 };
     case "leave": case "join": case "color": case "on": return { uses: 0, makes: 0 };
+    case "spread": return undefined;
     case "group": {
       const inner = measure(it.items);
       return inner && it.target.type !== "sp" ? { uses: it.target.type === "next" || it.target.type === "below" ? 1 : 0, makes: inner.makes } : undefined;
@@ -123,6 +124,55 @@ export class PartWalker {
       }
     }
     if (this.ast.ending === "close") this.close();
+    // Rows of one line that came out alike are one range again.
+    const rows = this.ast.rows;
+    for (let i = rows.length - 1; i > 0; i--) {
+      const a = rows[i - 1], b = rows[i];
+      if (a.span.line !== b.span.line || a.to + 1 !== b.from || a.broken || b.broken || a.echo !== undefined || b.echo !== undefined || a.count !== b.count || JSON.stringify(a.items) !== JSON.stringify(b.items)) continue;
+      a.to = b.to; rows.splice(i, 1);
+    }
+  }
+
+  /**
+   * `dc to 42` as plain stitches, with the increases or decreases that bring the row to that many. They are
+   * spread evenly, each in the middle of its stretch. `scattered` moves them along from row to row, so that
+   * they do not line up.
+   */
+  private spread(it: SpreadItem, after: Item[], row: RowAst): Item[] {
+    const rest = measure(after);
+    if (!rest) fail("E_MODE", it.span, `What follows \`${it.name} to ${it.to}\` in the row has to use a fixed number of stitches.`, { hint: "Put repeats with `around` and stitches into chain spaces before it, or give them a number." });
+    const need = it.to - this.counted - rest!.makes, left = this.queue.length - this.pos - rest!.uses;
+    const span = it.span, plain = (n: number): Item => ({ type: "stitch", name: it.name, nameSpan: span, loop: it.loop, ...(n > 1 && { n, nSpan: span }), span });
+    if (need < 1) fail("E_COUNT_MISMATCH", span, `Row ${this.row} has ${plural(this.counted + rest!.makes, "stitch")} without \`${it.name} to ${it.to}\`, so nothing is left for it to make.`, { expected: it.to, actual: this.counted + rest!.makes, hint: `Give a number above ${this.counted + rest!.makes} after \`to\`.` });
+    if (this.unknown) return [plain(need)];
+    if (left < 1) fail("E_ROW_OVERRUN", span, this.previous === undefined ? `Row ${this.row} is the first row, so there is nothing to work into yet.` : `No stitches of row ${this.previous} are left for \`${it.name} to ${it.to}\`.`, { hint: "Work into fewer stitches before and after it." });
+    const wider = need >= left, units = wider ? left : need, base = Math.floor(wider ? need / left : left / need), special = (wider ? need : left) - base * units;
+    if (!wider && base + (special ? 1 : 0) > 100) fail("E_ROW_OVERRUN", span, `Row ${this.row} would have to work ${left} stitches into ${need}.`, { hint: "Narrow over more rows." });
+    const phase = it.how === "evenly" ? 0.5 : this.row * 0.6180339887 + 0.25, shift = phase - Math.floor(phase);
+    const sizes = Array.from({ length: units }, () => base);
+    for (let k = 0; k < special; k++) sizes[Math.floor(((k + shift) * units) / special)]++;
+    const sc = it.name === "sc" && !it.loop;
+    const one = (size: number): Item => (size === 1 ? plain(1)
+      : wider ? (sc && size === 2 ? { type: "stitch", name: "inc", nameSpan: span, span } : { type: "group", items: [plain(size)], target: { type: "next", span }, span })
+      : { type: "stitch", name: sc && size === 2 ? "dec" : `${it.name}${size}tog`, nameSpan: span, loop: it.loop, span });
+    const list = (some: number[]): Item[] => {
+      const out: Item[] = [];
+      for (let i = 0; i < some.length; i++) {
+        let n = 1;
+        while (some[i] === 1 && some[i + n] === 1) n++;
+        out.push(some[i] === 1 ? plain(n) : one(some[i]));
+        i += n - 1;
+      }
+      return out;
+    };
+    // A stretch that comes back again and again is written once, with how often.
+    for (let period = 1; period <= units / 2; period++) {
+      if (units % period || sizes.some((size, i) => size !== sizes[i % period])) continue;
+      const items = list(sizes.slice(0, period));
+      if (period === 1 && sizes[0] === 1) break;
+      return [{ type: "repeat", items, times: units / period, timesSpan: span, bracketed: items.length > 1, span }];
+    }
+    return list(sizes);
   }
 
   private oneRow(row: RowAst, n: number, index: number, report: (d: Diagnostic) => void): void {
@@ -137,7 +187,13 @@ export class PartWalker {
         this.checkShape(row, index);
         if (index === 1 && this.chainRing && usesRing(row.items)) { this.intoRing = true; this.queue = []; }
         if (row.items.some((i) => i.type === "on")) this.joinPieces(row);
-        else for (const it of row.items) this.item(it, row);
+        else for (let i = 0; i < row.items.length; i++) {
+          const it = row.items[i];
+          if (it.type !== "spread") { this.item(it, row); continue; }
+          // From here on the row says where every increase and decrease goes.
+          row.items.splice(i, 1, ...this.spread(it, row.items.slice(i + 1), row));
+          i--;
+        }
         this.finish(row);
       } catch (e) {
         if (!(e instanceof DiagnosticError)) throw e;
@@ -305,6 +361,7 @@ export class PartWalker {
     switch (it.type) {
       case "skip": { const run = this.take(it.n, it.span, row); this.skipped.push(run); this.loose.skips.push(...run.map((s) => s.id)); return; }
       case "leave": case "on": return;
+      case "spread": fail("E_MODE", it.span, `\`${it.name} to ${it.to}\` takes up the rest of a row, so it cannot stand in a repeat or a group.`, { hint: "Write it straight in the row, for example `R5: tch 2, dc to 42`." });
       case "color": this.context = this.b.contextOf(it.yarn, it.span); return;
       case "join": {
         const first = this.current.find((id) => this.b.stitches[id].counted);
@@ -689,6 +746,7 @@ export function sourceText(it: Item): string {
     case "on": return onText(it);
     case "tch": return `tch ${it.n}${it.as ? ` as ${it.as}` : ""}`;
     case "color": return `color ${it.yarn}`;
+    case "spread": return [it.loop, it.name, "to", it.to, it.how === "scattered" ? it.how : undefined].filter((x) => x !== undefined).join(" ");
     case "repeat": return it.once ? it.name! : `${itemsText(it)} ${it.times === "around" ? "around" : `x${it.times}`}`;
     case "group": return `(${it.items.map(sourceText).join(", ")}) in ${targetText(it.target)}`;
     case "stitch": return [it.loop, it.name, it.n, it.grid && `grid ${it.grid}`, it.target && `in ${targetText(it.target)}`, it.label && `@${it.label}`].filter((x) => x !== undefined).join(" ");

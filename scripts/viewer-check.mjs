@@ -407,6 +407,30 @@ try {
     await page.context().close();
   });
 
+  await step("phone: a measurement changes the file and the model, and goes back", async () => {
+    const page = await open({ ...devices["Pixel 7"] }, plain, "Hat to measure"), before = await readout(page), head = page.getByLabel("Around the head", { exact: true });
+    assert.equal(await head.inputValue(), "54");
+    await head.fill("40");
+    await head.press("Enter");
+    await page.waitForFunction(() => /input head = 54cm from 30cm to 64cm make 40cm, /.test(window.skeinText()));
+    await changed(page, before);
+    // The slider follows the hand, and the file follows when it rests.
+    const slider = page.getByLabel("From the crown to the brim, by hand");
+    await slider.focus();
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("ArrowRight");
+    await page.waitForFunction(() => /input depth = 20cm from 10cm to 28cm make 21cm, /.test(window.skeinText()));
+    // Out of range is not taken, and choosing is not changing the pattern.
+    await head.fill("90");
+    await head.press("Enter");
+    assert.match(await text(page), /make 40cm/);
+    assert.equal(await page.getByText("This copy has changes of your own.").count(), 0);
+    await page.getByRole("button", { name: "Back to 54 cm" }).click();
+    await page.waitForFunction(() => !/make 40cm/.test(window.skeinText()));
+    assert.equal(await head.inputValue(), "54");
+    await page.context().close();
+  });
+
   await step("phone: a colour and a gauge from the overview, and a broken colour is no trap", async () => {
     const page = await open({ ...devices["Pixel 7"] }, plain, "Bear head"), before = await readout(page);
     await page.getByLabel("Colour of brown").fill("#ff88aa");

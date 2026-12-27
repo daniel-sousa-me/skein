@@ -1,12 +1,12 @@
 import { Icon } from "./ui.js";
-import { colorName, CREDIT_FIELDS, creditsOf, extras, guide, techniques, yarnNeeds, type CompileResult, type WorkStep } from "@skein/core";
+import { colorName, CREDIT_FIELDS, creditsOf, extras, guide, techniques, valueText, yarnNeeds, type CompileResult, type InputAst, type WorkStep } from "@skein/core";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Frame } from "./protocol.js";
 import { duration, readTime, stepName } from "./progress.js";
 import { piecesOf } from "./score.js";
 import { Credit } from "./Credit.js";
 import { Pieces } from "./Make.js";
-import { ballEdit, colorEdit, gaugeEdit, hookEdit, sizeEdit } from "./source.js";
+import { ballEdit, colorEdit, gaugeEdit, hookEdit, inputEdit, sizeEdit } from "./source.js";
 import { about, change, day, useSettings, type Notes, type Saved } from "./store.js";
 
 /** The number and name that yarn labels have for a thickness. */
@@ -18,8 +18,8 @@ interface Props {
   id: string; source: string; result: CompileResult; size: Frame["result"] | undefined;
   /** The file has no errors, so that it can be changed from here. */
   sound: boolean; share: number; where: string | undefined; notes: Notes;
-  /** Something was changed since the pattern was added. */
-  changed: boolean; /** The pattern is their own. */ mine: boolean; steps: WorkStep[];
+  /** Something was changed since the pattern was added, and more than the size and the numbers it is made with. */
+  changed: boolean; adapted: boolean; /** The pattern is their own. */ mine: boolean; steps: WorkStep[];
   /** This one as the library keeps it, and all that were made of the same pattern. */
   saved: Saved | undefined; projects: Saved[]; onAnother(): void; onOpen(s: Saved): void; onLabel(label: string): void;
   /** The step in hand, or -1 before the first stitch. */
@@ -31,7 +31,7 @@ interface Props {
 }
 
 /** What it is, what it takes, and where the work stands. */
-export function Overview({ id, source, result, size, sound, share, where, notes, changed, mine, saved, projects, onAnother, onOpen, onLabel, steps, at, only, onOnly, onOriginal, onJump, onEdit, onMake, onRestart, onGuide, onNote }: Props) {
+export function Overview({ id, source, result, size, sound, share, where, notes, changed, adapted, mine, saved, projects, onAnother, onOpen, onLabel, steps, at, only, onOnly, onOriginal, onJump, onEdit, onMake, onRestart, onGuide, onNote }: Props) {
   const { terms, full } = useSettings(), pattern = result.pattern!, ast = result.ast!, lang = terms === "pt" ? "pt" : "en";
   const pieces = useMemo(() => piecesOf(pattern, steps, at), [pattern, steps, at]), base = (part: string) => part.replace(/\[\d+\]$/, "");
   const needs = new Map(yarnNeeds(pattern).map((n) => [n.yarn, n])), stitches = pattern.stitches.filter((s) => s.counted).length;
@@ -48,7 +48,7 @@ export function Overview({ id, source, result, size, sound, share, where, notes,
   return (
     <div className="overview">
       <h1>{pattern.name}</h1>
-      <Credit credits={creditsOf(ast.meta)} changed={changed && !mine} />
+      <Credit credits={creditsOf(ast.meta)} changed={adapted && !mine} />
       {text && <p className="about">{text}</p>}
       <p className="facts"><span>{stitches.toLocaleString("en")} stitches</span>{ast.parts.length > 1 && <span>{ast.parts.length} pieces</span>}</p>
       <div className="start">
@@ -81,6 +81,7 @@ export function Overview({ id, source, result, size, sound, share, where, notes,
 
       <h2>Finished size</h2>
       {ast.sizes && <label className="field">Size to make<select value={ast.size} disabled={!sound} onChange={(e) => onEdit(sizeEdit(source, e.target.value))}>{ast.sizes.map((s) => <option key={s} value={s}>{s}</option>)}</select></label>}
+      {ast.inputs.map((i) => <Measure key={i.id} input={i} disabled={!sound} onSet={(v) => onEdit(inputEdit(source, i.id, v))} />)}
       <p className="size" role="status">{shown ? <><b>{per(1)} cm</b> <span>({per(2.54)} in){flat ? ", flat" : ""}</span>{!flat && <small>wide × high × deep</small>}</> : "Working it out…"}</p>
       <details className="own">
         <summary>Use your own yarn, hook or gauge</summary>
@@ -121,6 +122,25 @@ function ColorPicker({ color, label, disabled, onPick }: { color: string; label:
   return <input type="color" aria-label={label} title={label} value={now} disabled={disabled} onChange={(e) => setNow(e.target.value)} />;
 }
 
+/** A number of the pattern that whoever makes it chooses. It follows the hand at once, and changes the pattern when it rests. */
+function Measure({ input, disabled, onSet }: { input: InputAst; disabled: boolean; onSet(v: number | undefined): void }) {
+  const { id, label, unit, value, initial, min, max, step } = input, name = label ?? id.replace(/_/g, " "), [now, setNow] = useState(value), set = useRef(onSet);
+  set.current = onSet;
+  useEffect(() => setNow(value), [value]);
+  useEffect(() => { if (now === value) return; const t = setTimeout(() => set.current(now), 300); return () => clearTimeout(t); }, [now, value]);
+  if (!unit && min === 0 && max === 1) return <label className="field"><input type="checkbox" checked={value === 1} disabled={disabled} onChange={(e) => onSet(e.target.checked ? 1 : 0)} />{name}</label>;
+  const back = `Back to ${valueText(initial, unit)}`;
+  return (
+    <div className="measure">
+      <label htmlFor={`measure-${id}`}>{name}</label>
+      <input type="range" aria-label={`${name}, by hand`} min={min} max={max} step={step} value={now} disabled={disabled} onChange={(e) => setNow(Number(e.target.value))} />
+      <Num id={`measure-${id}`} key={now} value={now} step={step} ok={(v) => v >= min && v <= max && (!!unit || Number.isInteger(v))} disabled={disabled} onSet={onSet} />
+      {unit && <span>{unit}</span>}
+      {value !== initial && <button type="button" aria-label={back} title={back} disabled={disabled} onClick={() => onSet(undefined)}><Icon name="undo" /></button>}
+    </div>
+  );
+}
+
 function Gauge({ gauge, hook, disabled, onGauge, onHook }: { gauge: { stitches: number; rows: number; cm: number }; hook: number; disabled: boolean; onGauge(stitches: number, rows: number): void; onHook(mm: number): void }) {
   const whole = (v: number) => Number.isInteger(v) && v > 0 && v <= 200;
   return (
@@ -141,7 +161,8 @@ function Ball({ name, ball, disabled, onBall }: { name: string | undefined; ball
     </div>
   );
 }
-function Num({ label, value, step, ok, disabled, onSet }: { label: string; value: number | undefined; step: number; ok(v: number): boolean; disabled: boolean; onSet(v: number): void }) {
+function Num({ id, label, value, step, ok, disabled, onSet }: { id?: string; label?: string; value: number | undefined; step: number; ok(v: number): boolean; disabled: boolean; onSet(v: number): void }) {
   const [text, setText] = useState(value === undefined ? "" : String(value)), set = () => { const v = Number(text.replace(",", ".")); if (text && ok(v)) { if (v !== value) onSet(v); } else setText(value === undefined ? "" : String(value)); };
-  return <label>{label}<input type="number" inputMode="decimal" min="0" step={step} value={text} disabled={disabled} onChange={(e) => setText(e.target.value)} onBlur={set} onKeyDown={(e) => { if (e.key === "Enter") set(); }} /></label>;
+  const field = <input id={id} type="number" inputMode="decimal" min="0" step={step} value={text} disabled={disabled} onChange={(e) => setText(e.target.value)} onBlur={set} onKeyDown={(e) => { if (e.key === "Enter") set(); }} />;
+  return label === undefined ? field : <label>{label}{field}</label>;
 }
